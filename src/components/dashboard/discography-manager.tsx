@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadButton } from "@/components/common/image-upload-button";
+import { TrackPlayer } from "@/components/common/track-player";
 import { AudioClipEditor } from "@/components/common/audio-clip-editor";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 
@@ -256,7 +257,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <AudioClipEditor hasFile={Boolean(track.previewUrl)} onUploaded={(url) => updateTrack(i, "previewUrl", url)} />
-                    {track.previewUrl && <audio controls preload="none" src={track.previewUrl} className="h-9 max-w-full" />}
+                    {track.previewUrl && <TrackPlayer src={track.previewUrl} title={track.title || "clip"} className="min-w-[260px] flex-1" />}
                   </div>
                 </div>
               ))}

@@ -1,4 +1,5 @@
 import { ArrowUpRight, Music2 } from "lucide-react";
+import { TrackPlayer } from "@/components/common/track-player";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 import { SpotifyPlayer } from "@/components/artists/spotify-player";
 import { spotifyEmbedUrl } from "@/lib/spotify-embed";
@@ -43,7 +44,7 @@ export function PortfolioRelease({ album }: { album: Album }) {
               <span className="min-w-0 flex-1 break-words font-medium text-ink">{track.title}</span>
               <span className="shrink-0 text-xs tabular-nums text-muted">{track.duration > 0 ? `${Math.floor(track.duration / 60)}:${String(track.duration % 60).padStart(2, "0")}` : "-"}</span>
             </div>
-            {track.previewUrl && <audio controls preload="none" src={track.previewUrl} aria-label={`Play ${track.title}`} className="mt-2 h-9 w-full" />}
+            {track.previewUrl && <TrackPlayer src={track.previewUrl} title={track.title} className="mt-2" />}
           </li>
         ))}
       </ol>
