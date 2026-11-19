@@ -84,7 +84,7 @@ function DiffDetails({ summary }: { summary: Summary }) {
               <li key={u.name} className="py-1">
                 <span className="font-medium text-ink">{u.name}</span>{u.revived && <span className="ml-2 text-xs text-emerald-700">back in source</span>}
                 {u.fields.map((f) => (
-                  <p key={f} className="flex flex-wrap items-center gap-1 text-xs text-muted">{f}: <s>{u.before[f] ?? "—"}</s> <ArrowRight className="h-3 w-3" /> <span className="text-ink">{u.after[f] ?? "—"}</span></p>
+                  <p key={f} className="flex flex-wrap items-center gap-1 text-xs text-muted">{f}: <s>{u.before[f] ?? "-"}</s> <ArrowRight className="h-3 w-3" /> <span className="text-ink">{u.after[f] ?? "-"}</span></p>
                 ))}
               </li>
             ))}
@@ -163,7 +163,7 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
               </div>
               <dl className="grid grid-cols-2 gap-3 text-xs">
                 <div><dt className="text-muted">Last applied</dt><dd className="font-medium text-ink">{runs === null ? <span className="inline-block h-4 w-28 animate-pulse rounded bg-surface-strong align-middle" /> : lastApplied?.appliedAt ? formatDate(lastApplied.appliedAt) : "Never"}</dd></div>
-                <div><dt className="text-muted">Version</dt><dd className="font-medium text-ink">{runs === null ? <span className="inline-block h-4 w-16 animate-pulse rounded bg-surface-strong align-middle" /> : lastApplied?.version || "—"}</dd></div>
+                <div><dt className="text-muted">Version</dt><dd className="font-medium text-ink">{runs === null ? <span className="inline-block h-4 w-16 animate-pulse rounded bg-surface-strong align-middle" /> : lastApplied?.version || "-"}</dd></div>
               </dl>
               {note && (
                 <p role={note.tone === "error" ? "alert" : "status"} className={cn("flex items-start gap-2 rounded-xl px-3 py-2 text-sm", note.tone === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800")}>

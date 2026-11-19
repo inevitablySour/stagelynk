@@ -196,7 +196,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                               {svc.included ? <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" /> : <XCircle className="h-4 w-4 text-stone-300 mt-0.5 shrink-0" />}
                               <div>
                                 <span className={svc.included ? "text-stone-700" : "text-stone-400"}>{svc.label}</span>
-                                {svc.notes && <span className="ml-1 text-xs text-stone-400">— {svc.notes}</span>}
+                                {svc.notes && <span className="ml-1 text-xs text-stone-400">({svc.notes})</span>}
                               </div>
                             </li>
                           ))}

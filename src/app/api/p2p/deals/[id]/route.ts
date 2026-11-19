@@ -152,7 +152,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ success: true, data: updated });
     }
 
-    // approve-milestone — this is where the per-milestone charge+transfer happens
+    // approve-milestone - this is where the per-milestone charge+transfer happens
     if (deal.payerId !== me.id) {
       return NextResponse.json({ success: false, message: "Only the paying artist can approve a milestone." }, { status: 403 });
     }

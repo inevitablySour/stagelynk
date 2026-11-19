@@ -85,7 +85,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   return handleSimpleAction({ booking, action, isMusician, session, requestId: id });
 }
 
-// Job-application-sourced bookings have no hold/negotiation — unchanged
+// Job-application-sourced bookings have no hold/negotiation - unchanged
 // simple status transitions (payment already settled when the application
 // was accepted).
 async function handleSimpleAction({
@@ -406,7 +406,7 @@ async function captureAndConfirm(
   if (booking.venue.user.email) {
     sendBookingAcceptedEmail(
       { email: booking.venue.user.email, name: booking.venue.venueName },
-      { artistName: booking.musician.stageName, eventDate: booking.eventDate, totalChargeAmount: updated.totalChargeAmount, currency: updated.currency }
+      { artistName: booking.musician.stageName, eventDate: booking.eventDate, totalChargeAmount: updated.totalChargeAmount, currency: updated.currency, balanceDueAt: updated.balanceDueAt }
     ).catch((err) => log.error({ err }, "Failed to send booking accepted email"));
   }
 

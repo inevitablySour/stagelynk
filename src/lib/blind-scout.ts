@@ -3,7 +3,7 @@ import { spotifyEmbedUrl } from "@/lib/spotify-embed";
 
 /**
  * Deterministic per-day rotation seed so the same "random" order holds for
- * all viewers across a single day, then reshuffles the next day — an open
+ * all viewers across a single day, then reshuffles the next day - an open
  * rotation model so emerging artists with no reviews aren't permanently
  * stuck at the bottom of every single search a venue runs.
  */
@@ -21,7 +21,7 @@ export function dailyRotationSeed(id: string): number {
  * Blind Scout ranking: deliberately ignores rating/reviewCount (the "mere
  * social metrics" the spec warns bias against new/emerging artists) and
  * instead favors genre-fit against the active search filters, portfolio
- * presence (raw samples — having actual discography uploaded), and a daily
+ * presence (raw samples - having actual discography uploaded), and a daily
  * rotation so no single artist is permanently stuck at the bottom.
  */
 export function rankBlindScout(artists: MusicianProfile[], activeGenreSlugs: string[]): MusicianProfile[] {

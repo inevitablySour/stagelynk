@@ -148,7 +148,7 @@ export function MusicianProfileForm({ initial }: MusicianProfileFormProps) {
         </div>
         <div>
           <label className="mb-2 block text-sm font-medium">Services you offer</label>
-          <p className="mb-2 text-xs text-stone-500">What clients can book you for — separate from your genre or creative category.</p>
+          <p className="mb-2 text-xs text-stone-500">What clients can book you for. This is separate from your genre or creative category.</p>
           <div className="flex flex-wrap gap-2">
             {SERVICES.map((service) => (
               <button key={service.slug} type="button" onClick={() => toggleService(service.slug)}>

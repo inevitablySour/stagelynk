@@ -9,7 +9,7 @@ const log = getLogger("cron-booking-expiry");
 
 /**
  * Stripe has no native way to auto-cancel a manual-capture hold after a
- * custom short window (only its own ~7-day network ceiling) — this job is
+ * custom short window (only its own ~7-day network ceiling) - this job is
  * the actual 48-hour expiry mechanism for Direct Hire negotiations. Intended
  * Triggered every 15 minutes via Vercel Cron (see vercel.json), which calls
  * scheduled routes with GET and an `authorization: Bearer $CRON_SECRET`

@@ -85,7 +85,7 @@ export function PayoutsManager({ stripeOnboardingComplete, stripePayoutsEnabled,
             </p>
           ) : stripeOnboardingComplete ? (
             <p className="text-sm text-stone-500">
-              Account details submitted. Stripe is finishing verification — this can take a few minutes.
+              Account details submitted. Stripe is finishing verification. This can take a few minutes.
             </p>
           ) : (
             <p className="text-sm text-stone-500">

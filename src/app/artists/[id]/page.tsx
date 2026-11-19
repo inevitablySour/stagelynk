@@ -132,7 +132,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
               <Card id="about" className="profile-section">
                 <CardHeader><p className="eyebrow">The creative behind the work</p><CardTitle className="text-xl leading-tight sm:text-2xl">Meet {artist.stageName}</CardTitle></CardHeader>
                 <CardContent>
-                  <p className="whitespace-pre-line break-words text-sm leading-7 text-muted sm:text-base">{artist.bio || "Every creative story starts somewhere. This artist hasn't added their introduction yet — explore their work below."}</p>
+                  <p className="whitespace-pre-line break-words text-sm leading-7 text-muted sm:text-base">{artist.bio || "Every creative story starts somewhere. This artist hasn't added their introduction yet. Explore their work below."}</p>
                   {artist.instruments.length > 0 && (
                     <div className="mt-6 border-t border-line pt-5">
                       <h3 className="mb-3 text-sm font-semibold text-ink">Instruments & tools</h3>

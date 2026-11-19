@@ -2,7 +2,7 @@ import type { MembershipTier, Genre, EquipmentItem } from "@/types";
 
 export const APP_NAME = "IndieCentral";
 export const APP_TAGLINE = "Connecting creative talent with opportunity.";
-export const CURRENT_TERMS_VERSION = "2026-10-13";
+export const CURRENT_TERMS_VERSION = "2026-11-19";
 export const APP_DESCRIPTION =
   "The marketplace connecting musicians, DJs, filmmakers, animators, photographers, and other creatives with venues, studios, agencies, and clients who need talent.";
 
@@ -46,7 +46,7 @@ export const DASHBOARD_NAV_VENUE = [
 // 3 broad groups, each with specific subcategories. One subcategory
 // (Instrumentalist & Session Musician) has a further nested level of
 // instrument types. Seeded into CategoryGroup/CategorySubtype/
-// InstrumentType via scripts/seed-category-genre.ts — this constant
+// InstrumentType via scripts/seed-category-genre.ts - this constant
 // is the single source of content, read by both the seed script and
 // any place that needs the content shape without a DB round-trip.
 export interface CategorySubtypeSpec {
@@ -127,7 +127,7 @@ export const CATEGORY_GROUPS: CategoryGroupSpec[] = [
 ];
 
 // ── Film Formats ──────────────────────────────────────────────
-// Portfolio/filter tags for filmmakers & audiovisual crew — distinct
+// Portfolio/filter tags for filmmakers & audiovisual crew - distinct
 // from category (role) and not a genre concept, since filmmakers tag
 // work by format instead of musical genre.
 export const FILM_FORMATS = [
@@ -158,7 +158,7 @@ export const CLIENT_TYPES = [
 // 9 broad groups, each with specific subgenres plus one "Other"
 // free-text row (isOther: true) for a custom tag. A musician picks
 // exactly 1 main broad group, then 1-3 subgenres from within it.
-// Filmmakers/AV crew don't get genre tags — see FILM_FORMATS above.
+// Filmmakers/AV crew don't get genre tags - see FILM_FORMATS above.
 export interface GenreSubtypeSpec {
   name: string;
   slug: string;
@@ -317,11 +317,11 @@ export const GENRE_GROUPS: GenreGroupSpec[] = [
 ];
 
 // ── Services ─────────────────────────────────────────────────
-// What a creative offers as a bookable service — distinct from genre/style
+// What a creative offers as a bookable service - distinct from genre/style
 // and from CREATIVE_CATEGORIES ("what kind of creative they are"). Applies
 // across every profile type (musicians, DJs, voice actors, videographers,
 // sound engineers, animators, photographers, etc.), not just musicians.
-// PLACEHOLDER — Valm's final content pending.
+// PLACEHOLDER - Valm's final content pending.
 export const SERVICES: Genre[] = [
   { id: "s1", name: "Session Recording", slug: "session-recording" },
   { id: "s2", name: "Live Sound Mixing", slug: "live-sound-mixing" },
@@ -332,7 +332,7 @@ export const SERVICES: Genre[] = [
 
 // ── P2P compatibility questionnaire ──────────────────────────
 // 7 questions, each skippable. Answers stored keyed by question id so
-// wording can change without a migration. PLACEHOLDER — wording open to
+// wording can change without a migration. PLACEHOLDER - wording open to
 // revision.
 export interface P2PQuestionnaireQuestion {
   id: string;

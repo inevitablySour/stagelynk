@@ -5,7 +5,7 @@ import { calculateMarketplaceFees } from "@/lib/marketplace-fees";
 /**
  * Places a fresh manual-capture pre-authorization hold for a (possibly new)
  * fee amount. Used both at initial booking request and whenever a
- * counter-offer is actually agreed to — per policy, EVERY agreed amount
+ * counter-offer is actually agreed to - per policy, EVERY agreed amount
  * (higher or lower than any prior hold) gets a brand new hold rather than
  * adjusting an existing one, so the venue's card is always freshly verified
  * at the moment of agreement. See .claude/skills/stripe-connect/SKILL.md.
@@ -29,7 +29,7 @@ export async function placeHold(params: {
   return { paymentIntent, fees };
 }
 
-/** Cancels an uncaptured hold. Safe to call on a PI already canceled/captured — Stripe rejects it and we treat that as a no-op. */
+/** Cancels an uncaptured hold. Safe to call on a PI already canceled/captured - Stripe rejects it and we treat that as a no-op. */
 export async function releaseHold(paymentIntentId: string) {
   try {
     await stripe.paymentIntents.cancel(paymentIntentId);
@@ -47,7 +47,7 @@ export async function captureHold(paymentIntentId: string) {
 /**
  * Refunds a captured charge, full or partial, as part of dispute resolution.
  * Safe whether or not a transfer has already been made to the musician's
- * connected account — Stripe allows refunding the original charge
+ * connected account - Stripe allows refunding the original charge
  * regardless, drawing the refund from the platform's own balance per the
  * separate-charges-and-transfers model. See .claude/skills/stripe-connect/SKILL.md.
  */

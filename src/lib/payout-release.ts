@@ -20,7 +20,7 @@ type BookingWithMusicianAndVenue = Prisma.BookingGetPayload<{
 
 /**
  * Creates the actual Stripe Transfer to the musician's Connect account for a
- * completed, paid booking (separate charges & transfers model — the
+ * completed, paid booking (separate charges & transfers model - the
  * transfer draws from the original charge via `source_transaction`). Shared
  * by the venue-triggered "release now" route and the 24h auto-release cron.
  * See .claude/skills/stripe-connect/SKILL.md.

@@ -237,12 +237,12 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
                 onChange={(e) => setHideBudget(e.target.checked)}
                 className="h-4 w-4 rounded border-stone-300 text-olive-600 focus:ring-olive-500"
               />
-              Hide this budget range from artists — show &quot;Discuss with client&quot; instead
+              Hide this budget range from artists and show &quot;Discuss with client&quot; instead
             </label>
             <div className="space-y-2">
               <p className="text-sm font-medium text-stone-700">Lineup slots (optional)</p>
               <p className="text-xs text-stone-400">
-                Leave empty for a single-slot booking. Add a row per slot — label required, times and a budget override are optional.
+                Leave empty for a single-slot booking. Add a row per slot. A label is required; times and a budget override are optional.
               </p>
               {slotRows.map((row, i) => (
                 <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">

@@ -79,7 +79,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   );
 
   // Tiered sort (equipment -> genre -> financial fit), not the flat weighted
-  // sum fit.overall — equipment fit now takes priority the way "tiered
+  // sum fit.overall - equipment fit now takes priority the way "tiered
   // matching" was asked for, with a rotation-based tie-break so applicants
   // with identical fit aren't always ordered by who applied most recently.
   const ranked = rankApplicationsTiered(scored);

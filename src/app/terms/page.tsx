@@ -11,7 +11,7 @@ export default function TermsPage() {
       <main className="flex-1 bg-page">
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold text-stone-900">Terms of Service</h1>
-          <p className="mt-2 text-sm text-stone-500">Last updated: October 2026</p>
+          <p className="mt-2 text-sm text-stone-500">Last updated: November 2026</p>
 
           <div className="mt-6 space-y-6 text-stone-600 text-sm leading-relaxed">
             <p>
@@ -34,7 +34,7 @@ export default function TermsPage() {
               </p>
               <p className="mt-2">
                 {APP_NAME} does not guarantee the quality, safety, legality, or suitability of any
-                performance, service, or venue, and is not responsible for the conduct of any Creative or
+                work, service, or venue, and is not responsible for the conduct of any Creative or
                 Client, on or off the platform.
               </p>
             </section>
@@ -42,7 +42,7 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-semibold text-stone-900 pt-2">2. Accounts</h2>
               <p>
-                You must provide accurate information when creating an account and are responsible for
+                You must be at least 18 years old. You must provide accurate information when creating an account and are responsible for
                 maintaining the security of your credentials. Accounts must represent a real individual or
                 organisation. You are responsible for all activity under your account. {APP_NAME} may
                 suspend or terminate accounts that violate these Terms, provide false information, or
@@ -60,9 +60,13 @@ export default function TermsPage() {
               </p>
               <p className="mt-2">
                 When a Client&apos;s booking request is accepted by a Creative, the Client&apos;s payment
-                method is charged for the full booking amount. Funds are held by {APP_NAME} and released to
-                the Creative after the scheduled event date has passed and a short clearance period has
-                elapsed, less the platform fee and any processing fees. {APP_NAME} may vary the length of
+                method is charged according to the payment structure agreed for that booking: the full
+                amount at acceptance; a deposit at acceptance with the balance charged about 48 hours before
+                the event; or milestone payments, each charged when the Client approves that milestone. The
+                platform fee is calculated on, and charged with, each payment. Funds are held by
+                {APP_NAME} and released to the Creative after a short clearance period (for a standard
+                booking, once the scheduled event date has passed), less the platform fee and any
+                processing fees. {APP_NAME} may vary the length of
                 the clearance period at its discretion, including to respond to a specific dispute or
                 suspected fraud risk.
               </p>
@@ -131,13 +135,32 @@ export default function TermsPage() {
               <p>
                 You retain ownership of content you upload. By uploading content, you grant {APP_NAME} a
                 licence to display it on the platform for the purpose of your profile, search results, and
-                bookings. You confirm you have the rights to any content you upload, including music,
-                images, and biographical information.
+                bookings. You confirm you have the rights to any content you upload or link to, including music,
+                audio clips, images, videos, and biographical information, and that it does not infringe
+                anyone else&apos;s rights. Uploaded audio is used to let visitors preview your work on your
+                profile. Do not upload full releases you do not want to be streamed. Links and embedded
+                players from third-party services (such as YouTube, Vimeo, SoundCloud, Mixcloud, Apple
+                Music, Audiomack or Spotify) stay subject to those services&apos; own terms, and
+                {" "}{APP_NAME} is not responsible for their content or availability. We may remove content
+                that infringes rights or breaks these Terms, and we respond to valid takedown notices sent
+                to support@indiecentral.eu.
               </p>
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">7. Limitation of liability</h2>
+              <h2 className="text-lg font-semibold text-stone-900 pt-2">7. Taxes and payout accounts</h2>
+              <p>
+                Creatives are responsible for their own taxes, insurance, licences and any registrations
+                needed to provide their services, and for reporting income received through {APP_NAME}.
+                {" "}{APP_NAME} does not provide tax advice. To receive payouts, Creatives must set up and
+                keep in good standing a payout account with our payment processor, Stripe, and agree to
+                Stripe&apos;s terms for connected accounts. {APP_NAME} is not responsible for delays caused
+                by identity or compliance checks run by the payment processor.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-lg font-semibold text-stone-900 pt-2">8. Limitation of liability</h2>
               <p>
                 To the fullest extent permitted by law, {APP_NAME}&apos;s total liability to you for any
                 claim arising out of or relating to these Terms or your use of the platform will not exceed
@@ -149,7 +172,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">8. Dispute resolution</h2>
+              <h2 className="text-lg font-semibold text-stone-900 pt-2">9. Dispute resolution</h2>
               <p>
                 Most concerns can be resolved informally by contacting {APP_NAME} support. Any dispute that
                 cannot be resolved informally will be resolved by binding individual arbitration rather than
@@ -162,7 +185,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">9. Governing law</h2>
+              <h2 className="text-lg font-semibold text-stone-900 pt-2">10. Governing law</h2>
               <p>
                 These Terms are governed by the laws of the Netherlands, without regard to conflict of
                 laws principles, except where mandatory local consumer protection law provides otherwise.
@@ -172,7 +195,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">10. Changes to these Terms</h2>
+              <h2 className="text-lg font-semibold text-stone-900 pt-2">11. Changes to these Terms</h2>
               <p>
                 {APP_NAME} may update these Terms from time to time. Material changes will be notified
                 through the platform or by email before taking effect. Continued use of {APP_NAME} after

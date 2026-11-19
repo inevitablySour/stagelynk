@@ -1,7 +1,16 @@
 import { sendEmail, MAIL_FROM } from "@/lib/mail";
-import { renderEmailHtml } from "@/lib/email-layout";
+import { escapeEmailHtml, renderEmailHtml } from "@/lib/email-layout";
 import { formatMoney } from "@/lib/marketplace-fees";
 import { APP_NAME } from "@/config";
+
+/** Dates in emails are written out ("19 November 2026") so they read the same in every country. */
+function formatEmailDate(date: Date) {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+function formatEmailDateTime(date: Date) {
+  return `${date.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`;
+}
 
 function appUrl(path: string) {
   const origin = new URL(process.env.AUTH_URL ?? process.env.NEXTAUTH_URL ?? "https://www.indiecentral.eu").origin;
@@ -109,14 +118,14 @@ export async function sendAccountDeletionEmail(to: Recipient) {
   await sendEmail({
     from: { email: MAIL_FROM.accounts, name: APP_NAME },
     to: [to],
-    subject: `Your ${APP_NAME} account has been deleted`,
-    text: `Your ${APP_NAME} account has been permanently deleted. If this wasn't you, contact us immediately.`,
+    subject: `Your ${APP_NAME} account has been closed`,
+    text: `Your ${APP_NAME} account has been closed and your personal details removed. Records of past payments are kept where the law requires it. If this wasn't you, contact us immediately.`,
     html: renderEmailHtml({
-      heading: "Your account has been deleted",
+      heading: "Your account has been closed",
       bodyHtml:
         "<p>Your account and personal information have been removed from " +
         APP_NAME +
-        ". Any bookings or reviews tied to your account remain on record for the other party, but are no longer linked to your name.</p>" +
+        ", including your profile and uploaded files. Bookings, payments and reviews tied to your account stay on record for the other party and for financial and legal purposes, but are no longer linked to your name.</p>" +
         "<p>If you didn't request this, please contact us right away.</p>",
       button: { label: "Contact support", url: appUrl("/contact") },
     }),
@@ -131,11 +140,11 @@ export async function sendBookingRequestEmail(
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: `New booking request from ${details.venueName}`,
-    text: `${details.venueName} wants to book you for ${details.eventDate.toLocaleDateString()} — ${formatMoney(details.fee, details.currency)}. Review the request at ${appUrl("/musician/bookings")}.`,
+    text: `${details.venueName} wants to book you for ${formatEmailDate(details.eventDate)} at ${formatMoney(details.fee, details.currency)}. Review the request at ${appUrl("/musician/bookings")}.`,
     html: renderEmailHtml({
       heading: "You have a new booking request",
-      bodyHtml: `<p><strong>${details.venueName}</strong> would like to book you.</p>
-        <p>Date: ${details.eventDate.toLocaleDateString()}<br />Fee: ${formatMoney(details.fee, details.currency)}</p>
+      bodyHtml: `<p><strong>${escapeEmailHtml(details.venueName)}</strong> would like to book you.</p>
+        <p>Date: ${formatEmailDate(details.eventDate)}<br />Fee: ${formatMoney(details.fee, details.currency)}</p>
         <p>Review and respond within your dashboard.</p>`,
       button: { label: "View booking request", url: appUrl("/musician/bookings") },
     }),
@@ -144,17 +153,18 @@ export async function sendBookingRequestEmail(
 
 export async function sendBookingAcceptedEmail(
   to: Recipient,
-  details: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string }
+  details: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; balanceDueAt?: Date | null }
 ) {
+  const balanceNote = details.balanceDueAt ? ` The remaining balance will be charged on ${formatEmailDate(details.balanceDueAt)}.` : "";
   await sendEmail({
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: `${details.artistName} accepted your booking`,
-    text: `${details.artistName} accepted your booking for ${details.eventDate.toLocaleDateString()}. Your card has been charged ${formatMoney(details.totalChargeAmount, details.currency)}.`,
+    text: `${details.artistName} accepted your booking for ${formatEmailDate(details.eventDate)}. Your card has been charged ${formatMoney(details.totalChargeAmount, details.currency)}.${balanceNote}`,
     html: renderEmailHtml({
       heading: "Your booking was accepted",
-      bodyHtml: `<p><strong>${details.artistName}</strong> accepted your booking request for ${details.eventDate.toLocaleDateString()}.</p>
-        <p>Your card has been charged <strong>${formatMoney(details.totalChargeAmount, details.currency)}</strong>.</p>`,
+      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> accepted your booking request for ${formatEmailDate(details.eventDate)}.</p>
+        <p>Your card has been charged <strong>${formatMoney(details.totalChargeAmount, details.currency)}</strong>.${balanceNote}</p>`,
       button: { label: "View booking", url: appUrl("/venue/bookings") },
     }),
   });
@@ -165,10 +175,10 @@ export async function sendBookingDeclinedEmail(to: Recipient, details: { artistN
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: `${details.artistName} declined your booking request`,
-    text: `${details.artistName} declined your booking request for ${details.eventDate.toLocaleDateString()}. No payment was taken.`,
+    text: `${details.artistName} declined your booking request for ${formatEmailDate(details.eventDate)}. No payment was taken.`,
     html: renderEmailHtml({
       heading: "Booking request declined",
-      bodyHtml: `<p><strong>${details.artistName}</strong> declined your booking request for ${details.eventDate.toLocaleDateString()}.</p>
+      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> declined your booking request for ${formatEmailDate(details.eventDate)}.</p>
         <p>No payment was taken. You can find another artist to book instead.</p>`,
       button: { label: "Find more artists", url: appUrl("/artists") },
     }),
@@ -183,10 +193,10 @@ export async function sendBookingCancelledEmail(
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: "A booking has been cancelled",
-    text: `Your booking with ${details.otherPartyName} for ${details.eventDate.toLocaleDateString()} has been cancelled.`,
+    text: `Your booking with ${details.otherPartyName} for ${formatEmailDate(details.eventDate)} has been cancelled.`,
     html: renderEmailHtml({
       heading: "Booking cancelled",
-      bodyHtml: `<p>Your booking with <strong>${details.otherPartyName}</strong> for ${details.eventDate.toLocaleDateString()} has been cancelled.</p>`,
+      bodyHtml: `<p>Your booking with <strong>${escapeEmailHtml(details.otherPartyName)}</strong> for ${formatEmailDate(details.eventDate)} has been cancelled.</p>`,
     }),
   });
 }
@@ -196,10 +206,10 @@ export async function sendPaymentFailedEmail(to: Recipient, details: { artistNam
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: "We couldn't process your booking payment",
-    text: `${details.artistName} tried to accept your booking for ${details.eventDate.toLocaleDateString()}, but your payment method was declined. Please update it and try again.`,
+    text: `${details.artistName} tried to accept your booking for ${formatEmailDate(details.eventDate)}, but your payment method was declined. Please update it and try again.`,
     html: renderEmailHtml({
       heading: "Payment couldn't be processed",
-      bodyHtml: `<p><strong>${details.artistName}</strong> tried to accept your booking for ${details.eventDate.toLocaleDateString()}, but your payment method was declined.</p>
+      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> tried to accept your booking for ${formatEmailDate(details.eventDate)}, but your payment method was declined.</p>
         <p>The booking has not been accepted. Please check your payment details.</p>`,
       button: { label: "Review payment details", url: appUrl("/venue/bookings") },
     }),
@@ -217,7 +227,7 @@ export async function sendPayoutReleasedEmail(
     text: `A payout of ${formatMoney(details.amount, details.currency)} for your booking with ${details.venueName} has been sent to your Stripe account.`,
     html: renderEmailHtml({
       heading: "Payout sent",
-      bodyHtml: `<p>A payout of <strong>${formatMoney(details.amount, details.currency)}</strong> for your booking with ${details.venueName} has been sent to your connected Stripe account.</p>`,
+      bodyHtml: `<p>A payout of <strong>${formatMoney(details.amount, details.currency)}</strong> for your booking with ${escapeEmailHtml(details.venueName)} has been sent to your connected Stripe account.</p>`,
       button: { label: "View payouts", url: appUrl("/musician/payouts") },
     }),
   });
@@ -234,7 +244,7 @@ export async function sendJobApplicationReceivedEmail(
     text: `${details.artistName} applied to your job listing "${details.jobTitle}".`,
     html: renderEmailHtml({
       heading: "New job application",
-      bodyHtml: `<p><strong>${details.artistName}</strong> applied to your job listing <strong>"${details.jobTitle}"</strong>.</p>`,
+      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> applied to your job listing <strong>"${escapeEmailHtml(details.jobTitle)}"</strong>.</p>`,
       button: { label: "Review application", url: appUrl("/venue/jobs") },
     }),
   });
@@ -257,8 +267,8 @@ export async function sendJobApplicationStatusEmail(
     html: renderEmailHtml({
       heading: isAccepted ? "Your application was accepted" : "Application update",
       bodyHtml: isAccepted
-        ? `<p><strong>${details.venueName}</strong> accepted your application for <strong>"${details.jobTitle}"</strong>.</p>`
-        : `<p><strong>${details.venueName}</strong> declined your application for <strong>"${details.jobTitle}"</strong>.</p>`,
+        ? `<p><strong>${escapeEmailHtml(details.venueName)}</strong> accepted your application for <strong>"${escapeEmailHtml(details.jobTitle)}"</strong>.</p>`
+        : `<p><strong>${escapeEmailHtml(details.venueName)}</strong> declined your application for <strong>"${escapeEmailHtml(details.jobTitle)}"</strong>.</p>`,
       button: { label: "View applications", url: appUrl("/musician/applications") },
     }),
   });
@@ -272,12 +282,12 @@ export async function sendDisputeFiledEmail(
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: `${details.otherPartyName} filed a dispute on "${details.bookingTitle}"`,
-    text: `${details.otherPartyName} filed a dispute on your booking "${details.bookingTitle}": ${details.reason}\n\nRespond before ${details.responseDeadline.toLocaleString()}.`,
+    text: `${details.otherPartyName} filed a dispute on your booking "${details.bookingTitle}": ${details.reason}\n\nRespond before ${formatEmailDateTime(details.responseDeadline)}.`,
     html: renderEmailHtml({
       heading: "A dispute was filed",
-      bodyHtml: `<p><strong>${details.otherPartyName}</strong> filed a dispute on <strong>"${details.bookingTitle}"</strong>.</p>
-        <p>${details.reason}</p>
-        <p>Please respond before <strong>${details.responseDeadline.toLocaleString()}</strong>.</p>`,
+      bodyHtml: `<p><strong>${escapeEmailHtml(details.otherPartyName)}</strong> filed a dispute on <strong>"${escapeEmailHtml(details.bookingTitle)}"</strong>.</p>
+        <p>${escapeEmailHtml(details.reason)}</p>
+        <p>Please respond before <strong>${formatEmailDateTime(details.responseDeadline)}</strong>.</p>`,
       button: { label: "Respond to dispute", url: appUrl("/settings") },
     }),
   });
@@ -294,8 +304,8 @@ export async function sendDisputeResolvedEmail(
     text: `The dispute on "${details.bookingTitle}" has been resolved: ${details.resolution}.\n\n${details.resolutionNotes}`,
     html: renderEmailHtml({
       heading: "Dispute resolved",
-      bodyHtml: `<p>The dispute on <strong>"${details.bookingTitle}"</strong> has been resolved: <strong>${details.resolution}</strong>.</p>
-        <p>${details.resolutionNotes}</p>`,
+      bodyHtml: `<p>The dispute on <strong>"${escapeEmailHtml(details.bookingTitle)}"</strong> has been resolved: <strong>${escapeEmailHtml(details.resolution)}</strong>.</p>
+        <p>${escapeEmailHtml(details.resolutionNotes)}</p>`,
       button: { label: "View booking", url: appUrl("/settings") },
     }),
   });

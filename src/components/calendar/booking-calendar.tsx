@@ -243,7 +243,7 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
                   </Button>
                 </div>
                 <p className="text-xs text-stone-400">
-                  Saved as a draft with this date as the deadline — finish and publish it from Project Listings.
+                  Saved as a draft with this date as the deadline. Finish and publish it from Project Listings.
                 </p>
               </div>
             )}

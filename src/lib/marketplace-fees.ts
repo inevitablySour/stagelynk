@@ -5,7 +5,7 @@ export const DEFAULT_PLATFORM_FEE_RATE = Number(process.env.NEXT_PUBLIC_PLATFORM
 // Stripe's published rate for standard EEA cards on a Netherlands-established
 // account (stripe.com/pricing, checked 2026-10-13). This is an ESTIMATE used
 // to gross up the charge so the platform doesn't silently absorb Stripe's fee
-// — the real fee Stripe deducts depends on the card's actual origin, and will
+// - the real fee Stripe deducts depends on the card's actual origin, and will
 // be higher than this estimate for non-EEA cards:
 //   EEA standard: 1.5% + €0.25 (used below)
 //   EEA premium/Amex: 2.8% + €0.25

@@ -49,7 +49,7 @@ export function ContactForm() {
           <CheckCircle2 className="h-10 w-10 text-emerald-500" />
           <h2 className="text-lg font-semibold text-stone-900">Message sent</h2>
           <p className="max-w-sm text-sm text-stone-500">
-            Thanks for reaching out — we&apos;ll get back to you within 24 hours.
+            Thanks for reaching out. We&apos;ll get back to you within 24 hours.
           </p>
         </CardContent>
       </Card>

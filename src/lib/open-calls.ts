@@ -13,7 +13,7 @@ export const openCallInclude = {
 
 /**
  * `forPublicDisplay: true` suppresses real budget numbers at the
- * serialization boundary when the venue chose to hide them (hideBudget) —
+ * serialization boundary when the venue chose to hide them (hideBudget) -
  * the client never receives the real figures at all, not just a UI-level
  * mask. Internal callers (matching/scoring, the venue's own management view)
  * pass false/omit so fit calculations still see real numbers.
@@ -62,7 +62,7 @@ export async function listOpenCalls(filters: { q?: string; genre?: string; minBu
   }) : null;
   const calls = await Promise.all(listings.filter((listing) => isCallOpen(listing) && listing.eventStartsAt && listing.eventEndsAt).map(async (listing) => {
     // Fit scoring and budget filtering always use the real numbers, even when
-    // hideBudget is set — suppression is a display-layer concern only
+    // hideBudget is set - suppression is a display-layer concern only
     // (applied via forPublicDisplay below), so matching/filtering never
     // silently breaks for a listing whose budget is hidden from view.
     const call = serializeCall(listing, { forPublicDisplay: true });

@@ -31,8 +31,8 @@ export async function POST() {
       }
     } else if (session.user.role === "musician") {
       // A musician gets a Stripe Customer (payer identity) the first time
-      // they add a payment method — e.g. to pay another artist in a P2P
-      // deal — mirroring the venue flow above. This is separate from their
+      // they add a payment method - e.g. to pay another artist in a P2P
+      // deal - mirroring the venue flow above. This is separate from their
       // stripeConnectAccountId, which is their payee identity for being
       // booked. Populated lazily, never at profile creation.
       const musician = await prisma.musicianProfile.findUnique({

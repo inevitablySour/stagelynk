@@ -86,7 +86,7 @@ export function OpenCallEditor({ initial, copy = false, onSaved, onCancel }: { i
       <div className="grid gap-4 sm:grid-cols-2">{field("location", "City / region", initial?.location)}{field("venueAddress", "Event address", initial?.venueAddress)}{field("externalVenueName", "Partner / external venue (for promoters)", initial?.externalVenueName)}</div>
       <fieldset>
         <legend className="mb-3 text-sm font-medium">Target genres</legend>
-        <p className="mb-2 text-xs text-muted">Not limited to one genre or group — target whichever genres and subgenres fit this call.</p>
+        <p className="mb-2 text-xs text-muted">Not limited to one genre or group. Target whichever genres and subgenres fit this call.</p>
         <HierarchicalPicker
           groups={GENRE_PICKER_GROUPS}
           selectedGroupIds={genreGroups}

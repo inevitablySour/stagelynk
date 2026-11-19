@@ -11,7 +11,7 @@ const log = getLogger("stripe-connect-webhook");
  * Destination" (not the classic v1 webhook endpoint used in
  * /api/stripe/webhook). v2 accounts report capability status as
  * active/pending/rejected/restricted/unsupported rather than the v1
- * payouts_enabled/details_submitted booleans — see
+ * payouts_enabled/details_submitted booleans - see
  * .claude/skills/stripe-connect/SKILL.md.
  */
 export async function POST(request: Request) {

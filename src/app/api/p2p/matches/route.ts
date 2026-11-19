@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, data: existing });
     }
 
-    // The other side already liked us — this flips it to mutual and opens a conversation.
+    // The other side already liked us - this flips it to mutual and opens a conversation.
     const result = await prisma.$transaction(async (tx) => {
       const conversation = await tx.conversation.create({ data: { kind: "p2p_match" } });
       await tx.conversationParticipant.createMany({

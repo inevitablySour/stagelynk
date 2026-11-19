@@ -108,7 +108,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     });
 
     const resolutionLabel = resolution === "resolved_refund_full" ? "Full refund issued"
-      : resolution === "resolved_refund_partial" ? "Partial refund issued" : "No refund — resolved in favor of the artist";
+      : resolution === "resolved_refund_partial" ? "Partial refund issued" : "No refund, resolved in favor of the artist";
     for (const recipient of [
       { email: booking.musician.user.email, name: booking.musician.stageName },
       { email: booking.venue.user.email, name: booking.venue.venueName },

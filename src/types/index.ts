@@ -309,7 +309,7 @@ export interface ArtistSearchFilters {
   location?: string;
   experienceMin?: number;
   experienceMax?: number;
-  /** ISO date — only artists with an open availability window covering this date. */
+  /** ISO date - only artists with an open availability window covering this date. */
   availableOn?: string;
   sortBy?: "rating" | "experience" | "name" | "newest";
 }

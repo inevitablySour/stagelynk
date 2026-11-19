@@ -12,7 +12,7 @@ export interface ApplicationFitScore {
 const WEIGHTS = { genre: 0.35, technical: 0.35, financial: 0.3 };
 
 function computeGenreFit(listingGenreSlugs: string[], artistGenreSlugs: string[]): number {
-  if (listingGenreSlugs.length === 0) return 1; // no genre requirement — everyone fits
+  if (listingGenreSlugs.length === 0) return 1; // no genre requirement - everyone fits
   const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/\s+/g, "-");
   const artistTags = new Set(artistGenreSlugs.map(normalize));
   const matchCount = listingGenreSlugs.filter((slug) => artistTags.has(normalize(slug))).length;
@@ -20,8 +20,8 @@ function computeGenreFit(listingGenreSlugs: string[], artistGenreSlugs: string[]
 }
 
 function computeFinancialFit(proposedFee: number | null, budgetMin: number, budgetMax: number): number {
-  if (proposedFee === null || proposedFee === undefined) return 0.5; // no proposal — neutral
-  if (budgetMax <= 0) return 0.5; // no budget set — neutral
+  if (proposedFee === null || proposedFee === undefined) return 0.5; // no proposal - neutral
+  if (budgetMax <= 0) return 0.5; // no budget set - neutral
   if (proposedFee >= budgetMin && proposedFee <= budgetMax) return 1;
   // Linearly decay fit the further outside the range the proposal falls,
   // relative to the range's own width (or the budget itself if the range is a point).
@@ -30,7 +30,7 @@ function computeFinancialFit(proposedFee: number | null, budgetMin: number, budg
   return Math.max(0, 1 - distance / rangeWidth);
 }
 
-/** Technical fit: fraction of the venue's required services/equipment the artist's rider doesn't conflict with — reuses the Phase 1 gap-alert comparison. 1 = no gaps, scales down with shortfall count. */
+/** Technical fit: fraction of the venue's required services/equipment the artist's rider doesn't conflict with - reuses the Phase 1 gap-alert comparison. 1 = no gaps, scales down with shortfall count. */
 async function computeTechnicalFit(musicianId: string, venueId: string): Promise<number> {
   const gaps = await getTechnicalGaps(musicianId, venueId);
   if (gaps.length === 0) return 1;
@@ -62,8 +62,8 @@ export async function scoreApplication(params: {
 }
 
 /**
- * Sorts already-scored applications by sequential tier — equipment/technical
- * fit first, then genre fit, then financial fit — instead of the flat
+ * Sorts already-scored applications by sequential tier - equipment/technical
+ * fit first, then genre fit, then financial fit - instead of the flat
  * weighted sum `scoreApplication().overall` produces. Each tier still uses
  * the same soft 0-1 scoring (never a hard gate), so one missing mic can't
  * zero out an otherwise strong applicant; it just means equipment fit

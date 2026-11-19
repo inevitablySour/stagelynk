@@ -1,7 +1,7 @@
 // Percentage-based budget tolerance, tiered by price point so a venue's
 // search/filter surfaces artists slightly outside a stated range instead of
 // hard-excluding them. Upper leeway is deliberately larger than lower
-// ("shop up" framing — surface artists worth stretching the budget for).
+// ("shop up" framing - surface artists worth stretching the budget for).
 const LEEWAY_TIERS = [
   { maxBudget: 200, below: 0.1, above: 0.15 },
   { maxBudget: 750, below: 0.12, above: 0.2 },

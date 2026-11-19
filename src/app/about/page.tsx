@@ -13,25 +13,25 @@ const values = [
     icon: Mic2,
     title: "Creatives come first",
     description:
-      "Joining and building a profile is always free. Creatives keep 100% of their quoted rate — the platform fee is paid by the client, never deducted from your earnings.",
+      "Joining and building a profile is always free. Creatives keep 100% of their quoted rate. The platform fee is paid by the client, never deducted from your earnings.",
   },
   {
     icon: Search,
     title: "Discovery that actually works",
     description:
-      "Search and filters are built around how clients actually hire — by category, skill, rating, availability, and location — not a generic listings page.",
+      "Search and filters are built around how clients actually hire: by category, skill, rating, availability and location, not a generic listings page.",
   },
   {
     icon: ShieldCheck,
     title: "Transparent by default",
     description:
-      "Every booking shows a full cost breakdown before money moves: the creative's fee, the platform fee, and the processing estimate — no surprises on either side.",
+      "Every booking shows a full cost breakdown before money moves: the creative's fee, the platform fee, and the processing estimate, so there are no surprises on either side.",
   },
   {
     icon: Sparkles,
     title: "Built for every kind of creative",
     description:
-      "Musicians, DJs, filmmakers, animators, actors, photographers, and more — one platform, built around the reality that creative work isn't one-size-fits-all.",
+      "Musicians, DJs, filmmakers, animators, actors, photographers, and more. One platform, built around the reality that creative work isn't one-size-fits-all.",
   },
 ];
 
@@ -48,7 +48,7 @@ export default function AboutPage() {
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-stone-600">
               {APP_NAME} is the marketplace connecting creative talent with the clients who need
-              them — built to make discovering, booking, and getting paid for creative work as
+              them, built to make discovering, booking, and getting paid for creative work as
               simple as it should be.
             </p>
           </div>
@@ -89,7 +89,7 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-stone-500">
               {APP_NAME} is currently in beta. We&apos;re building this alongside the people who
-              use it — creatives and clients booking real work. If something&apos;s
+              use it: creatives and clients booking real work. If something&apos;s
               missing or broken, we want to hear about it.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">

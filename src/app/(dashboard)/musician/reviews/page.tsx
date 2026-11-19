@@ -57,7 +57,7 @@ export default async function MusicianReviewsPage() {
                     <div>
                       <span className="font-medium text-sm text-stone-900">{review.reviewer.name}</span>
                       {review.reviewer.venueProfile?.venueName && (
-                        <span className="text-xs text-stone-400 ml-2">— {review.reviewer.venueProfile.venueName}</span>
+                        <span className="text-xs text-stone-400 ml-2">· {review.reviewer.venueProfile.venueName}</span>
                       )}
                     </div>
                     <StarRating rating={review.rating} size="sm" />

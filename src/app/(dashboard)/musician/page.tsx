@@ -65,7 +65,7 @@ export default async function MusicianDashboard() {
 
   const stats = [
     { label: "Completed Bookings", value: String(completedGigsCount), icon: Calendar },
-    { label: "Avg Rating", value: musician.rating > 0 ? musician.rating.toFixed(1) : "—", icon: Star, change: `${musician.reviewCount} review${musician.reviewCount === 1 ? "" : "s"}` },
+    { label: "Avg Rating", value: musician.rating > 0 ? musician.rating.toFixed(1) : "N/A", icon: Star, change: `${musician.reviewCount} review${musician.reviewCount === 1 ? "" : "s"}` },
     { label: "Gross Revenue", value: formatMoney(revenueBreakdown.gross), icon: DollarSign },
     { label: "Pending Applications", value: String(pendingApplicationsCount), icon: FileText },
   ];

@@ -100,7 +100,7 @@ export function PaymentMethodsManager({
               <CreditCard className="h-4 w-4 text-stone-400" />
               <span className="text-sm text-stone-700">
                 {m.brand.toUpperCase()} •••• {m.last4}
-                {m.expMonth && m.expYear ? ` — exp ${m.expMonth}/${m.expYear}` : ""}
+                {m.expMonth && m.expYear ? `, exp ${m.expMonth}/${m.expYear}` : ""}
               </span>
             </div>
             {m.id === defaultId ? (
@@ -123,7 +123,7 @@ export function PaymentMethodsManager({
               setAdding(false);
               setClientSecret(null);
             }}
-            helpText="Your card won't be charged now — this just saves it for future bookings."
+            helpText="Your card won't be charged now. This just saves it for future bookings."
             confirmLabel="Save card"
           />
         ) : (

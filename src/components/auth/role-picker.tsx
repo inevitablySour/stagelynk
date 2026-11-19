@@ -24,7 +24,7 @@ export function RolePicker({ value, onSelect }: RolePickerProps) {
         <div>
           <div className="font-semibold text-stone-900">I&apos;m a Creative</div>
           <div className="text-sm text-stone-500">
-            Musician, DJ, producer, filmmaker, designer, photographer — show your work and get hired
+            Musician, DJ, producer, filmmaker, designer, photographer. Show your work and get hired
           </div>
         </div>
         <ArrowRight className="ml-auto h-5 w-5 text-stone-400" />
@@ -44,7 +44,7 @@ export function RolePicker({ value, onSelect }: RolePickerProps) {
         <div>
           <div className="font-semibold text-stone-900">I&apos;m Hiring</div>
           <div className="text-sm text-stone-500">
-            Venue, studio, agency, or company — find and book creative talent
+            Venue, studio, agency, or company. Find and book creative talent
           </div>
         </div>
         <ArrowRight className="ml-auto h-5 w-5 text-stone-400" />

@@ -69,14 +69,14 @@ async function main() {
       create: { email: demoEmail, name: "Nova Sol (demo)", role: "musician" },
     });
     const details = {
-      stageName: "DEMO — Nova Sol",
+      stageName: "DEMO: Nova Sol",
       mainGenreGroupId: electronicDanceGroup.id,
-      bio: "DEMO PROFILE — a fictional creative used to demonstrate StageLynk. This is not a real performer or a booking offer.\n\nExample Brussels-based DJ, vocalist and keyboard player with a bright Latin-pop and electronic sound. Sample services include a 90-minute live/DJ set, acoustic reception music, session keys and small-stage production.\n\nThe Spotify releases below are credited Pitbull reference material, not Nova Sol's recordings. Artwork, track names and durations come from Spotify. Credentials, reviews and past projects on this profile are explicitly fictional demo examples; no payments or payouts were made.",
+      bio: "DEMO PROFILE: a fictional creative used to demonstrate StageLynk. This is not a real performer or a booking offer.\n\nExample Brussels-based DJ, vocalist and keyboard player with a bright Latin-pop and electronic sound. Sample services include a 90-minute live/DJ set, acoustic reception music, session keys and small-stage production.\n\nThe Spotify releases below are credited Pitbull reference material, not Nova Sol's recordings. Artwork, track names and durations come from Spotify. Credentials, reviews and past projects on this profile are explicitly fictional demo examples; no payments or payouts were made.",
       experienceYears: 7,
       location: "Brussels, Belgium · demo location",
       instruments: ["Vocals", "DJ controller", "Keyboard", "Percussion"],
       influences: ["Pitbull", "Stromae", "Daft Punk", "Latin club music"],
-      favorites: ["Pitbull — Globalization", "Daft Punk — Discovery", "Stromae — Racine carrée", "Parcels — Day/Night"],
+      favorites: ["Pitbull: Globalization", "Daft Punk: Discovery", "Stromae: Racine carrée", "Parcels: Day/Night"],
       performanceFee: 350,
       hourlyFee: 75,
       dayFee: 450,
@@ -102,24 +102,24 @@ async function main() {
     await tx.musicianCategoryPick.create({ data: { musicianId: creative.id, subtypeId: djSubtype.id } });
     await tx.credential.deleteMany({ where: { musicianId: creative.id } });
     await tx.credential.createMany({ data: [
-      { musicianId: creative.id, type: "degree", title: "DEMO — BA in Music Production", issuer: "Example Creative Academy (fictional)", year: 2020 },
-      { musicianId: creative.id, type: "certificate", title: "DEMO — Live Sound Fundamentals", issuer: "Example Audio School (fictional)", year: 2023 },
-      { musicianId: creative.id, type: "license", title: "DEMO — Event Safety Training", issuer: "Example Training Provider (fictional)", year: 2025 },
-      { musicianId: creative.id, type: "award", title: "DEMO — Emerging Creative Award", issuer: "Example Arts Collective (fictional)", year: 2025 },
+      { musicianId: creative.id, type: "degree", title: "DEMO: BA in Music Production", issuer: "Example Creative Academy (fictional)", year: 2020 },
+      { musicianId: creative.id, type: "certificate", title: "DEMO: Live Sound Fundamentals", issuer: "Example Audio School (fictional)", year: 2023 },
+      { musicianId: creative.id, type: "license", title: "DEMO: Event Safety Training", issuer: "Example Training Provider (fictional)", year: 2025 },
+      { musicianId: creative.id, type: "award", title: "DEMO: Emerging Creative Award", issuer: "Example Arts Collective (fictional)", year: 2025 },
     ] });
     await tx.availabilitySlot.deleteMany({ where: { musicianId: creative.id } });
     await tx.availabilitySlot.createMany({ data: [[2, 5], [9, 12], [16, 19]].map(([start, end]) => ({ musicianId: creative.id, startDate: day(start), endDate: day(end) })) });
     await tx.musicianEquipmentNeed.deleteMany({ where: { musicianId: creative.id } });
     await tx.musicianEquipmentNeed.createMany({ data: [
       ["pa-system", 1], ["vocal-microphone", 2], ["monitor-wedge", 1], ["di-box", 2],
-    ].map(([slug, quantity]) => ({ musicianId: creative.id, equipmentId: idFor(String(slug)), quantity: Number(quantity), notes: "DEMO requirement — confirm the actual setup before any real booking." })) });
+    ].map(([slug, quantity]) => ({ musicianId: creative.id, equipmentId: idFor(String(slug)), quantity: Number(quantity), notes: "DEMO requirement: confirm the actual setup before any real booking." })) });
     await tx.musicianEquipmentOwned.deleteMany({ where: { musicianId: creative.id } });
     await tx.musicianEquipmentOwned.createMany({ data: ["dj-mixer-controller", "keyboard-piano", "vocal-microphone"].map((slug) => ({ musicianId: creative.id, equipmentId: idFor(slug), quantity: 1, notes: "DEMO owned equipment." })) });
     await tx.album.deleteMany({ where: { musicianId: creative.id, externalId: { startsWith: "demo-reference:" } } });
     for (const release of albums) {
       await tx.album.create({ data: {
         musicianId: creative.id,
-        title: `Pitbull — ${release.album.name} (demo reference only)`,
+        title: `Pitbull: ${release.album.name} (demo reference only)`,
         releaseYear: Number(release.album.release_date.slice(0, 4)),
         coverArt: release.album.images[0]?.url,
         source: "spotify",
@@ -138,24 +138,24 @@ async function main() {
       });
       const venue = await tx.venueProfile.upsert({
         where: { userId: venueUser.id }, update: {},
-        create: { userId: venueUser.id, venueName: `DEMO — Example Stage ${index + 1}`, description: "Fictional demonstration venue, not a real booking opportunity.", location: "Brussels · demo", capacity: 180, venueType: "Club / Nightclub" },
+        create: { userId: venueUser.id, venueName: `DEMO: Example Stage ${index + 1}`, description: "Fictional demonstration venue, not a real booking opportunity.", location: "Brussels · demo", capacity: 180, venueType: "Club / Nightclub" },
       });
       const booking = await tx.booking.upsert({
         where: { id: `demo-nova-sol-past-project-${index + 1}` },
         update: {},
         create: {
           id: `demo-nova-sol-past-project-${index + 1}`, musicianId: creative.id, venueId: venue.id,
-          title: `DEMO — Example creative project ${index + 1}`, eventType: "Demo performance",
+          title: `DEMO: Example creative project ${index + 1}`, eventType: "Demo performance",
           eventDate: day(-14 - index * 7), startTime: "20:00", endTime: "22:00",
-          venueAddress: "Fictional demo address — not a real venue", status: "completed", source: "manual",
+          venueAddress: "Fictional demo address: not a real venue", status: "completed", source: "manual",
           fee: 350, currency: "EUR", paymentStatus: "cancelled", payoutStatus: "cancelled",
           notes: "DEMO ONLY: no payment was charged and no payout exists.",
         },
       });
       await tx.review.upsert({
         where: { bookingId: booking.id },
-        update: { rating, comment: "DEMO REVIEW — fictional example, not a real client endorsement. Illustrates feedback on communication, technical preparation and creative fit." },
-        create: { bookingId: booking.id, reviewerId: venueUser.id, musicianId: creative.id, rating, comment: "DEMO REVIEW — fictional example, not a real client endorsement. Illustrates feedback on communication, technical preparation and creative fit." },
+        update: { rating, comment: "DEMO REVIEW: fictional example, not a real client endorsement. Illustrates feedback on communication, technical preparation and creative fit." },
+        create: { bookingId: booking.id, reviewerId: venueUser.id, musicianId: creative.id, rating, comment: "DEMO REVIEW: fictional example, not a real client endorsement. Illustrates feedback on communication, technical preparation and creative fit." },
       });
     }
     const reviews = await tx.review.aggregate({ where: { musicianId: creative.id }, _avg: { rating: true }, _count: { rating: true } });

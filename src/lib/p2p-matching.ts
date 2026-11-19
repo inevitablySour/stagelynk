@@ -10,7 +10,7 @@ export interface P2PCandidate {
 
 /**
  * Bidirectional equipment fit: what A needs that B owns, and what B needs
- * that A owns — no venue in the loop, unlike the booking/job-application
+ * that A owns - no venue in the loop, unlike the booking/job-application
  * gap check. Soft scoring mirrors computeTechnicalFit in application-fit.ts
  * (floor at 0.1, never a hard disqualifier).
  */
@@ -30,11 +30,11 @@ async function computeEquipmentFitTier(musicianAId: string, musicianBId: string)
   return Math.max(0.1, 1 - totalGaps * 0.2);
 }
 
-/** Symmetric Jaccard-style genre overlap — neither party is "the listing," so it's intersection/union, not one-sided. */
+/** Symmetric Jaccard-style genre overlap - neither party is "the listing," so it's intersection/union, not one-sided. */
 function computeGenreFitTier(genreSlugsA: string[], genreSlugsB: string[]): number {
   const a = new Set(genreSlugsA);
   const b = new Set(genreSlugsB);
-  if (a.size === 0 && b.size === 0) return 0.5; // neutral — nobody specified genres
+  if (a.size === 0 && b.size === 0) return 0.5; // neutral - nobody specified genres
   const intersection = [...a].filter((slug) => b.has(slug)).length;
   const union = new Set([...a, ...b]).size;
   return union === 0 ? 0.5 : intersection / union;
@@ -75,7 +75,7 @@ export interface RankedP2PCandidate {
 
 /**
  * Sequential-tier ranking (equipment -> genre -> questionnaire), same
- * comparator-chain pattern as rankBlindScout — not a weighted sum. No
+ * comparator-chain pattern as rankBlindScout - not a weighted sum. No
  * financial-fit parameter exists here at all: P2P never factors money into
  * matching, structurally, not just by convention.
  */

@@ -27,7 +27,7 @@ export default async function MusicianProjectsPage() {
         <div className="mx-auto max-w-4xl">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-stone-900">Projects</h1>
-            <p className="mt-1 text-stone-500">Deliverable-based work — soundtracks, edits, mixes, and more.</p>
+            <p className="mt-1 text-stone-500">Deliverable-based work such as soundtracks, edits, mixes and more.</p>
           </div>
           <MusicianProjectsBrowser
             projects={available.map((l) => ({

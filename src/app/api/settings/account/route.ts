@@ -7,6 +7,7 @@ import { getLogger } from "@/lib/logger";
 import { getRequestMetadataFromHeaders } from "@/lib/request-context";
 import { writeAuditLog } from "@/lib/audit-log";
 import { sendAccountDeletionEmail } from "@/lib/email-templates";
+import { purgeUserFiles } from "@/lib/storage-cleanup";
 
 const log = getLogger("api-settings-account");
 
@@ -97,6 +98,7 @@ export async function DELETE(request: NextRequest) {
       if (musicianProfile) {
         await tx.credential.deleteMany({ where: { musicianId: musicianProfile.id } });
         await tx.availabilitySlot.deleteMany({ where: { musicianId: musicianProfile.id } });
+        await tx.album.deleteMany({ where: { musicianId: musicianProfile.id } });
       }
 
       await tx.musicianProfile.updateMany({
@@ -108,7 +110,10 @@ export async function DELETE(request: NextRequest) {
           profileImage: null,
           bannerImage: null,
           socialLinks: {},
+          featuredMedia: [],
           instruments: [],
+          influences: [],
+          favorites: [],
           spotifyConnected: false,
           spotifyAccessToken: null,
           spotifyRefreshToken: null,
@@ -128,6 +133,8 @@ export async function DELETE(request: NextRequest) {
         },
       });
     });
+
+    await purgeUserFiles(userId).catch((err) => log.error({ err }, "Couldn't purge uploaded files for a closed account"));
 
     await writeAuditLog({
       event: "account_deleted",

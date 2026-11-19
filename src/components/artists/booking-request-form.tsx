@@ -189,7 +189,7 @@ export function BookingRequestForm({ musicianId, stageName }: BookingRequestForm
               </div>
             </dl>
             <p className="mt-3 text-xs text-stone-400">
-              This places a hold on your card — you&apos;re only actually charged if {stageName} accepts. They
+              This places a hold on your card. You&apos;re only actually charged if {stageName} accepts. They
               have 48 hours to accept, decline, or counter-offer; if they don&apos;t respond, the hold is
               released automatically. The processing fee is Stripe&apos;s estimate and may vary slightly
               depending on your card.

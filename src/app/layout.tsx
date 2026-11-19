@@ -13,7 +13,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: `${APP_NAME} — Book Musicians, Filmmakers and Creatives`,
+    default: `${APP_NAME} | Book Musicians, Filmmakers and Creatives`,
     template: `%s | ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,

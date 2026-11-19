@@ -20,7 +20,7 @@ export default async function MusicianPaymentMethodsPage() {
 
           <PaymentMethodsManager
             endpoint="/api/musicians/me/payment-methods"
-            description="Used only when you're the paying side of a P2P collaboration deal — never for being booked."
+            description="Used only when you're the paying side of a P2P collaboration deal, never for being booked."
           />
         </div>
       </main>

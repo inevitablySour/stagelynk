@@ -87,7 +87,7 @@ export function DealCard({ deal, currentMusicianId }: { deal: DealRow; currentMu
           <div className="space-y-2">
             {rows.milestones.map((m) => (
               <div key={m.id} className="flex items-center justify-between rounded-lg border border-stone-100 p-2 text-sm">
-                <span>{m.label} — {formatMoney(m.amount, rows.currency)}</span>
+                <span>{m.label}: {formatMoney(m.amount, rows.currency)}</span>
                 <div className="flex items-center gap-2">
                   <Badge variant={m.status === "paid" ? "success" : m.status === "submitted" ? "warning" : "secondary"}>{m.status}</Badge>
                   {m.status === "pending" && rows.payeeId === currentMusicianId && (

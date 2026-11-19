@@ -12,7 +12,7 @@ if (!serviceRoleKey) {
 }
 
 /**
- * Server-only client. Never import this from client components — it holds the service-role key.
+ * Server-only client. Never import this from client components - it holds the service-role key.
  * Node.js has no native WebSocket support until v22, so Realtime needs the `ws` transport explicitly.
  */
 export const supabaseAdmin = createClient(url, serviceRoleKey, {
