@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Music, Pause, Play, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { discardUpload } from "@/lib/upload-client";
 import { CLIP_LENGTHS, CLIP_SAMPLE_RATE, clampStart, computePeaks, encodeWav } from "@/lib/audio-clip";
 
 const MAX_SOURCE_BYTES = 80 * 1024 * 1024;
@@ -13,7 +14,7 @@ const fmt = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floo
  * Pick a full track, choose the section visitors will hear, and upload only that
  * section. The full file never leaves the artist's device.
  */
-export function AudioClipEditor({ onUploaded, hasFile }: { onUploaded: (url: string) => void; hasFile?: boolean }) {
+export function AudioClipEditor({ onUploaded, hasFile, current }: { onUploaded: (url: string) => void; hasFile?: boolean; current?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const context = useRef<AudioContext | null>(null);
@@ -96,6 +97,8 @@ export function AudioClipEditor({ onUploaded, hasFile }: { onUploaded: (url: str
       body.append("file", new Blob([encodeWav(data, CLIP_SAMPLE_RATE)], { type: "audio/wav" }), "clip.wav");
       const json = await (await fetch("/api/uploads/release-audio", { method: "POST", body })).json();
       if (!json.success) { setError(json.message ?? "Upload failed."); return; }
+      // The clip being replaced was never saved, so it would otherwise stay in storage forever.
+      discardUpload("/api/uploads/release-audio", current);
       onUploaded(json.data.url);
       setTrack(null);
     } catch { setError("Couldn't create the clip. Try again."); }

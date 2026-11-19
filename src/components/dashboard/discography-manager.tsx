@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadButton } from "@/components/common/image-upload-button";
+import { discardUpload } from "@/lib/upload-client";
 import { TrackPlayer } from "@/components/common/track-player";
 import { AudioClipEditor } from "@/components/common/audio-clip-editor";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
@@ -45,7 +46,10 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
   };
 
   const addTrack = () => setTracks((prev) => [...prev, { title: "", genre: "", previewUrl: "" }]);
-  const removeTrack = (index: number) => setTracks((prev) => prev.filter((_, i) => i !== index));
+  const removeTrack = (index: number) => {
+    discardUpload("/api/uploads/release-audio", tracks[index]?.previewUrl);
+    setTracks((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleSave = async () => {
     setError(null);
@@ -228,7 +232,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
               <label className="mb-1.5 block text-sm font-medium">Cover art</label>
               <div className="flex items-center gap-3">
                 {coverArt && <ProfileArtwork src={coverArt} alt="Cover art preview" sizes="64px" className="h-16 w-16 rounded-xl" />}
-                <ImageUploadButton kind="cover" label={coverArt ? "Replace cover" : "Upload cover"} onUploaded={setCoverArt} />
+                <ImageUploadButton kind="cover" label={coverArt ? "Replace cover" : "Upload cover"} current={coverArt} onUploaded={setCoverArt} />
               </div>
             </div>
 
@@ -256,7 +260,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <AudioClipEditor hasFile={Boolean(track.previewUrl)} onUploaded={(url) => updateTrack(i, "previewUrl", url)} />
+                    <AudioClipEditor hasFile={Boolean(track.previewUrl)} current={track.previewUrl} onUploaded={(url) => updateTrack(i, "previewUrl", url)} />
                     {track.previewUrl && <TrackPlayer src={track.previewUrl} title={track.title || "clip"} className="min-w-[260px] flex-1" />}
                   </div>
                 </div>

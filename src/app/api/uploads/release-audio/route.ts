@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getLogger } from "@/lib/logger";
 import { audioBytesUsed } from "@/lib/storage-cleanup";
+import { discardUnsavedUpload } from "@/lib/storage-references";
 import { AUDIO_QUOTA_BYTES } from "@/lib/storage-paths";
 
 const log = getLogger("api-release-audio-upload");
@@ -68,4 +69,15 @@ export async function POST(request: Request) {
     log.error({ err: error }, "Release audio upload failed");
     return NextResponse.json({ success: false, message: "Couldn't upload that file right now." }, { status: 500 });
   }
+}
+
+export async function DELETE(request: Request) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "musician") {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+  const body = await request.json().catch(() => null) as { url?: unknown } | null;
+  if (typeof body?.url !== "string") return NextResponse.json({ success: false, message: "Missing url." }, { status: 400 });
+  const removed = await discardUnsavedUpload(session.user.id, body.url);
+  return NextResponse.json({ success: true, data: { removed } });
 }

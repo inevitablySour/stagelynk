@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { discardUpload } from "@/lib/upload-client";
 
 const MAX_EDGE = 1800;
 
@@ -20,7 +21,7 @@ async function downscale(file: File): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", 0.88));
 }
 
-export function ImageUploadButton({ kind, onUploaded, label = "Upload image" }: { kind: "profile" | "banner" | "cover"; onUploaded: (url: string) => void; label?: string }) {
+export function ImageUploadButton({ kind, onUploaded, label = "Upload image", current }: { kind: "profile" | "banner" | "cover"; onUploaded: (url: string) => void; label?: string; current?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +36,8 @@ export function ImageUploadButton({ kind, onUploaded, label = "Upload image" }: 
       body.append("kind", kind);
       const json = await (await fetch("/api/uploads/profile-image", { method: "POST", body })).json();
       if (!json.success) { setError(json.message ?? "Upload failed."); return; }
+      // The image being replaced was never saved, so it would otherwise stay in storage forever.
+      discardUpload("/api/uploads/profile-image", current);
       onUploaded(json.data.url);
     } catch { setError("Upload failed. Try again."); } finally { setBusy(false); if (input.current) input.current.value = ""; }
   }

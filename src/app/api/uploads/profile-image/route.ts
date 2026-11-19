@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getLogger } from "@/lib/logger";
+import { discardUnsavedUpload } from "@/lib/storage-references";
 
 const log = getLogger("api-profile-image-upload");
 const BUCKET = "profile-media";
@@ -54,4 +55,15 @@ export async function POST(request: Request) {
     log.error({ err: error }, "Profile image upload failed");
     return NextResponse.json({ success: false, message: "Couldn't upload that image right now." }, { status: 500 });
   }
+}
+
+export async function DELETE(request: Request) {
+  const session = await auth();
+  if (!session?.user || (session.user.role !== "musician" && session.user.role !== "venue")) {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+  const body = await request.json().catch(() => null) as { url?: unknown } | null;
+  if (typeof body?.url !== "string") return NextResponse.json({ success: false, message: "Missing url." }, { status: 400 });
+  const removed = await discardUnsavedUpload(session.user.id, body.url);
+  return NextResponse.json({ success: true, data: { removed } });
 }
