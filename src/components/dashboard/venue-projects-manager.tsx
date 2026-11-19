@@ -1,5 +1,6 @@
 "use client";
 
+import { getStripeClient } from "@/lib/stripe-client";
 import { PAYMENT_STRUCTURE_LABELS } from "@/lib/payment-structures";
 import { OfferedStructuresField } from "@/components/payments/payment-structure-fields";
 import type { PaymentStructure } from "@prisma/client";
@@ -137,12 +138,22 @@ export function VenueProjectsManager({ listings }: { listings: ProjectListingRow
     setBusyId(applicationId);
     setActionError(null);
     try {
-      const res = await fetch(`/api/venues/project-applications/${applicationId}`, {
+      const send = async (extra: Record<string, unknown> = {}) => (await fetch(`/api/venues/project-applications/${applicationId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision }),
-      });
-      const json = await res.json();
+        body: JSON.stringify({ decision, ...extra }),
+      })).json();
+      let json = await send();
+      if (!json.success && json.requiresAuthentication) {
+        // The client's bank approves the payment (3D Secure) before the project is confirmed.
+        const stripe = await getStripeClient();
+        const result = await stripe!.confirmCardPayment(json.clientSecret);
+        if (result.error || result.paymentIntent?.status !== "succeeded") {
+          setActionError(result.error?.message ?? "Your bank didn't approve the payment. Please try again or use another card.");
+          return;
+        }
+        json = await send({ paymentIntentId: result.paymentIntent.id });
+      }
       if (!json.success) {
         setActionError(json.message ?? "That action couldn't be completed.");
         return;

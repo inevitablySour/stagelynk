@@ -7,13 +7,15 @@ import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
 import { writeAuditLog } from "@/lib/audit-log";
 import { getRequestMetadata } from "@/lib/request-context";
-import { placeHold, releaseHold, captureHold } from "@/lib/booking-escrow";
+import { releaseHold, captureHold } from "@/lib/booking-escrow";
+import { stripe, toMinorUnits } from "@/lib/stripe";
 import { combineEventDateAndEndTime, combineEventDateAndStartTime } from "@/lib/event-datetime";
 import { planPayment, balanceDueAt } from "@/lib/payment-structures";
+import { cancelBooking, SettlementError } from "@/lib/booking-settlement";
+import { payoutScheduleOnCompletion } from "@/lib/trust-data";
 import {
   sendBookingAcceptedEmail,
   sendBookingDeclinedEmail,
-  sendBookingCancelledEmail,
   sendPaymentFailedEmail,
 } from "@/lib/email-templates";
 
@@ -23,6 +25,8 @@ const NEGOTIATION_RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
 const updateBookingSchema = z.object({
   action: z.enum(["accept", "decline", "cancel", "complete", "counter", "accept-counter", "decline-counter"]),
   counterFee: z.number().min(0).optional(),
+  // Second step of re-authorising a higher agreed price.
+  paymentIntentId: z.string().optional(),
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -65,9 +69,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const isMusician = session.user.role === "musician";
   const isNegotiated = booking.source === "direct_request";
   if (booking.source === "job_application") {
-    if (action !== "complete" || (booking.paymentStatus !== "paid" && booking.paymentStructure !== "milestone")) {
-      return NextResponse.json({ success: false, message: "Open-call payment decisions must be managed from the open-call applicant screen. Paid bookings cannot be cancelled without a refund-resolution flow." }, { status: 409 });
+    const paidAndAccepted = booking.status === "accepted" && (booking.paymentStatus === "paid" || booking.paymentStructure === "milestone");
+    if (!((action === "complete" || action === "cancel") && paidAndAccepted)) {
+      return NextResponse.json({ success: false, message: "Open-call payment decisions must be managed from the open-call applicant screen." }, { status: 409 });
     }
+    if (action === "cancel") return handleCancel(booking, isMusician, session, id);
     const application = booking.jobApplicationId ? await prisma.jobApplication.findUnique({ where: { id: booking.jobApplicationId }, include: { jobListing: true } }) : null;
     if (!application?.jobListing.eventEndsAt || application.jobListing.eventEndsAt > new Date()) {
       return NextResponse.json({ success: false, message: "The event must end before it can be marked complete." }, { status: 400 });
@@ -78,11 +84,28 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ success: false, message: "The balance payment hasn't gone through yet, so this booking can't be completed." }, { status: 409 });
   }
 
+  if (action === "cancel") return handleCancel(booking, isMusician, session, id);
+
   if (isNegotiated) {
-    return handleNegotiatedAction({ booking, action, counterFee: parsed.data.counterFee, isMusician, session, requestId: id });
+    return handleNegotiatedAction({ booking, action, counterFee: parsed.data.counterFee, paymentIntentId: parsed.data.paymentIntentId, isMusician, session, requestId: id });
   }
 
   return handleSimpleAction({ booking, action, isMusician, session, requestId: id });
+}
+
+/** Cancels by the cancellation policy: refunds the client by the tiers, keeps the creator's earned share, pays it out after the hold. */
+async function handleCancel(booking: { id: string }, isMusician: boolean, session: Session, id: string) {
+  try {
+    const result = await cancelBooking({ bookingId: id, by: isMusician ? "musician" : "venue", actorUserId: session.user.id });
+    const updated = await prisma.booking.findUniqueOrThrow({ where: { id } });
+    return NextResponse.json({ success: true, data: updated, settlement: result });
+  } catch (error) {
+    if (error instanceof SettlementError) {
+      return NextResponse.json({ success: false, message: error.message }, { status: error.status });
+    }
+    log.error({ err: error, bookingId: booking.id }, "Cancellation failed");
+    return NextResponse.json({ success: false, message: "We couldn't complete the cancellation. Nothing has been changed; please try again." }, { status: 500 });
+  }
 }
 
 // Job-application-sourced bookings have no hold/negotiation - unchanged
@@ -116,18 +139,8 @@ async function handleSimpleAction({
     return NextResponse.json({ success: false, message: "This action is not allowed for the booking's current state" }, { status: 400 });
   }
 
-  const updated = await prisma.booking.update({ where: { id }, data: { status: transition.status } });
-
-  if (action === "cancel") {
-    const notifyEmail = isMusician ? booking.venue.user.email : booking.musician.user.email;
-    const notifyName = isMusician ? booking.venue.venueName : booking.musician.stageName;
-    const otherPartyName = isMusician ? booking.musician.stageName : booking.venue.venueName;
-    if (notifyEmail) {
-      sendBookingCancelledEmail({ email: notifyEmail, name: notifyName }, { otherPartyName, eventDate: booking.eventDate }).catch(
-        (err) => log.error({ err }, "Failed to send booking cancelled email")
-      );
-    }
-  }
+  const schedule = action === "complete" ? await payoutScheduleOnCompletion(booking) : {};
+  const updated = await prisma.booking.update({ where: { id }, data: { status: transition.status, ...schedule } });
 
   const requestMetadata = await getRequestMetadata();
   await writeAuditLog({
@@ -150,6 +163,7 @@ async function handleNegotiatedAction({
   booking,
   action,
   counterFee,
+  paymentIntentId,
   isMusician,
   session,
   requestId: id,
@@ -160,6 +174,7 @@ async function handleNegotiatedAction({
   };
   action: string;
   counterFee?: number;
+  paymentIntentId?: string;
   isMusician: boolean;
   session: Session;
   requestId: string;
@@ -182,28 +197,6 @@ async function handleNegotiatedAction({
       metadata: extra,
     });
     return NextResponse.json({ success: true, data: updated });
-  }
-
-  if (action === "cancel") {
-    if (booking.status !== "pending" && booking.status !== "accepted") {
-      return NextResponse.json({ success: false, message: "This booking can no longer be cancelled." }, { status: 400 });
-    }
-    if (booking.stripePaymentIntentId && booking.paymentStatus !== "paid") {
-      await releaseHold(booking.stripePaymentIntentId);
-    }
-    await prisma.booking.update({
-      where: { id },
-      data: { status: "cancelled", negotiationStatus: "none", paymentStatus: booking.paymentStatus === "paid" ? "paid" : "cancelled" },
-    });
-    const notifyEmail = isMusician ? booking.venue.user.email : booking.musician.user.email;
-    const notifyName = isMusician ? booking.venue.venueName : booking.musician.stageName;
-    const otherPartyName = isMusician ? booking.musician.stageName : booking.venue.venueName;
-    if (notifyEmail) {
-      sendBookingCancelledEmail({ email: notifyEmail, name: notifyName }, { otherPartyName, eventDate: booking.eventDate }).catch(
-        (err) => log.error({ err }, "Failed to send booking cancelled email")
-      );
-    }
-    return logAndRespond("cancelled");
   }
 
   if (action === "accept") {
@@ -254,7 +247,7 @@ async function handleNegotiatedAction({
     if (isMusician || booking.negotiationStatus !== "counter_pending") {
       return NextResponse.json({ success: false, message: "There is no pending counter-offer to accept." }, { status: 400 });
     }
-    return captureAndConfirm(booking, requestMetadata, session, id, "accept-counter");
+    return captureAndConfirm(booking, requestMetadata, session, id, "accept-counter", paymentIntentId);
   }
 
   if (action === "decline-counter") {
@@ -280,7 +273,7 @@ async function handleNegotiatedAction({
     if (!isMusician || booking.status !== "accepted") {
       return NextResponse.json({ success: false, message: "This action is not allowed for the booking's current state" }, { status: 400 });
     }
-    await prisma.booking.update({ where: { id }, data: { status: "completed" } });
+    await prisma.booking.update({ where: { id }, data: { status: "completed", ...(await payoutScheduleOnCompletion(booking)) } });
     return logAndRespond("completed");
   }
 
@@ -296,7 +289,8 @@ async function captureAndConfirm(
   requestMetadata: Awaited<ReturnType<typeof getRequestMetadata>>,
   session: Session,
   id: string,
-  action: string
+  action: string,
+  newPaymentIntentId?: string
 ) {
   if (!booking.stripeCustomerId || !booking.stripePaymentMethodId) {
     return NextResponse.json(
@@ -308,24 +302,45 @@ async function captureAndConfirm(
   const agreedFee = booking.proposedFee ?? booking.fee;
   // A countered fee keeps the same deposit share as the original request.
   const depositPercent = booking.fee > 0 ? Math.round((booking.depositAmount / booking.fee) * 100) : undefined;
-  const plan = planPayment({ structure: booking.paymentStructure, fee: agreedFee, currency: booking.currency, depositPercent });
+  // The rate was set when the request was made and stays the same, even if the fee is countered.
+  const plan = planPayment({ structure: booking.paymentStructure, fee: agreedFee, currency: booking.currency, depositPercent, platformFeeRate: booking.platformFeeRate });
 
-  if (booking.stripePaymentIntentId) {
-    await releaseHold(booking.stripePaymentIntentId);
-  }
-
+  const fees = plan.first!;
+  const needed = toMinorUnits(fees.totalChargeAmount);
   let paymentIntent: Stripe.PaymentIntent;
-  let fees: ReturnType<typeof import("@/lib/marketplace-fees").calculateMarketplaceFees>;
   try {
-    const result = await placeHold({
-      customerId: booking.stripeCustomerId,
-      paymentMethodId: booking.stripePaymentMethodId,
-      fee: plan.firstChargeFee,
-      currency: booking.currency,
-    });
-    paymentIntent = result.paymentIntent;
-    fees = result.fees;
-    paymentIntent = await captureHold(paymentIntent.id);
+    const existing = booking.stripePaymentIntentId ? await stripe.paymentIntents.retrieve(booking.stripePaymentIntentId) : null;
+    if (existing && existing.status === "requires_capture" && needed <= existing.amount_capturable) {
+      // Capture the agreed amount from the hold the client already authenticated with their bank.
+      // A lower agreed price simply captures less and releases the rest.
+      paymentIntent = await stripe.paymentIntents.capture(existing.id, { amount_to_capture: needed });
+    } else {
+      // The agreed price is higher than what the client authorised, or the hold has expired.
+      // Only the client can authenticate a new one, so the artist can't accept it on their own.
+      if (action !== "accept-counter") {
+        return NextResponse.json({ success: false, message: "The client's payment authorisation has expired or no longer covers this booking. Ask them to send the request again." }, { status: 409 });
+      }
+      if (!newPaymentIntentId) {
+        const hold = await stripe.paymentIntents.create({
+          amount: needed,
+          currency: booking.currency.toLowerCase(),
+          customer: booking.stripeCustomerId,
+          payment_method: booking.stripePaymentMethodId,
+          capture_method: "manual",
+          setup_future_usage: "off_session",
+          automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+          payment_method_options: { card: { request_three_d_secure: "any" } },
+          metadata: { kind: "booking_hold", userId: session.user.id, bookingId: id },
+        });
+        return NextResponse.json({ success: false, requiresAuthentication: true, clientSecret: hold.client_secret, paymentIntentId: hold.id, message: "Your bank needs to approve the new amount." }, { status: 402 });
+      }
+      const fresh = await stripe.paymentIntents.retrieve(newPaymentIntentId);
+      const valid = fresh.customer === booking.stripeCustomerId && fresh.metadata?.kind === "booking_hold" && fresh.metadata.userId === session.user.id
+        && fresh.metadata.bookingId === id && fresh.status === "requires_capture" && fresh.amount === needed;
+      if (!valid) return NextResponse.json({ success: false, message: "That payment couldn't be verified. Please try again." }, { status: 400 });
+      if (existing && existing.status === "requires_capture") await releaseHold(existing.id);
+      paymentIntent = await captureHold(fresh.id);
+    }
   } catch (error) {
     const stripeError = error as Stripe.errors.StripeError;
     log.warn({ err: error, bookingId: id }, "Capture at agreed fee failed");

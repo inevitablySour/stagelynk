@@ -45,39 +45,49 @@ export async function captureHold(paymentIntentId: string) {
 }
 
 /**
- * Refunds a captured charge, full or partial, as part of dispute resolution.
- * Safe whether or not a transfer has already been made to the musician's
- * connected account - Stripe allows refunding the original charge
- * regardless, drawing the refund from the platform's own balance per the
- * separate-charges-and-transfers model. See .claude/skills/stripe-connect/SKILL.md.
+ * Refunds part (or all) of a captured charge. The idempotency key makes a retry
+ * after a crash return the same refund instead of refunding twice.
  */
-export async function refundCharge(paymentIntentId: string, amount?: number) {
-  return stripe.refunds.create({
-    payment_intent: paymentIntentId,
-    ...(amount !== undefined ? { amount: toMinorUnits(amount) } : {}),
-  });
+export async function refundCharge(paymentIntentId: string, amount?: number, idempotencyKey?: string) {
+  return stripe.refunds.create(
+    {
+      payment_intent: paymentIntentId,
+      ...(amount !== undefined ? { amount: toMinorUnits(amount) } : {}),
+    },
+    idempotencyKey ? { idempotencyKey } : undefined
+  );
 }
+
+export interface ChargeRefund { providerPaymentId: string; amount: number }
 
 /**
  * Refunds a booking across every charge it was paid with (a deposit_balance
  * booking has two; a milestone booking has one per paid milestone). A full
- * refund returns every charge; a partial refund is taken from the most
- * recent charge first, spilling into earlier ones.
+ * refund returns every charge in full; a partial refund is taken from the most
+ * recent charge first, spilling into earlier ones. Returns what was refunded
+ * from each charge so the records can be updated.
  */
 export async function refundBookingPayments(
   charges: { providerPaymentId: string | null; totalChargeAmount: number }[],
-  amount?: number
-) {
+  amount?: number,
+  keyPrefix = "refund"
+): Promise<ChargeRefund[]> {
   const paid = charges.filter((c): c is { providerPaymentId: string; totalChargeAmount: number } => Boolean(c.providerPaymentId)).reverse();
+  const done: ChargeRefund[] = [];
   if (amount === undefined) {
-    for (const charge of paid) await refundCharge(charge.providerPaymentId);
-    return;
+    for (const charge of paid) {
+      await refundCharge(charge.providerPaymentId, undefined, `${keyPrefix}-${charge.providerPaymentId}-full`);
+      done.push({ providerPaymentId: charge.providerPaymentId, amount: charge.totalChargeAmount });
+    }
+    return done;
   }
   let remaining = amount;
   for (const charge of paid) {
     if (remaining <= 0) break;
     const portion = Math.min(remaining, charge.totalChargeAmount);
-    await refundCharge(charge.providerPaymentId, portion);
+    await refundCharge(charge.providerPaymentId, portion, `${keyPrefix}-${charge.providerPaymentId}-${toMinorUnits(portion)}`);
+    done.push({ providerPaymentId: charge.providerPaymentId, amount: portion });
     remaining = Math.round((remaining - portion) * 100) / 100;
   }
+  return done;
 }

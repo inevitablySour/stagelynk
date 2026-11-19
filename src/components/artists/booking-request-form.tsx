@@ -1,5 +1,6 @@
 "use client";
 
+import { getStripeClient } from "@/lib/stripe-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,23 +64,35 @@ export function BookingRequestForm({ musicianId, stageName }: BookingRequestForm
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/bookings", {
+      const payload = {
+        musicianId,
+        eventDate,
+        startTime,
+        endTime,
+        venueAddress: venueAddress || undefined,
+        notes: notes || undefined,
+        fee: feeNumber,
+        paymentStructure: useDeposit ? "deposit_balance" : "full_sum",
+        depositPercent: DEFAULT_DEPOSIT_PERCENT,
+        paymentMethodId,
+      };
+      const send = async (extra: Record<string, unknown> = {}) => (await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          musicianId,
-          eventDate,
-          startTime,
-          endTime,
-          venueAddress: venueAddress || undefined,
-          notes: notes || undefined,
-          fee: feeNumber,
-          paymentStructure: useDeposit ? "deposit_balance" : "full_sum",
-          depositPercent: DEFAULT_DEPOSIT_PERCENT,
-          paymentMethodId,
-        }),
-      });
-      const json = await res.json();
+        body: JSON.stringify({ ...payload, ...extra }),
+      })).json();
+
+      let json = await send();
+      if (json.success && json.requiresAuthentication) {
+        // Step 2: the client confirms the hold with their bank (3D Secure) before the request is sent.
+        const stripe = await getStripeClient();
+        const result = await stripe!.confirmCardPayment(json.clientSecret, { payment_method: paymentMethodId });
+        if (result.error || result.paymentIntent?.status !== "requires_capture") {
+          setError(result.error?.message ?? "Your bank didn't approve the payment. Please try again or use another card.");
+          return;
+        }
+        json = await send({ paymentIntentId: result.paymentIntent.id });
+      }
       if (!json.success) {
         setError(json.message ?? "Unable to send booking request.");
         return;

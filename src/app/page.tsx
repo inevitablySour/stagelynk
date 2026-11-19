@@ -90,7 +90,7 @@ function CollabVisual() {
 }
 
 function PayoutVisual() {
-  const steps = [["Booking accepted", "Card charged"], ["Event takes place", "Funds held by us"], ["Marked complete", "Payout released after a short clearance"]];
+  const steps = [["Booking accepted", "Card charged"], ["Event takes place", "Funds held by us"], ["Marked complete", "Payout released after a short hold"]];
   return (
     <Frame label="How money moves">
       <ol className="space-y-5">

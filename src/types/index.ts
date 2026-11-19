@@ -159,7 +159,6 @@ export interface Booking {
   netPayoutAmount: number;
   paymentStatus: PaymentStatus;
   payoutStatus: PayoutStatus;
-  cancellationPolicy?: string;
   source: BookingSource;
   createdAt: string;
 }

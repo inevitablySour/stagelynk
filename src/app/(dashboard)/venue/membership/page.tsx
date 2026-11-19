@@ -30,7 +30,7 @@ export default function VenueBillingPage() {
                 </div>
               </div>
               <ul className="space-y-2">
-                {["The 5% fee is added on top of the creative's quoted rate", "Payment processing fees are shown separately", "Creatives receive 100% of their quoted fee", "Full fee breakdown is visible before you confirm any booking", "Platform fee is refunded if a booking is cancelled"].map((f) => (
+                {["The 5% fee is added on top of the creative's quoted rate", "Payment processing fees are shown separately", "Creatives receive 100% of their quoted fee", "Full fee breakdown is visible before you confirm any booking", "The platform fee is refunded with any refund; payment processing fees are not"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-stone-600"><CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" />{f}</li>
                 ))}
               </ul>

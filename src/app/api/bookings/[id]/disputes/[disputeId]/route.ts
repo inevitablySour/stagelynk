@@ -1,3 +1,4 @@
+import { reverseExcessTransfers } from "@/lib/booking-settlement";
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { auth } from "@/lib/auth";
@@ -64,10 +65,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const charges = await prisma.marketplaceTransaction.findMany({
       where: { bookingId: id, status: { in: ["paid", "partially_refunded"] }, providerPaymentId: { not: null } },
       orderBy: { createdAt: "asc" },
-      select: { providerPaymentId: true, totalChargeAmount: true },
+      select: { id: true, providerPaymentId: true, totalChargeAmount: true, refundedAmount: true },
     });
-    const totalPaid = Math.round(charges.reduce((sum, c) => sum + c.totalChargeAmount, 0) * 100) / 100;
-    if ((resolution === "resolved_refund_full" || resolution === "resolved_refund_partial") && charges.length === 0) {
+    // Only what has not been refunded yet can be refunded again.
+    const refundable = charges.map((c) => ({ ...c, totalChargeAmount: Math.round((c.totalChargeAmount - c.refundedAmount) * 100) / 100 })).filter((c) => c.totalChargeAmount > 0);
+    const totalPaid = Math.round(refundable.reduce((sum, c) => sum + c.totalChargeAmount, 0) * 100) / 100;
+    if ((resolution === "resolved_refund_full" || resolution === "resolved_refund_partial") && refundable.length === 0) {
       return NextResponse.json({ success: false, message: "No payment was recorded for this booking." }, { status: 400 });
     }
     if (resolution === "resolved_refund_partial" && (!refundAmount || refundAmount <= 0 || refundAmount >= totalPaid)) {
@@ -75,15 +78,34 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
 
     let newPaymentStatus = booking.paymentStatus;
+    let refundsDone: { providerPaymentId: string; amount: number }[] = [];
     if (resolution === "resolved_refund_full") {
-      await refundBookingPayments(charges);
+      refundsDone = await refundBookingPayments(refundable, undefined, `dispute-${disputeId}`);
       newPaymentStatus = "refunded";
     } else if (resolution === "resolved_refund_partial") {
-      await refundBookingPayments(charges, refundAmount);
+      refundsDone = await refundBookingPayments(refundable, refundAmount, `dispute-${disputeId}`);
       newPaymentStatus = "partially_refunded";
     }
 
     await prisma.$transaction(async (tx) => {
+      for (const done of refundsDone) {
+        const charge = charges.find((c) => c.providerPaymentId === done.providerPaymentId);
+        if (!charge) continue;
+        const refunded = Math.round((charge.refundedAmount + done.amount) * 100) / 100;
+        await tx.marketplaceTransaction.update({
+          where: { id: charge.id },
+          data: { refundedAmount: refunded, refundedAt: new Date(), status: refunded >= charge.totalChargeAmount - 0.005 ? "refunded" : "partially_refunded" },
+        });
+      }
+      if (refundsDone.length) {
+        await tx.booking.update({
+          where: { id },
+          data: {
+            refundedAmount: { increment: Math.round(refundsDone.reduce((sum, d) => sum + d.amount, 0) * 100) / 100 },
+            ...(resolution === "resolved_refund_full" && booking.payoutStatus === "pending" ? { payoutStatus: "cancelled" } : {}),
+          },
+        });
+      }
       await tx.bookingDispute.update({
         where: { id: disputeId },
         data: { status: resolution, resolvedAt: new Date(), resolvedByUserId: session.user.id, resolutionNotes },
@@ -92,6 +114,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         await tx.booking.update({ where: { id }, data: { paymentStatus: newPaymentStatus } });
       }
     });
+
+    // If the creator was already paid for money that has now gone back to the client, pull that part back.
+    if (refundsDone.length) await reverseExcessTransfers(id, { reason: "dispute_refund" });
 
     await writeAuditLog({
       event: "dispute_resolved",

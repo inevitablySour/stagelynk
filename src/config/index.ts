@@ -2,7 +2,7 @@ import type { MembershipTier, Genre, EquipmentItem } from "@/types";
 
 export const APP_NAME = "IndieCentral";
 export const APP_TAGLINE = "Connecting creative talent with opportunity.";
-export const CURRENT_TERMS_VERSION = "2026-11-19";
+export const CURRENT_TERMS_VERSION = "2026-11-20";
 export const APP_DESCRIPTION =
   "The marketplace connecting musicians, DJs, filmmakers, animators, photographers, and other creatives with venues, studios, agencies, and clients who need talent.";
 

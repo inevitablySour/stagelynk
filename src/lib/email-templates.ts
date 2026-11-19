@@ -187,16 +187,40 @@ export async function sendBookingDeclinedEmail(to: Recipient, details: { artistN
 
 export async function sendBookingCancelledEmail(
   to: Recipient,
-  details: { otherPartyName: string; eventDate: Date }
+  details: {
+    otherPartyName: string;
+    eventDate: Date;
+    currency?: string;
+    /** Set when money moved: what goes back to the client, or what the creator will still receive. */
+    refundAmount?: number;
+    creatorEarns?: number;
+    creatorPayoutAt?: Date | null;
+    recipientRole?: "client" | "creator";
+  }
 ) {
+  const when = formatEmailDate(details.eventDate);
+  const currency = details.currency ?? "EUR";
+  let moneyText = "";
+  let moneyHtml = "";
+  if (details.recipientRole === "client" && details.refundAmount !== undefined) {
+    moneyText = details.refundAmount > 0
+      ? ` ${formatMoney(details.refundAmount, currency)} is being refunded to your card (payment processing fees are not refundable). It can take 5 to 10 business days to appear.`
+      : " Under the cancellation policy no refund is due for this booking.";
+    moneyHtml = `<p>${escapeEmailHtml(moneyText.trim())}</p>`;
+  } else if (details.recipientRole === "creator" && details.creatorEarns !== undefined) {
+    moneyText = details.creatorEarns > 0
+      ? ` You will still receive ${formatMoney(details.creatorEarns, currency)}${details.creatorPayoutAt ? ` from ${formatEmailDate(details.creatorPayoutAt)}` : ""}, as the cancellation came too late for a full refund.`
+      : "";
+    moneyHtml = moneyText ? `<p>${escapeEmailHtml(moneyText.trim())}</p>` : "";
+  }
   await sendEmail({
     from: { email: MAIL_FROM.noreply, name: APP_NAME },
     to: [to],
     subject: "A booking has been cancelled",
-    text: `Your booking with ${details.otherPartyName} for ${formatEmailDate(details.eventDate)} has been cancelled.`,
+    text: `Your booking with ${details.otherPartyName} for ${when} has been cancelled.${moneyText}`,
     html: renderEmailHtml({
       heading: "Booking cancelled",
-      bodyHtml: `<p>Your booking with <strong>${escapeEmailHtml(details.otherPartyName)}</strong> for ${formatEmailDate(details.eventDate)} has been cancelled.</p>`,
+      bodyHtml: `<p>Your booking with <strong>${escapeEmailHtml(details.otherPartyName)}</strong> for ${when} has been cancelled.</p>${moneyHtml}`,
     }),
   });
 }

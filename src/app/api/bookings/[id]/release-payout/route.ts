@@ -27,11 +27,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   try {
+    if (booking.status !== "completed") {
+      return NextResponse.json({ success: false, message: "Only completed bookings can be released early." }, { status: 400 });
+    }
     const transfer = await releasePayoutForBooking(booking, {
       event: "payout_released_early",
       actorUserId: session.user.id,
     });
-    return NextResponse.json({ success: true, data: { transferId: transfer.id } });
+    return NextResponse.json({ success: true, data: { transferId: transfer?.id ?? null } });
   } catch (error) {
     if (error instanceof PayoutReleaseError) {
       return NextResponse.json({ success: false, message: error.message }, { status: 400 });

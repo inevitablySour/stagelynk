@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { stripe, toMinorUnits } from "@/lib/stripe";
 import { bookingRequestSchema } from "@/lib/validations";
 import { calculateMarketplaceFees } from "@/lib/marketplace-fees";
+import { platformFeeRateForVenue } from "@/lib/fee-tiers";
 import { writeAuditLog } from "@/lib/audit-log";
 import { sendBookingRequestEmail } from "@/lib/email-templates";
 import { getRequestMetadata } from "@/lib/request-context";
@@ -95,25 +96,48 @@ export async function POST(request: Request) {
   // Direct hires default to the full sum; the venue may propose a deposit with
   // the balance charged about 48 hours before the event.
   const paymentStructure = parsed.data.paymentStructure ?? "full_sum";
-  const plan = planPayment({ structure: paymentStructure, fee: parsed.data.fee, currency: parsed.data.currency ?? "EUR", depositPercent: parsed.data.depositPercent ?? DEFAULT_DEPOSIT_PERCENT });
+  const plan = planPayment({ structure: paymentStructure, fee: parsed.data.fee, currency: parsed.data.currency ?? "EUR", depositPercent: parsed.data.depositPercent ?? DEFAULT_DEPOSIT_PERCENT, platformFeeRate: await platformFeeRateForVenue(venue.id) });
   const fees = plan.first ?? calculateMarketplaceFees(parsed.data.fee, { currency: parsed.data.currency });
 
   // Direct Hires place a manual-capture pre-authorization hold at request
-  // time (not a charge). The artist has 48 hours to accept/decline/counter;
-  // the hold is captured on acceptance, cancelled on decline/expiry, or
-  // replaced on an accepted counter-offer. See .claude/skills/stripe-connect/SKILL.md.
+  // time (not a charge). The client authenticates it with their bank (3D
+  // Secure) in the browser, which is what moves liability for fraud disputes
+  // to the card issuer. The artist then has 48 hours to accept, decline or
+  // counter; the hold is captured on acceptance, cancelled on decline/expiry.
+  // Two steps: 1) no paymentIntentId: create the hold and return a client
+  // secret; 2) with the authenticated paymentIntentId: verify it and create the
+  // booking. See .claude/skills/stripe-connect/SKILL.md.
+  const currency = (parsed.data.currency ?? "EUR").toLowerCase();
+  const expectedAmount = toMinorUnits(fees.totalChargeAmount);
   let paymentIntent: Stripe.PaymentIntent;
   try {
-    void recordVenueCard(venue.id, parsed.data.paymentMethodId);
-    paymentIntent = await stripe.paymentIntents.create({
-      amount: toMinorUnits(fees.totalChargeAmount),
-      currency: (parsed.data.currency ?? "EUR").toLowerCase(),
-      customer: venue.stripeCustomerId,
-      payment_method: parsed.data.paymentMethodId,
-      capture_method: "manual",
-      off_session: true,
-      confirm: true,
-    });
+    if (!parsed.data.paymentIntentId) {
+      void recordVenueCard(venue.id, parsed.data.paymentMethodId);
+      const hold = await stripe.paymentIntents.create({
+        amount: expectedAmount,
+        currency,
+        customer: venue.stripeCustomerId!,
+        payment_method: parsed.data.paymentMethodId,
+        capture_method: "manual",
+        // Lets later charges on this booking (a deposit's balance) go through without asking the bank again.
+        setup_future_usage: "off_session",
+        automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+        payment_method_options: { card: { request_three_d_secure: "any" } },
+        metadata: { kind: "booking_hold", userId: session.user.id, musicianId: musician.id, venueId: venue.id },
+      });
+      return NextResponse.json({ success: true, requiresAuthentication: true, clientSecret: hold.client_secret, paymentIntentId: hold.id });
+    }
+    paymentIntent = await stripe.paymentIntents.retrieve(parsed.data.paymentIntentId);
+    const valid = paymentIntent.customer === venue.stripeCustomerId
+      && paymentIntent.metadata?.kind === "booking_hold"
+      && paymentIntent.metadata.userId === session.user.id
+      && paymentIntent.metadata.musicianId === musician.id
+      && paymentIntent.status === "requires_capture"
+      && paymentIntent.amount === expectedAmount
+      && paymentIntent.currency === currency;
+    if (!valid || await prisma.booking.findFirst({ where: { stripePaymentIntentId: paymentIntent.id }, select: { id: true } })) {
+      return NextResponse.json({ success: false, message: "That payment couldn't be verified. Please try again." }, { status: 400 });
+    }
   } catch (error) {
     log.warn({ err: error }, "Pre-authorization hold failed at booking request time");
     return NextResponse.json(
@@ -146,7 +170,6 @@ export async function POST(request: Request) {
       currency: parsed.data.currency ?? "EUR",
       depositAmount: paymentStructure === "deposit_balance" ? plan.firstChargeFee : 0,
       paymentStructure,
-      cancellationPolicy: parsed.data.cancellationPolicy,
       platformFeeRate: fees.platformFeeRate,
       platformFeeAmount: fees.platformFeeAmount,
       processorFeeEstimate: fees.processorFeeEstimate,

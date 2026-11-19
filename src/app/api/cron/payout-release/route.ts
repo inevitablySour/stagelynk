@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
-import { releasePayoutForBooking, PayoutReleaseError } from "@/lib/payout-release";
+import { releasePayoutForBooking, releaseReserveForBooking, PayoutReleaseError } from "@/lib/payout-release";
 
 const log = getLogger("cron-payout-release");
 
 /**
- * Auto-releases payouts 24 hours after a booking's scheduled end time,
- * unless an open dispute exists on the booking. Triggered hourly via Vercel
- * Cron (see vercel.json).
+ * Auto-releases payouts once a booking's payout date has passed (set from the
+ * trust level of both sides: 7, 3 or 1 days after the event), for completed
+ * bookings and for the earned part of cancelled ones. Skips anything with an
+ * open dispute or frozen by a chargeback. Also pays out the reserved share of
+ * large bookings after the reserve period. Called every 15 minutes by the
+ * scheduled-jobs GitHub workflow.
  */
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -19,8 +22,9 @@ export async function GET(request: Request) {
 
   const dueBookings = await prisma.booking.findMany({
     where: {
-      status: "completed",
+      OR: [{ status: "completed" }, { status: "cancelled", cancellationSettledAt: { not: null } }],
       payoutStatus: "pending",
+      payoutsFrozenAt: null,
       payoutReleaseAt: { lte: new Date() },
     },
     include: {
@@ -51,5 +55,22 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ success: true, releasedCount, skippedForDisputeCount });
+  const dueReserves = await prisma.booking.findMany({
+    where: { payoutStatus: "paid", payoutReserveAmount: { gt: 0 }, payoutReserveReleasedAt: null, payoutsFrozenAt: null, chargebackAt: null, payoutReserveReleaseAt: { lte: new Date() } },
+    include: { musician: { include: { user: { select: { email: true } } } }, venue: { select: { venueName: true } } },
+  });
+  let reservesReleased = 0;
+  for (const booking of dueReserves) {
+    try {
+      if (await releaseReserveForBooking(booking)) reservesReleased++;
+    } catch (error) {
+      if (error instanceof PayoutReleaseError) {
+        log.warn({ bookingId: booking.id, reason: error.message }, "Skipped reserve release");
+        continue;
+      }
+      log.error({ err: error, bookingId: booking.id }, "Failed to release payout reserve");
+    }
+  }
+
+  return NextResponse.json({ success: true, releasedCount, skippedForDisputeCount, reservesReleased });
 }

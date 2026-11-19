@@ -1,5 +1,6 @@
 "use client";
 
+import { CancelBookingButton } from "@/components/dashboard/cancel-booking-button";
 import { BookingPaymentPanel } from "@/components/dashboard/booking-payment-panel";
 import type { BookingPaymentPlan } from "@/lib/booking-payment-plan";
 import { useState } from "react";
@@ -32,13 +33,16 @@ export interface BookingRow {
   status: BookingStatus;
   source: string;
   paymentStatus?: string;
+  payoutStatus?: string;
+  payoutReleaseAt?: string | null;
+  payoutHoldDays?: number | null;
+  refundedAmount?: number;
   requiredServices: { label: string; included: boolean; notes?: string }[];
   equipmentProvided: string[];
   contactName: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
   notes: string | null;
-  cancellationPolicy: string | null;
   negotiationStatus?: string;
   proposedFee?: number | null;
   proposedByUserId?: string | null;
@@ -185,7 +189,13 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                         <hr className="border-line" />
                         <div className="flex justify-between"><dt className="font-semibold text-stone-900">Your payout</dt><dd className="font-bold text-brand">{formatMoney(fees.artistPayoutAmount, fees.currency)}</dd></div>
                       </dl>
-                      {booking.cancellationPolicy && <p className="mt-3 text-xs text-stone-400">{booking.cancellationPolicy}</p>}
+                      {booking.payoutStatus === "pending" && booking.payoutReleaseAt && (booking.status === "completed" || booking.status === "cancelled") && (
+                        <p className="mt-3 text-xs text-muted">
+                          Payout expected {new Date(booking.payoutReleaseAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.
+                          {(booking.payoutHoldDays ?? 1) > 1 && ` It is held ${booking.payoutHoldDays} days because you or the client are new to ${APP_NAME}. This gets faster as accounts complete bookings without issues.`}
+                        </p>
+                      )}
+                      {booking.status === "cancelled" && (booking.refundedAmount ?? 0) > 0 && <p className="mt-2 text-xs text-muted">The client was refunded {formatMoney(booking.refundedAmount ?? 0, booking.currency)}.</p>}
                     </div>
                     {booking.requiredServices.length > 0 && (
                       <div>
@@ -298,6 +308,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                       <Button size="sm" variant="outline" onClick={() => act(booking.id, "complete")} disabled={busyId === booking.id}>
                         <Mic2 className="mr-1 h-4 w-4" /> Mark Completed
                       </Button>
+                      <CancelBookingButton bookingId={booking.id} label="Cancel booking" />
                     </div>
                   )}
                   {booking.plan && <BookingPaymentPanel bookingId={booking.id} fee={booking.fee} currency={booking.currency} plan={booking.plan} viewerRole="musician" active={booking.status === "accepted" || booking.status === "completed"} />}

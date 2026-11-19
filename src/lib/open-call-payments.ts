@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
 import { stripe, toMinorUnits } from "@/lib/stripe";
 import { calculateMarketplaceFees } from "@/lib/marketplace-fees";
+import { platformFeeRateForVenue } from "@/lib/fee-tiers";
 import { isCallOpen, effectiveBudget } from "@/lib/open-call-utils";
 import { hasArtistConflict } from "@/lib/artist-conflicts";
 import { sendJobApplicationStatusEmail } from "@/lib/email-templates";
@@ -42,7 +43,7 @@ export async function reserveOpenCall(applicationId: string, venueId: string, ex
     // Booking.paymentStructure): everything for full_sum, the deposit for
     // deposit_balance, nothing for milestone.
     const structure = application.selectedPaymentStructure;
-    const plan = planPayment({ structure, fee, currency: listing.currency, depositPercent: listing.depositPercent });
+    const plan = planPayment({ structure, fee, currency: listing.currency, depositPercent: listing.depositPercent, platformFeeRate: await platformFeeRateForVenue(venueId) });
     const fees = plan.first ?? calculateMarketplaceFees(0, { currency: listing.currency, passProcessorFeeToVenue: false });
     const data = {
       paymentStructure: structure,

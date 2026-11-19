@@ -4,7 +4,8 @@ import { stripe, fromMinorUnits } from "@/lib/stripe";
 import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
 import { writeAuditLog } from "@/lib/audit-log";
-import { confirmOpenCallPayment, reconcileOpenCallRefund } from "@/lib/open-call-payments";
+import { confirmOpenCallPayment } from "@/lib/open-call-payments";
+import { handleChargeRefunded, handleChargebackCreated, handleChargebackClosed } from "@/lib/stripe-events";
 
 const log = getLogger("stripe-webhook");
 
@@ -49,6 +50,12 @@ export async function POST(request: Request) {
       case "charge.dispute.created": {
         const dispute = event.data.object as Stripe.Dispute;
         await handleChargebackCreated(dispute);
+        break;
+      }
+
+      case "charge.dispute.closed": {
+        const dispute = event.data.object as Stripe.Dispute;
+        await handleChargebackClosed(dispute);
         break;
       }
 
@@ -120,62 +127,5 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
     targetType: "Booking",
     targetId: bookingId,
     metadata: { paymentIntentId: paymentIntent.id },
-  });
-}
-
-async function handleChargeRefunded(charge: Stripe.Charge) {
-  const intentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-  if (!intentId) return;
-  const matched = await prisma.booking.findFirst({
-    where: { OR: [{ stripePaymentIntentId: intentId }, { transactions: { some: { providerPaymentId: intentId } } }] },
-  });
-  const bookingId = matched?.id ?? charge.metadata?.bookingId;
-  if (!bookingId) return;
-
-  const isFullRefund = charge.amount_refunded >= charge.amount;
-  if (matched?.source === "job_application") {
-    await reconcileOpenCallRefund(bookingId, intentId, isFullRefund);
-    return;
-  }
-
-  await prisma.$transaction(async (tx) => {
-    await tx.booking.updateMany({
-      where: { id: bookingId, stripePaymentIntentId: intentId },
-      data: { paymentStatus: isFullRefund ? "refunded" : "partially_refunded" },
-    });
-
-    await tx.marketplaceTransaction.updateMany({
-      where: { bookingId, providerPaymentId: typeof charge.payment_intent === "string" ? charge.payment_intent : undefined },
-      data: {
-        status: isFullRefund ? "refunded" : "partially_refunded",
-        refundedAt: new Date(),
-      },
-    });
-  });
-
-  await writeAuditLog({
-    event: "payment_refunded",
-    category: "payment",
-    level: "info",
-    targetType: "Booking",
-    targetId: bookingId,
-    metadata: { chargeId: charge.id, amountRefunded: fromMinorUnits(charge.amount_refunded), fullRefund: isFullRefund },
-  });
-}
-
-async function handleChargebackCreated(dispute: Stripe.Dispute) {
-  const paymentIntentId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : undefined;
-  if (!paymentIntentId) return;
-
-  const booking = await prisma.booking.findFirst({ where: { stripePaymentIntentId: paymentIntentId } });
-  if (!booking) return;
-
-  await writeAuditLog({
-    event: "chargeback_created",
-    category: "payment",
-    level: "critical",
-    targetType: "Booking",
-    targetId: booking.id,
-    metadata: { disputeId: dispute.id, amount: fromMinorUnits(dispute.amount), reason: dispute.reason },
   });
 }

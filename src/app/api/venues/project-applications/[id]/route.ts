@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
+import type Stripe from "stripe";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { stripe, toMinorUnits } from "@/lib/stripe";
 import { calculateMarketplaceFees } from "@/lib/marketplace-fees";
+import { platformFeeRateForVenue } from "@/lib/fee-tiers";
 import { writeAuditLog } from "@/lib/audit-log";
 import { getLogger } from "@/lib/logger";
 import { recordVenueCard } from "@/lib/p2p-policy";
@@ -13,6 +15,8 @@ const log = getLogger("api-venues-project-applications");
 
 const decisionSchema = z.object({
   decision: z.enum(["accept", "decline"]),
+  // Second step: the client has authenticated the payment with their bank.
+  paymentIntentId: z.string().optional(),
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -68,26 +72,39 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (structure === "milestone" && milestones.length < 2) {
     return NextResponse.json({ success: false, message: "This application has no milestone plan." }, { status: 400 });
   }
-  const plan = planPayment({ structure, fee, currency: application.projectListing.currency, depositPercent: application.projectListing.depositPercent });
+  const plan = planPayment({ structure, fee, currency: application.projectListing.currency, depositPercent: application.projectListing.depositPercent, platformFeeRate: await platformFeeRateForVenue(venue.id) });
   const fees = plan.first ?? calculateMarketplaceFees(0, { currency: application.projectListing.currency, passProcessorFeeToVenue: false });
 
   void recordVenueCard(venue.id, paymentMethodId);
 
   try {
     // Milestone projects charge nothing up front; each milestone is charged on approval.
-    const paymentIntent = structure === "milestone" ? null : await stripe.paymentIntents.create({
-      amount: toMinorUnits(fees.totalChargeAmount),
-      currency: application.projectListing.currency.toLowerCase(),
-      customer: venue.stripeCustomerId!,
-      payment_method: paymentMethodId,
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
-      confirm: true,
-      off_session: true,
-      metadata: { projectApplicationId: application.id, source: "project_application" },
-    });
-
-    if (paymentIntent && paymentIntent.status !== "succeeded") {
-      return NextResponse.json({ success: false, message: "The charge requires further authentication. Ask the client to try again from their bank's app, or use a different card." }, { status: 402 });
+    // Otherwise the client authenticates the payment with their bank (3D Secure) in the
+    // browser first: step 1 creates the payment and returns a client secret, step 2
+    // arrives with the authenticated payment and creates the booking.
+    let paymentIntent: Stripe.PaymentIntent | null = null;
+    if (structure !== "milestone") {
+      const expected = toMinorUnits(fees.totalChargeAmount);
+      if (!parsed.data.paymentIntentId) {
+        const created = await stripe.paymentIntents.create({
+          amount: expected,
+          currency: application.projectListing.currency.toLowerCase(),
+          customer: venue.stripeCustomerId!,
+          payment_method: paymentMethodId,
+          setup_future_usage: "off_session",
+          automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+          payment_method_options: { card: { request_three_d_secure: "any" } },
+          metadata: { projectApplicationId: application.id, source: "project_application", userId: session.user.id },
+        });
+        return NextResponse.json({ success: false, requiresAuthentication: true, clientSecret: created.client_secret, paymentIntentId: created.id, message: "Your bank needs to approve the payment." }, { status: 402 });
+      }
+      paymentIntent = await stripe.paymentIntents.retrieve(parsed.data.paymentIntentId);
+      const valid = paymentIntent.customer === venue.stripeCustomerId && paymentIntent.metadata?.projectApplicationId === application.id
+        && paymentIntent.metadata.userId === session.user.id && paymentIntent.status === "succeeded" && paymentIntent.amount === expected;
+      if (!valid) return NextResponse.json({ success: false, message: "That payment couldn't be verified. Please try again." }, { status: 400 });
+      if (await prisma.booking.findFirst({ where: { stripePaymentIntentId: paymentIntent.id }, select: { id: true } })) {
+        return NextResponse.json({ success: false, message: "That payment was already used." }, { status: 409 });
+      }
     }
 
     const deadlineDate = application.projectListing.deadline ?? new Date(Date.now() + 30 * 86400000);

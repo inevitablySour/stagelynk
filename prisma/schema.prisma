@@ -471,6 +471,20 @@ model Booking {
   stripeSetupIntentId   String?
   cancelledAt           DateTime?
   cancelledByUserId     String?
+  // Cancellation settlement: how much of the client's payment went back, and
+  // whether the settlement has run (it only ever runs once per booking).
+  refundRatio           Float?
+  refundedAmount        Float         @default(0)
+  cancellationSettledAt DateTime?
+  // Risk controls on payouts. Held payouts follow the less-trusted party's
+  // level; a share of large bookings is reserved for a while; a chargeback
+  // freezes anything not yet paid out.
+  payoutHoldDays        Int?
+  payoutReserveAmount   Float         @default(0)
+  payoutReserveReleaseAt   DateTime?
+  payoutReserveReleasedAt  DateTime?
+  chargebackAt          DateTime?
+  payoutsFrozenAt       DateTime?
 
   negotiationStatus  NegotiationStatus @default(none)
   proposedFee        Float?
@@ -725,6 +739,8 @@ model MarketplaceTransaction {
   status               PaymentStatus @default(pending)
   paidAt               DateTime?
   refundedAt           DateTime?
+  // Total returned to the client from this charge so far.
+  refundedAmount       Float         @default(0)
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   payouts Payout[]
@@ -748,6 +764,9 @@ model Payout {
   status             PayoutStatus @default(pending)
   scheduledFor       DateTime?
   paidAt             DateTime?
+  // Set when a transfer was (partly) pulled back after a refund or lost chargeback.
+  reversedAmount     Float        @default(0)
+  reversedAt         DateTime?
 
   transaction MarketplaceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   musician    MusicianProfile        @relation(fields: [musicianId], references: [id], onDelete: Cascade)

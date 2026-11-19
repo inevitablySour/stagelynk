@@ -180,8 +180,9 @@ export const bookingRequestSchema = z.object({
   depositAmount: z.number().min(0).optional(),
   paymentStructure: z.enum(["full_sum", "deposit_balance"]).optional(),
   depositPercent: depositPercent.optional(),
-  cancellationPolicy: z.string().max(2000).optional(),
   paymentMethodId: z.string().min(1, "A saved payment method is required"),
+  // Set on the second step, once the client has authenticated the hold with their bank.
+  paymentIntentId: z.string().optional(),
 });
 
 export const reviewSchema = z.object({

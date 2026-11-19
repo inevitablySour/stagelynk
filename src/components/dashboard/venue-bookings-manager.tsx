@@ -1,5 +1,7 @@
 "use client";
 
+import { getStripeClient } from "@/lib/stripe-client";
+import { CancelBookingButton } from "@/components/dashboard/cancel-booking-button";
 import { BookingPaymentPanel } from "@/components/dashboard/booking-payment-panel";
 import type { BookingPaymentPlan } from "@/lib/booking-payment-plan";
 import { useState } from "react";
@@ -51,16 +53,26 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
   const [payoutError, setPayoutError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const act = async (id: string, action: "cancel" | "accept-counter" | "decline-counter") => {
+  const act = async (id: string, action: "accept-counter" | "decline-counter") => {
     setBusyId(id);
     setActionError(null);
     try {
-      const res = await fetch(`/api/bookings/${id}`, {
+      const send = async (extra: Record<string, unknown> = {}) => (await fetch(`/api/bookings/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      const json = await res.json();
+        body: JSON.stringify({ action, ...extra }),
+      })).json();
+      let json = await send();
+      if (!json.success && json.requiresAuthentication) {
+        // A higher agreed price needs the client's bank to approve it (3D Secure) before it is charged.
+        const stripe = await getStripeClient();
+        const result = await stripe!.confirmCardPayment(json.clientSecret);
+        if (result.error || result.paymentIntent?.status !== "requires_capture") {
+          setActionError(result.error?.message ?? "Your bank didn't approve the payment. Please try again or use another card.");
+          return;
+        }
+        json = await send({ paymentIntentId: result.paymentIntent.id });
+      }
       if (json.success) {
         setRows((prev) =>
           prev.map((b) =>
@@ -143,7 +155,7 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
                     <p className="text-[10px] text-stone-400">Artist: {formatMoney(b.fee, b.currency)} · Fee: {formatMoney(fees.platformFeeAmount, b.currency)}</p>
                     <div className="flex gap-2 justify-end mt-1">
                       {(b.status === "pending" || b.status === "accepted") && !hasCounter && b.source !== "job_application" && (
-                        <Button size="sm" variant="outline" onClick={() => act(b.id, "cancel")} disabled={busyId === b.id}>Cancel</Button>
+                        <CancelBookingButton bookingId={b.id} label="Cancel" />
                       )}
                       {b.source === "job_application" && b.status === "pending" && <Button size="sm" variant="outline" asChild><Link href="/venue/jobs">Manage application payment</Link></Button>}
                       {b.status === "completed" && b.payoutStatus === "pending" && (

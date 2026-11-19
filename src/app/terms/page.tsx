@@ -63,12 +63,17 @@ export default function TermsPage() {
                 method is charged according to the payment structure agreed for that booking: the full
                 amount at acceptance; a deposit at acceptance with the balance charged about 48 hours before
                 the event; or milestone payments, each charged when the Client approves that milestone. The
-                platform fee is calculated on, and charged with, each payment. Funds are held by
-                {APP_NAME} and released to the Creative after a short clearance period (for a standard
-                booking, once the scheduled event date has passed), less the platform fee and any
-                processing fees. {APP_NAME} may vary the length of
-                the clearance period at its discretion, including to respond to a specific dispute or
-                suspected fraud risk.
+                platform fee is calculated on, and charged with, each payment. Card payments
+                are authenticated with the Client&apos;s bank (3D Secure) when the booking is requested.
+                Funds are held by {APP_NAME} and released to the Creative after a clearance period
+                following the scheduled event, less the platform fee and any processing fees. The clearance period depends on how established
+                the accounts on both sides of the booking are: 7 days for new accounts, 3 days once an
+                account has completed several bookings without disputes or chargebacks, and 1 day for
+                established accounts, following whichever side is newer. For larger bookings
+                {APP_NAME} may hold back part of the payout for up to 30 additional days. A chargeback,
+                or a dispute decided against an account, returns that account to the longest clearance
+                period. {APP_NAME} may also vary the clearance period to respond to a specific dispute
+                or suspected fraud risk. The payout date and the reason for it are shown on each booking.
               </p>
               <p className="mt-2">
                 Creatives may also agree collaboration deals with each other through {APP_NAME}. Cash
@@ -84,9 +89,15 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-semibold text-stone-900 pt-2">4. Cancellations and refunds</h2>
               <p>
-                Bookings may be cancelled by either party before the scheduled event date, subject to the
-                following default policy. {APP_NAME} may display a different policy at the time of booking,
-                which will apply instead:
+                Bookings may be cancelled by either party before the scheduled event start, subject to the
+                following policy, which is applied automatically when a booking is cancelled in
+                {APP_NAME}. A refund returns the booking amount and the platform fee for the refunded share.
+                Payment processing fees charged by our payment processor are not refundable. The platform
+                fee is only kept on amounts the Creative has earned. A Creative keeps the part of the
+                payment that is not refunded, paid out after the clearance period described above.
+                Payments that have not been collected yet (for example an unpaid balance or an unapproved
+                milestone) are not charged after a cancellation. Milestones that were approved and paid
+                are not refunded:
               </p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>More than 14 days before the event: full refund to the Client.</li>
@@ -94,14 +105,13 @@ export default function TermsPage() {
                 <li>Less than 7 days before the event: no refund, unless the Creative cancels.</li>
                 <li>
                   If the Creative cancels the booking for any reason, the Client receives a full refund
-                  regardless of timing.
+                  of the booking amount and platform fee regardless of timing.
                 </li>
               </ul>
               <p className="mt-2">
-                Where one party requests a cancellation or refund before the event has taken place, the
-                other party will be notified and given a defined window to respond. If there is no response
-                within that window, the request may be automatically approved in accordance with the stated
-                policy above.
+                Cancellation takes effect immediately and the other party is notified by email.
+                Once an event has started, a booking can no longer be cancelled and any problem is handled
+                as described below.
               </p>
               <p className="mt-2">
                 Requests relating to a booking <strong>after the scheduled event date has passed</strong>
@@ -121,10 +131,11 @@ export default function TermsPage() {
               <p>
                 If a Client disputes a charge directly with their bank or card issuer (a
                 &quot;chargeback&quot;) rather than through {APP_NAME}, and the chargeback is upheld,
-                {" "}{APP_NAME} may reverse the associated payout. If the Creative has already been paid out,
-                the Creative agrees that {APP_NAME} may deduct the disputed amount, together with any
-                associated processor or network fees, from the Creative&apos;s current balance or any future
-                payouts. If amounts owed are not recovered this way, the Creative agrees to reimburse
+                {" "}{APP_NAME} will pause any payout for that booking that has not been sent while the
+                chargeback is reviewed. If the chargeback is upheld and the Creative has already been paid
+                out, the Creative agrees that {APP_NAME} may reverse that payout or deduct the disputed
+                amount, together with any associated processor or network fees, from the Creative&apos;s
+                current balance or any future payouts. If amounts owed are not recovered this way, the Creative agrees to reimburse
                 {" "}{APP_NAME} directly on request. {APP_NAME} may place a hold on a Creative&apos;s payouts
                 while a chargeback or dispute is pending.
               </p>
