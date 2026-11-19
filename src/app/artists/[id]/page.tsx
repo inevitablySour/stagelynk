@@ -16,6 +16,7 @@ import { BookingRequestCard } from "@/components/artists/booking-request-card";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 import type { SocialLinks } from "@/types";
 import { formatMoney } from "@/lib/marketplace-fees";
+import { MediaPlayer } from "@/components/artists/media-player";
 import { PortfolioRelease } from "@/components/artists/portfolio-release";
 
 export default async function ArtistProfilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -148,13 +149,14 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
                   <Badge variant="outline">{artist.discography.length} {artist.discography.length === 1 ? "release" : "releases"}</Badge>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {artist.discography.length === 0 && (
+                  {artist.discography.length === 0 && !(artist.featuredMedia?.length) && (
                     <div className="empty-state">
                       <AudioLines className="mx-auto mb-4 h-8 w-8 text-brand" />
                       <h3 className="font-semibold text-ink">A portfolio in the making</h3>
                       <p className="mt-2 text-sm leading-6 text-muted">Work samples haven&apos;t been added yet. Explore their links for more of their creative world.</p>
                     </div>
                   )}
+                  {(artist.featuredMedia ?? []).map((item) => <MediaPlayer key={item.url} item={item} />)}
                   {artist.discography.map((album) => <PortfolioRelease key={album.id} album={album} />)}
                 </CardContent>
               </Card>

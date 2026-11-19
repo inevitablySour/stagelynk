@@ -37,10 +37,13 @@ export function PortfolioRelease({ album }: { album: Album }) {
       </div>
       <ol className="divide-y divide-line/60">
         {[...album.tracks].sort((a, b) => a.trackNumber - b.trackNumber).map((track) => (
-          <li key={track.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-            <span className="w-5 shrink-0 text-xs tabular-nums text-muted">{String(track.trackNumber).padStart(2, "0")}</span>
-            <span className="min-w-0 flex-1 break-words font-medium text-ink">{track.title}</span>
-            <span className="shrink-0 text-xs tabular-nums text-muted">{track.duration > 0 ? `${Math.floor(track.duration / 60)}:${String(track.duration % 60).padStart(2, "0")}` : "—"}</span>
+          <li key={track.id} className="px-4 py-3 text-sm">
+            <div className="flex items-center gap-3">
+              <span className="w-5 shrink-0 text-xs tabular-nums text-muted">{String(track.trackNumber).padStart(2, "0")}</span>
+              <span className="min-w-0 flex-1 break-words font-medium text-ink">{track.title}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{track.duration > 0 ? `${Math.floor(track.duration / 60)}:${String(track.duration % 60).padStart(2, "0")}` : "—"}</span>
+            </div>
+            {track.previewUrl && <audio controls preload="none" src={track.previewUrl} aria-label={`Play ${track.title}`} className="mt-2 h-9 w-full" />}
           </li>
         ))}
       </ol>

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { MusicianProfileForm } from "@/components/dashboard/musician-profile-form";
 import { MusicianSocialForm } from "@/components/dashboard/musician-social-form";
 import { EquipmentChecklist } from "@/components/equipment/equipment-checklist";
+import { FeaturedMediaForm } from "@/components/dashboard/featured-media-form";
 import { CredentialsManager } from "@/components/dashboard/credentials-manager";
 import { AvailabilityManager } from "@/components/dashboard/availability-manager";
 import { ArtistDiscoveryDetailsForm } from "@/components/dashboard/artist-discovery-details-form";
@@ -60,6 +61,7 @@ export default async function MusicianProfilePage() {
           />
 
           <MusicianSocialForm initial={(profile.socialLinks as SocialLinks) ?? {}} categoryGroupSlugs={[...new Set(profile.categoryPicks.map((p) => p.subtype.group.slug))]} />
+          <FeaturedMediaForm initial={Array.isArray(profile.featuredMedia) ? (profile.featuredMedia as { url: string; title?: string }[]) : []} />
           <ArtistDiscoveryDetailsForm initial={{
             categoryPicks: profile.categoryPicks.map((p) => ({ subtypeSlug: p.subtype.slug, instrumentTypeSlug: p.instrumentType?.slug })),
             influences: profile.influences,

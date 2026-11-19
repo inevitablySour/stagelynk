@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useFormSaveBar } from "@/components/common/save-bar";
 import type { Credential, CredentialType } from "@/types";
 
 const TYPE_LABELS: Record<CredentialType, string> = {
@@ -18,9 +19,6 @@ type DraftCredential = Omit<Credential, "id"> & { id?: string };
 
 export function CredentialsManager({ initial }: { initial: Credential[] }) {
   const [credentials, setCredentials] = useState<DraftCredential[]>(initial);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
   function addCredential() {
     setCredentials((prev) => [...prev, { type: "certificate", title: "", issuer: "", year: undefined }]);
   }
@@ -33,34 +31,22 @@ export function CredentialsManager({ initial }: { initial: Credential[] }) {
     setCredentials((prev) => prev.filter((_, i) => i !== index));
   }
 
-  async function handleSave() {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/musicians/me/credentials", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          credentials: credentials
-            .filter((c) => c.title.trim())
-            .map((c) => ({ type: c.type, title: c.title, issuer: c.issuer, year: c.year })),
-        }),
-      });
-      const json = await res.json();
-      if (!json.success) {
-        setMessage(json.message ?? "Unable to save credentials.");
-        return;
-      }
-      setMessage("Saved.");
-    } catch {
-      setMessage("Unable to save credentials right now.");
-    } finally {
-      setSaving(false);
-    }
-  }
+  useFormSaveBar("credentials", credentials, async (value) => {
+    const res = await fetch("/api/musicians/me/credentials", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        credentials: value
+          .filter((c) => c.title.trim())
+          .map((c) => ({ type: c.type, title: c.title, issuer: c.issuer, year: c.year })),
+      }),
+    });
+    const json = await res.json();
+    return json.success ? null : (json.message ?? "Unable to save credentials.");
+  }, setCredentials);
 
   return (
-    <Card className="mt-6">
+    <Card id="credentials" className="mt-6 scroll-mt-6">
       <CardHeader>
         <CardTitle>Credentials</CardTitle>
         <CardDescription>
@@ -117,13 +103,6 @@ export function CredentialsManager({ initial }: { initial: Credential[] }) {
         <Button type="button" variant="outline" onClick={addCredential}>
           <Plus className="mr-2 h-4 w-4" /> Add credential
         </Button>
-
-        <div className="flex items-center gap-3 pt-2">
-          <Button type="button" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save credentials"}
-          </Button>
-          {message && <span className="text-sm text-stone-500">{message}</span>}
-        </div>
       </CardContent>
     </Card>
   );

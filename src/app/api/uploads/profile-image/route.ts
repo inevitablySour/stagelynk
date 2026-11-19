@@ -34,7 +34,8 @@ export async function POST(request: Request) {
   }
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
-  const kind = form?.get("kind") === "banner" ? "banner" : "profile";
+  const rawKind = form?.get("kind");
+  const kind = rawKind === "banner" ? "banner" : rawKind === "cover" ? "cover" : "profile";
   if (!(file instanceof File)) return NextResponse.json({ success: false, message: "Choose an image to upload." }, { status: 400 });
   if (file.size > MAX_BYTES) return NextResponse.json({ success: false, message: "That image is over 4 MB. Try a smaller one." }, { status: 413 });
 

@@ -43,6 +43,7 @@ export interface MusicianProfile {
   profileImage?: string;
   bannerImage?: string;
   socialLinks: SocialLinks;
+  featuredMedia?: { url: string; title?: string }[];
   availability: AvailabilitySlot[];
   instruments: string[];
   influences?: string[];

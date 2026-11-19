@@ -12,11 +12,11 @@ const manualDiscographySchema = z.object({
     .array(
       trackUploadSchema.extend({
         duration: z.number().min(0).optional(),
-        previewUrl: z.string().optional(),
+        previewUrl: z.url({ protocol: /^https?$/ }).optional(),
       })
     )
     .min(1),
-  coverArtUrl: z.string().optional(),
+  coverArtUrl: z.url({ protocol: /^https?$/ }).optional(),
 });
 
 export async function GET() {

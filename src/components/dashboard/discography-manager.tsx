@@ -7,10 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ImageUploadButton } from "@/components/common/image-upload-button";
+import { AudioUploadButton } from "@/components/common/audio-upload-button";
+import { ProfileArtwork } from "@/components/artists/profile-artwork";
 
 interface TrackDraft {
   title: string;
   genre: string;
+  previewUrl: string;
 }
 
 export interface AlbumRow {
@@ -24,8 +28,9 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<"connect" | "manual">("connect");
   const [albumTitle, setAlbumTitle] = useState("");
+  const [coverArt, setCoverArt] = useState("");
   const [releaseYear, setReleaseYear] = useState(String(new Date().getFullYear()));
-  const [tracks, setTracks] = useState<TrackDraft[]>([{ title: "", genre: "" }]);
+  const [tracks, setTracks] = useState<TrackDraft[]>([{ title: "", genre: "", previewUrl: "" }]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState(albums);
@@ -38,7 +43,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
     setTracks((prev) => prev.map((t, i) => (i === index ? { ...t, [field]: value } : t)));
   };
 
-  const addTrack = () => setTracks((prev) => [...prev, { title: "", genre: "" }]);
+  const addTrack = () => setTracks((prev) => [...prev, { title: "", genre: "", previewUrl: "" }]);
   const removeTrack = (index: number) => setTracks((prev) => prev.filter((_, i) => i !== index));
 
   const handleSave = async () => {
@@ -63,7 +68,9 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
             title: t.title.trim(),
             genre: t.genre.trim() || undefined,
             trackNumber: i + 1,
+            previewUrl: t.previewUrl || undefined,
           })),
+          coverArtUrl: coverArt || undefined,
         }),
       });
       const json = await res.json();
@@ -74,7 +81,8 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
       setRows((prev) => [{ id: json.data.id, title: json.data.title, source: "manual", tracks: json.data.tracks }, ...prev]);
       setAlbumTitle("");
       setReleaseYear(String(new Date().getFullYear()));
-      setTracks([{ title: "", genre: "" }]);
+      setTracks([{ title: "", genre: "", previewUrl: "" }]);
+      setCoverArt("");
       router.refresh();
     } catch {
       setError("Unable to save album.");
@@ -201,7 +209,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
         <Card className="mt-6">
           <CardHeader>
             <CardTitle>Add an album</CardTitle>
-            <CardDescription>List your tracks manually. You can add cover art and audio uploads later.</CardDescription>
+            <CardDescription>List your tracks manually. Upload cover art and an audio file for each track (MP3, M4A, OGG or WAV, up to 20 MB) so clients can listen on your profile.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -215,27 +223,41 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
               </div>
             </div>
 
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Cover art</label>
+              <div className="flex items-center gap-3">
+                {coverArt && <ProfileArtwork src={coverArt} alt="Cover art preview" sizes="64px" className="h-16 w-16 rounded-xl" />}
+                <ImageUploadButton kind="cover" label={coverArt ? "Replace cover" : "Upload cover"} onUploaded={setCoverArt} />
+              </div>
+            </div>
+
             <div className="space-y-3">
               <label className="block text-sm font-medium">Tracks</label>
               {tracks.map((track, i) => (
-                <div key={i} className="flex gap-2">
-                  <Input
-                    placeholder={`Track ${i + 1} title`}
-                    value={track.title}
-                    onChange={(e) => updateTrack(i, "title", e.target.value)}
-                    className="flex-1"
-                  />
-                  <Input
-                    placeholder="Genre (optional)"
-                    value={track.genre}
-                    onChange={(e) => updateTrack(i, "genre", e.target.value)}
-                    className="w-40"
-                  />
-                  {tracks.length > 1 && (
-                    <Button type="button" variant="outline" size="icon" onClick={() => removeTrack(i)}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
+                <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder={`Track ${i + 1} title`}
+                      value={track.title}
+                      onChange={(e) => updateTrack(i, "title", e.target.value)}
+                      className="flex-1"
+                    />
+                    <Input
+                      placeholder="Genre (optional)"
+                      value={track.genre}
+                      onChange={(e) => updateTrack(i, "genre", e.target.value)}
+                      className="w-40"
+                    />
+                    {tracks.length > 1 && (
+                      <Button type="button" variant="outline" size="icon" aria-label="Remove track" onClick={() => removeTrack(i)}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <AudioUploadButton hasFile={Boolean(track.previewUrl)} onUploaded={(url) => updateTrack(i, "previewUrl", url)} />
+                    {track.previewUrl && <audio controls preload="none" src={track.previewUrl} className="h-9 max-w-full" />}
+                  </div>
                 </div>
               ))}
               <Button type="button" variant="outline" size="sm" onClick={addTrack}>

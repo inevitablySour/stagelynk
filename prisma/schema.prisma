@@ -293,6 +293,7 @@ model MusicianProfile {
   rating          Float   @default(0)
   reviewCount     Int     @default(0)
   socialLinks     Json    @default("{}")
+  featuredMedia   Json    @default("[]")
   instruments     String[] @default([])
   influences      String[] @default([])
   favorites       String[] @default([])

@@ -37,6 +37,7 @@ export function serializeMusicianProfile(profile: MusicianWithRelations): Musici
     profileImage: profile.profileImage ?? undefined,
     bannerImage: profile.bannerImage ?? undefined,
     socialLinks: (profile.socialLinks as SocialLinks) ?? {},
+    featuredMedia: Array.isArray(profile.featuredMedia) ? (profile.featuredMedia as { url: string; title?: string }[]) : [],
     availability: (profile.availabilitySlots ?? []).map((slot) => ({
       id: slot.id,
       startDate: slot.startDate.toISOString(),

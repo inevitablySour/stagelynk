@@ -20,7 +20,7 @@ async function downscale(file: File): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", 0.88));
 }
 
-export function ImageUploadButton({ kind, onUploaded, label = "Upload image" }: { kind: "profile" | "banner"; onUploaded: (url: string) => void; label?: string }) {
+export function ImageUploadButton({ kind, onUploaded, label = "Upload image" }: { kind: "profile" | "banner" | "cover"; onUploaded: (url: string) => void; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

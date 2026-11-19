@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useFormSaveBar } from "@/components/common/save-bar";
 import type { AvailabilitySlot } from "@/types";
 
 type DraftSlot = Omit<AvailabilitySlot, "id"> & { id?: string };
@@ -15,9 +16,6 @@ function toDateInput(iso: string) {
 
 export function AvailabilityManager({ initial }: { initial: AvailabilitySlot[] }) {
   const [slots, setSlots] = useState<DraftSlot[]>(initial);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
   function addSlot() {
     const today = new Date().toISOString().slice(0, 10);
     setSlots((prev) => [...prev, { startDate: today, endDate: today }]);
@@ -31,30 +29,18 @@ export function AvailabilityManager({ initial }: { initial: AvailabilitySlot[] }
     setSlots((prev) => prev.filter((_, i) => i !== index));
   }
 
-  async function handleSave() {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/musicians/me/availability", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slots: slots.map((s) => ({ startDate: s.startDate, endDate: s.endDate })) }),
-      });
-      const json = await res.json();
-      if (!json.success) {
-        setMessage(json.message ?? "Unable to save availability.");
-        return;
-      }
-      setMessage("Saved.");
-    } catch {
-      setMessage("Unable to save availability right now.");
-    } finally {
-      setSaving(false);
-    }
-  }
+  useFormSaveBar("availability", slots, async (value) => {
+    const res = await fetch("/api/musicians/me/availability", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slots: value.map((s) => ({ startDate: s.startDate, endDate: s.endDate })) }),
+    });
+    const json = await res.json();
+    return json.success ? null : (json.message ?? "Unable to save availability.");
+  }, setSlots);
 
   return (
-    <Card className="mt-6">
+    <Card id="availability" className="mt-6 scroll-mt-6">
       <CardHeader>
         <CardTitle>Availability</CardTitle>
         <CardDescription>
@@ -89,13 +75,6 @@ export function AvailabilityManager({ initial }: { initial: AvailabilitySlot[] }
         <Button type="button" variant="outline" onClick={addSlot}>
           <Plus className="mr-2 h-4 w-4" /> Add availability window
         </Button>
-
-        <div className="flex items-center gap-3 pt-2">
-          <Button type="button" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save availability"}
-          </Button>
-          {message && <span className="text-sm text-stone-500">{message}</span>}
-        </div>
       </CardContent>
     </Card>
   );
