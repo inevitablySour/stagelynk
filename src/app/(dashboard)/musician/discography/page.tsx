@@ -3,6 +3,8 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_MUSICIAN } from "@/config";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { SaveBarProvider } from "@/components/common/save-bar";
+import { FeaturedMediaForm } from "@/components/dashboard/featured-media-form";
 import { DiscographyManager } from "@/components/dashboard/discography-manager";
 
 export default async function DiscographyManagerPage() {
@@ -21,10 +23,12 @@ export default async function DiscographyManagerPage() {
   return (
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
-      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <SaveBarProvider><main className="flex-1 px-4 py-8 pb-32 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-4xl">
           <h1 className="text-2xl font-bold text-stone-900">Discography Manager</h1>
-          <p className="mt-1 text-stone-500">Connect Spotify or Apple Music, or manually add your own tracks.</p>
+          <p className="mt-1 text-stone-500">Add videos and listening links, connect Spotify, or manually add your own releases with cover art and audio.</p>
+
+          <FeaturedMediaForm initial={Array.isArray(musician.featuredMedia) ? (musician.featuredMedia as { url: string; title?: string }[]) : []} />
 
           <DiscographyManager
             albums={albums.map((a) => ({
@@ -35,7 +39,7 @@ export default async function DiscographyManagerPage() {
             }))}
           />
         </div>
-      </main>
+      </main></SaveBarProvider>
     </div>
   );
 }
