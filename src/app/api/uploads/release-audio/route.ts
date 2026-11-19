@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getLogger } from "@/lib/logger";
+import { audioBytesUsed } from "@/lib/storage-cleanup";
+import { AUDIO_QUOTA_BYTES } from "@/lib/storage-paths";
 
 const log = getLogger("api-release-audio-upload");
 const BUCKET = "release-audio";
-const MAX_BYTES = 20 * 1024 * 1024;
+const MAX_BYTES = 8 * 1024 * 1024;
 
 /** Identifies audio from its first bytes, so a renamed file can't masquerade as one. */
 function sniff(b: Uint8Array): { ext: string; mime: string } | null {
@@ -29,6 +31,14 @@ function ensureBucket() {
   return bucketReady;
 }
 
+export async function GET() {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "musician") {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+  return NextResponse.json({ success: true, data: { used: await audioBytesUsed(session.user.id), limit: AUDIO_QUOTA_BYTES } });
+}
+
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user || session.user.role !== "musician") {
@@ -37,7 +47,12 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return NextResponse.json({ success: false, message: "Choose an audio file to upload." }, { status: 400 });
-  if (file.size > MAX_BYTES) return NextResponse.json({ success: false, message: "That file is over 20 MB. Upload a shorter preview or an MP3." }, { status: 413 });
+  if (file.size > MAX_BYTES) return NextResponse.json({ success: false, message: "That clip is over 8 MB. Pick a shorter section." }, { status: 413 });
+
+  const used = await audioBytesUsed(session.user.id);
+  if (used + file.size > AUDIO_QUOTA_BYTES) {
+    return NextResponse.json({ success: false, message: "You've reached your audio storage limit. Remove a release you no longer need, or use a shorter clip." }, { status: 413 });
+  }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniff(bytes);

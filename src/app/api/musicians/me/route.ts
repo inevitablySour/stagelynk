@@ -1,3 +1,4 @@
+import { deleteOwnedFiles } from "@/lib/storage-cleanup";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -196,6 +197,12 @@ export async function PATCH(request: Request) {
     },
     include: profileInclude,
   });
+
+  // Photos the profile no longer points at are no longer needed.
+  await deleteOwnedFiles(session.user.id, [
+    profileFields.profileImage !== undefined && profileFields.profileImage !== existing.profileImage ? existing.profileImage : null,
+    profileFields.bannerImage !== undefined && profileFields.bannerImage !== existing.bannerImage ? existing.bannerImage : null,
+  ]);
 
   const requestMetadata = await getRequestMetadata();
   await writeAuditLog({

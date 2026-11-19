@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadButton } from "@/components/common/image-upload-button";
-import { AudioUploadButton } from "@/components/common/audio-upload-button";
+import { AudioClipEditor } from "@/components/common/audio-clip-editor";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 
 interface TrackDraft {
@@ -209,7 +209,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
         <Card className="mt-6">
           <CardHeader>
             <CardTitle>Add an album</CardTitle>
-            <CardDescription>List your tracks manually. Upload cover art and an audio file for each track (MP3, M4A, OGG or WAV, up to 20 MB) so clients can listen on your profile.</CardDescription>
+            <CardDescription>List your tracks manually. Upload cover art and pick a short clip of each track (up to 60 seconds) so clients can listen on your profile. Your full track stays on your device.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -255,7 +255,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <AudioUploadButton hasFile={Boolean(track.previewUrl)} onUploaded={(url) => updateTrack(i, "previewUrl", url)} />
+                    <AudioClipEditor hasFile={Boolean(track.previewUrl)} onUploaded={(url) => updateTrack(i, "previewUrl", url)} />
                     {track.previewUrl && <audio controls preload="none" src={track.previewUrl} className="h-9 max-w-full" />}
                   </div>
                 </div>
