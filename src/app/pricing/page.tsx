@@ -21,7 +21,7 @@ export default function PricingPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center mb-14">
               <h1 className="text-4xl font-bold tracking-tight text-stone-900 sm:text-5xl">Simple, transparent pricing</h1>
-              <p className="mt-4 text-lg text-stone-500">Creatives join free. {APP_NAME} takes a 5% fee on completed bookings — no subscriptions, no hidden costs.</p>
+              <p className="mt-4 text-lg text-stone-500">Creatives join free. {APP_NAME} takes a 5% fee on bookings, paid by the client on top of the creative’s rate. No subscriptions, no hidden costs.</p>
             </div>
 
             <div className="grid gap-8 md:grid-cols-3 max-w-5xl mx-auto">
@@ -34,7 +34,7 @@ export default function PricingPage() {
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-3 mb-6">
-                    {["Create your profile & portfolio", "Apply to unlimited projects", "Get discovered by clients worldwide", "Receive bookings & build your reputation", "Connect Spotify, demo reels, & portfolios", "Receive 100% of your quoted fee"].map((f) => (
+                    {["Create your profile & portfolio", "Apply to unlimited projects", "Get discovered by clients", "Receive bookings & build your reputation", "Import your Spotify catalog and link your reels & portfolios", "Receive 100% of your quoted fee"].map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm text-stone-600"><CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" />{f}</li>
                     ))}
                   </ul>
@@ -48,11 +48,11 @@ export default function PricingPage() {
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand text-surface"><Percent className="h-5 w-5" /></div>
                   <CardTitle className="mt-3">5% Transaction Fee</CardTitle>
                   <div className="mt-2"><span className="text-4xl font-extrabold text-stone-900">5%</span><span className="text-base text-stone-500"> per booking</span></div>
-                  <CardDescription>Only when money moves</CardDescription>
+                  <CardDescription>Charged with the booking payment</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-3 mb-6">
-                    {["Charged only on completed paid bookings", "Fee added on top of the creative's rate", "Payment processing fees shown separately", "Full breakdown before you confirm", "No monthly plans or commitments", "Refund protection built in"].map((f) => (
+                    {["Charged when a booking is confirmed and paid", "Fee added on top of the creative's rate", "Payment processing fees shown separately", "Full breakdown before you confirm", "No monthly plans or commitments", "Dispute resolution built in"].map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm text-stone-600"><CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" />{f}</li>
                     ))}
                   </ul>
@@ -63,17 +63,17 @@ export default function PricingPage() {
               <Card>
                 <CardHeader>
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-copper-100 text-copper-600"><Megaphone className="h-5 w-5" /></div>
-                  <CardTitle className="mt-3">Paid Boosts</CardTitle>
+                  <CardTitle className="mt-3">Paid Boosts <Badge variant="secondary" className="ml-2 align-middle">Coming soon</Badge></CardTitle>
                   <div className="mt-2"><span className="text-4xl font-extrabold text-stone-900">Optional</span></div>
-                  <CardDescription>Pay only for what you need</CardDescription>
+                  <CardDescription>Not available yet</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-3 mb-6">
-                    {["Promote job listings in search results", "Time-based boosts (7 or 30 days)", "View-based packs (500 or 2,000 impressions)", "Homepage featured placement", "Track views, clicks, and click-through rate", "Buy only when you need more visibility"].map((f) => (
+                    {["Planned: promote job listings in search results", "Planned: time-based or view-based packs", "Planned: views and click tracking"].map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm text-stone-600"><CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" />{f}</li>
                     ))}
                   </ul>
-                  <Button className="w-full" size="lg" variant="outline" asChild><Link href="/register">View boost options</Link></Button>
+                  <Button className="w-full" size="lg" variant="outline" disabled>Coming soon</Button>
                 </CardContent>
               </Card>
             </div>
@@ -106,10 +106,10 @@ export default function PricingPage() {
                 {[
                   { q: "Do creatives pay anything to join?", a: `No. ${APP_NAME} is completely free for creatives. You create your profile, apply to projects, and get booked at no cost.` },
                   { q: "How does the 5% fee work?", a: "The 5% platform fee is added on top of the creative's quoted rate and paid by the client. For example, if a creative quotes €500, the client pays €525 (plus processing). The creative receives their full €500." },
-                  { q: "Are there any subscriptions?", a: "No mandatory subscriptions. The platform earns through the 5% transaction fee on completed bookings. Optional paid boosts are available for clients who want extra visibility." },
-                  { q: "What payment methods do you accept?", a: "We accept all major credit and debit cards. Enterprise clients can pay by invoice." },
-                  { q: "What are paid boosts?", a: "Clients can optionally pay to promote their job listings or profile in search results. Boosts are priced either by time (e.g. 7-day or 30-day) or by impressions (e.g. 500 or 2,000 views)." },
-                  { q: "Can I get a refund?", a: "If a booking is cancelled before the event, refunds are handled according to the cancellation policy set on each booking. The platform fee is refunded in full on cancellations." },
+                  { q: "Are there any subscriptions?", a: "No mandatory subscriptions. The platform earns through the 5% transaction fee on bookings. Optional paid boosts for extra visibility are planned but not available yet." },
+                  { q: "What payment methods do you accept?", a: "Clients pay by credit or debit card, processed securely by Stripe. Creatives are paid out to their bank through Stripe." },
+                  { q: "What are paid boosts?", a: "Paid boosts, which would let clients promote their listings in search, are planned but not available yet. Nothing is charged for them today." },
+                  { q: "Can I get a refund?", a: "A request that is declined, expires or is cancelled before the artist accepts is never charged: the card hold is released. After a booking is paid, problems go through our dispute process, where an administrator can issue a full or partial refund." },
                 ].map((faq) => (
                   <div key={faq.q} className="border-b border-line pb-4 last:border-b-0 last:pb-0"><h3 className="font-medium text-stone-900">{faq.q}</h3><p className="mt-1 text-sm text-stone-500">{faq.a}</p></div>
                 ))}

@@ -5,7 +5,7 @@
   --foreground: #2f3526;
 }
 
-@theme inline {
+@theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
@@ -46,6 +46,106 @@
   --color-copper-400: #e99543;
   --color-copper-500: #d67b28;
   --color-copper-600: #b9621f;
+}
+
+
+/*
+ * Dark theme: a warm-neutral charcoal base with a lighter olive and a brighter
+ * orange, tuned for contrast on dark surfaces. The semantic tokens and the
+ * Tailwind scales the app uses are remapped here; light stays the default
+ * palette above. Switched with <html data-theme="dark">.
+ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #141614;
+  --foreground: #eef1ea;
+
+  --color-page: #141614;
+  --color-page-muted: #1a1d1b;
+  --color-surface: #1e2220;
+  --color-surface-strong: #272c29;
+  --color-line: #343b37;
+  --color-line-strong: #46504a;
+  --color-ink: #eef1ea;
+  --color-muted: #a3aba2;
+  --color-brand: #a9c26f;
+  --color-brand-hover: #bdd388;
+  --color-brand-soft: #263122;
+  --color-accent: #ff8b3d;
+  --color-accent-hover: #ffa05e;
+
+  --color-sand-50: #191c1a;
+  --color-sand-100: #141614;
+  --color-sand-200: #1a1d1b;
+  --color-sand-300: #272c29;
+
+  --color-olive-50: #222b1d;
+  --color-olive-100: #2a3524;
+  --color-olive-200: #3a4a2f;
+  --color-olive-300: #55693f;
+  --color-olive-400: #7d9652;
+  --color-olive-500: #98b363;
+  --color-olive-600: #a9c26f;
+  --color-olive-700: #bdd388;
+  --color-olive-800: #d0e1a6;
+  --color-olive-900: #e3edc9;
+
+  --color-copper-100: #3a2a1b;
+  --color-copper-200: #5b3b1f;
+  --color-copper-400: #f0953f;
+  --color-copper-500: #ff8b3d;
+  --color-copper-600: #ffa468;
+
+  --color-stone-50: #161816;
+  --color-stone-100: #1c1f1d;
+  --color-stone-200: #272c29;
+  --color-stone-300: #363d39;
+  --color-stone-400: #7d857c;
+  --color-stone-500: #a0a89f;
+  --color-stone-600: #b3bab2;
+  --color-stone-700: #c7cdc6;
+  --color-stone-800: #dce0da;
+  --color-stone-900: #eef1ea;
+  --color-stone-950: #f6f8f3;
+
+  --color-emerald-50: #12261b;
+  --color-emerald-100: #173325;
+  --color-emerald-200: #1f4a35;
+  --color-emerald-500: #3ecf8e;
+  --color-emerald-600: #4ad99a;
+  --color-emerald-700: #6ee4ae;
+  --color-emerald-800: #9bedc7;
+
+  --color-green-100: #173325;
+  --color-green-700: #6ee4ae;
+
+  --color-red-50: #2b1517;
+  --color-red-100: #3a1b1e;
+  --color-red-200: #5a272b;
+  --color-red-400: #f87171;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fdbcbc;
+  --color-red-900: #fee2e2;
+
+  --color-amber-50: #2a2210;
+  --color-amber-100: #352a14;
+  --color-amber-200: #5a4518;
+  --color-amber-300: #8a6620;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #fbbf24;
+  --color-amber-600: #fcd34d;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+}
+
+html[data-theme="dark"] .section-brand {
+  background-image: linear-gradient(to bottom, #1d251a, #212c1c, #263322);
+}
+html[data-theme="dark"] .panel-soft,
+html[data-theme="dark"] .page-intro {
+  box-shadow: 0 24px 70px -45px rgba(0, 0, 0, 0.8);
 }
 
 body {
@@ -156,4 +256,64 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .dialog-overlay, .dialog-content { animation: none; }
+}
+
+/* ── Landing page motion ─────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1), transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.spotlight {
+  background: radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%);
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  animation: marquee 50s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -18px, 0); }
+}
+.float-slow {
+  animation: float-slow 9s ease-in-out infinite;
+}
+
+/* Hero glow drifts as the page scrolls, where the browser supports scroll-driven animations. */
+@supports (animation-timeline: scroll()) {
+  @keyframes hero-drift {
+    to { transform: translate3d(0, 140px, 0) scale(1.15); opacity: 0.4; }
+  }
+  .hero-drift {
+    animation: hero-drift linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 80vh;
+  }
+  @keyframes hero-fade {
+    to { opacity: 0; transform: translate3d(0, -40px, 0) scale(0.97); }
+  }
+  .hero-fade {
+    animation: hero-fade linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 60vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .marquee-track, .float-slow, .hero-drift, .hero-fade { animation: none; }
+  html { scroll-behavior: auto; }
 }

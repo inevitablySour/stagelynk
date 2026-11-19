@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthSessionProvider } from "@/components/providers/auth-session-provider";
 import { APP_NAME, APP_DESCRIPTION } from "@/config";
 import { auth } from "@/lib/auth";
+import { THEME_INIT_SCRIPT } from "@/components/layout/theme-toggle";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -26,7 +27,8 @@ export default async function RootLayout({
 }>) {
   const session = await auth();
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} /></head>
       <body className="min-h-full flex flex-col font-sans">
         <AuthSessionProvider session={session}>{children}</AuthSessionProvider>
       </body>

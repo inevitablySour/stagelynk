@@ -4,7 +4,7 @@ export const APP_NAME = "IndieCentral";
 export const APP_TAGLINE = "Connecting creative talent with opportunity.";
 export const CURRENT_TERMS_VERSION = "2026-10-13";
 export const APP_DESCRIPTION =
-  "The marketplace connecting musicians, voice actors, animators, actors, and creative professionals with venues, studios, agencies, and clients who need talent.";
+  "The marketplace connecting musicians, DJs, filmmakers, animators, photographers, and other creatives with venues, studios, agencies, and clients who need talent.";
 
 // ── Navigation ──────────────────────────────────────────────
 export const NAV_LINKS = [

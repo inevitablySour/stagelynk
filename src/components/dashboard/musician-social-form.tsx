@@ -1,42 +1,33 @@
 "use client";
 
 import { useState } from "react";
+import { useFormSaveBar } from "@/components/common/save-bar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import type { SocialLinks } from "@/types";
 import { LINK_FIELDS, LINK_KEYS, portfolioKindsFor, sectionsFor, type LinkKey } from "@/lib/portfolio-links";
 
 export function MusicianSocialForm({ initial, categoryGroupSlugs = [] }: { initial: SocialLinks; categoryGroupSlugs?: string[] }) {
   const [links, setLinks] = useState<SocialLinks>(initial);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   const sections = sectionsFor(portfolioKindsFor(categoryGroupSlugs));
   const shown = new Set(sections.flatMap((section) => section.keys));
   const extras = LINK_KEYS.filter((key) => !shown.has(key) && links[key]);
   const update = (key: LinkKey, value: string) => setLinks((prev) => ({ ...prev, [key]: value }));
 
-  const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/musicians/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ socialLinks: links }),
-      });
-      const json = await res.json();
-      setMessage(json.success ? "Links saved." : json.message ?? "Unable to save links.");
-    } catch {
-      setMessage("Unable to save links.");
-    } finally {
-      setSaving(false);
-    }
-  };
+  useFormSaveBar("musician-links", links, async (v) => {
+    const res = await fetch("/api/musicians/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ socialLinks: v }),
+    });
+    const json = await res.json();
+    if (!json.success) return json.errors?.fieldErrors?.socialLinks?.join(" ") ?? json.message ?? "Unable to save links.";
+    return null;
+  }, setLinks);
 
   return (
-    <Card className="mt-6">
+    <Card id="links" className="mt-6 scroll-mt-6">
       <CardHeader>
         <CardTitle>Social & Portfolio Links</CardTitle>
       </CardHeader>
@@ -69,12 +60,6 @@ export function MusicianSocialForm({ initial, categoryGroupSlugs = [] }: { initi
             </div>
           </fieldset>
         )}
-        <div className="flex items-center gap-3">
-          <Button type="button" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save links"}
-          </Button>
-          {message && <span className="text-sm text-stone-500">{message}</span>}
-        </div>
       </CardContent>
     </Card>
   );

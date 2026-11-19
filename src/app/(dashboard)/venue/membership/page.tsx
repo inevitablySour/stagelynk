@@ -23,8 +23,8 @@ export default function VenueBillingPage() {
               <div className="flex items-center gap-3 mb-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-olive-100 text-olive-600"><DollarSign className="h-6 w-6" /></div>
                 <div>
-                  <h2 className="font-semibold text-stone-900">5% transaction fee on completed bookings</h2>
-                  <p className="text-sm text-stone-500">No subscriptions. You only pay when a booking is completed.</p>
+                  <h2 className="font-semibold text-stone-900">5% transaction fee on bookings</h2>
+                  <p className="text-sm text-stone-500">No subscriptions. The fee is charged with the booking payment when a booking is confirmed.</p>
                 </div>
               </div>
               <ul className="space-y-2">
@@ -59,16 +59,16 @@ export default function VenueBillingPage() {
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-copper-100 text-copper-600"><Megaphone className="h-5 w-5" /></div>
-                <div><CardTitle>Want more visibility?</CardTitle><CardDescription>Boost your job listings with optional paid promotions.</CardDescription></div>
+                <div><CardTitle>Want more visibility? <span className="ml-2 rounded-full bg-surface-strong px-2 py-0.5 align-middle text-xs font-medium text-muted">Coming soon</span></CardTitle><CardDescription>Paid promotions for your job listings are planned. They are not available yet and nothing is charged.</CardDescription></div>
               </div>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2 mb-4">
-                {["Promoted job listings appear at the top of search", "Choose time-based or view-based pricing", "Track performance with views, clicks, and conversions"].map((f) => (
+                {["Planned: promoted job listings in search", "Planned: time-based or view-based pricing", "Planned: views, clicks and conversions"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-stone-600"><CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" />{f}</li>
                 ))}
               </ul>
-              <Button asChild><Link href="/venue/promotions">Manage promotions <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild variant="outline"><Link href="/venue/promotions">See promotion drafts <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             </CardContent>
           </Card>
 

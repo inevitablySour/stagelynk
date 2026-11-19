@@ -53,7 +53,7 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-semibold text-stone-900 pt-2">3. Fees and payments</h2>
               <p>
-                {APP_NAME} charges a platform fee (currently 5%) on completed bookings, applied to the
+                {APP_NAME} charges a platform fee (currently 5%) on bookings, applied to the
                 Client&apos;s payment. Payment processing fees charged by our payment processor may also
                 apply and will be shown before confirmation. All payments are processed through {APP_NAME}
                 &apos;s third-party payment processor; {APP_NAME} does not store full payment card details.

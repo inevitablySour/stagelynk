@@ -5,6 +5,7 @@ import { useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { LayoutDashboard, LogIn, LogOut, Menu, Music, Settings, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { APP_NAME, NAV_LINKS } from "@/config";
 function getDashboardHref(role?: string | null) {
   if (role === "admin") return "/admin/equipment";
@@ -51,6 +52,7 @@ export function Navbar() {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-3">
+          <ThemeToggle />
           {status === "loading" ? (
             <div className="h-9 w-36 animate-pulse rounded-md bg-surface-strong" aria-hidden="true" />
           ) : isAuthenticated ? (
@@ -117,6 +119,7 @@ export function Navbar() {
               </Link>
             ))}
             <hr className="border-stone-200" />
+            <div className="flex items-center justify-between text-sm font-medium text-stone-600">Theme<ThemeToggle /></div>
             {status === "loading" ? (
               <div className="h-9 animate-pulse rounded-md bg-surface-strong" aria-hidden="true" />
             ) : isAuthenticated ? (

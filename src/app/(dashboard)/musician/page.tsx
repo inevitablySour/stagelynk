@@ -10,6 +10,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import type { BookingStatus } from "@/types";
 import Link from "next/link";
+import { ProfileCompletionCard } from "@/components/dashboard/profile-completion-card";
+import { getMusicianCompletion } from "@/lib/profile-completion-data";
 import { BookingCalendar } from "@/components/calendar/booking-calendar";
 
 const BOOKING_BADGE_VARIANT: Record<BookingStatus, "success" | "warning" | "secondary" | "destructive"> = {
@@ -26,6 +28,8 @@ export default async function MusicianDashboard() {
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
   if (!musician) redirect("/onboarding/role");
+
+  const completion = await getMusicianCompletion(musician.id);
 
   const [
     completedGigsCount,
@@ -78,6 +82,8 @@ export default async function MusicianDashboard() {
               <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Welcome back, {musician.stageName}</h1>
             </div>
           </section>
+
+          {completion && <ProfileCompletionCard summary={completion} />}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
             {stats.map((stat) => (

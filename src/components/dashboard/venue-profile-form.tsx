@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFormSaveBar } from "@/components/common/save-bar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VENUE_TYPES } from "@/config";
 
@@ -19,46 +18,28 @@ interface VenueProfileFormProps {
 }
 
 export function VenueProfileForm({ initial }: VenueProfileFormProps) {
-  const router = useRouter();
   const [venueName, setVenueName] = useState(initial.venueName);
   const [location, setLocation] = useState(initial.location);
   const [description, setDescription] = useState(initial.description);
   const [capacity, setCapacity] = useState(initial.capacity);
   const [venueType, setVenueType] = useState(initial.venueType);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
-  const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/venues/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          venueName,
-          location,
-          description,
-          capacity: Number(capacity) || 0,
-          venueType,
-        }),
-      });
-      const json = await res.json();
-      if (!json.success) {
-        setMessage(json.message ?? "Unable to save profile.");
-        return;
-      }
-      setMessage("Profile saved.");
-      router.refresh();
-    } catch {
-      setMessage("Unable to save profile.");
-    } finally {
-      setSaving(false);
-    }
-  };
+  const values = { venueName, location, description, capacity, venueType };
+  useFormSaveBar("venue-profile", values, async (v) => {
+    const res = await fetch("/api/venues/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ venueName: v.venueName, location: v.location, description: v.description, capacity: Number(v.capacity) || 0, venueType: v.venueType }),
+    });
+    const json = await res.json();
+    return json.success ? null : json.message ?? "Unable to save profile.";
+  }, (snapshot) => {
+    setVenueName(snapshot.venueName); setLocation(snapshot.location); setDescription(snapshot.description);
+    setCapacity(snapshot.capacity); setVenueType(snapshot.venueType);
+  });
 
   return (
-    <Card className="mt-6">
+    <Card id="venue-details" className="mt-6 scroll-mt-6">
       <CardHeader>
         <CardTitle>Venue Details</CardTitle>
         <CardDescription>Keep your venue information current for artists you contact.</CardDescription>
@@ -97,12 +78,6 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </div>
-        <div className="flex items-center gap-3">
-          <Button type="button" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save profile"}
-          </Button>
-          {message && <span className="text-sm text-stone-500">{message}</span>}
         </div>
       </CardContent>
     </Card>

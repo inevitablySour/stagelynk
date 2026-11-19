@@ -14,6 +14,7 @@ interface InitialEntry {
 }
 
 interface EquipmentChecklistProps {
+  anchorId?: string;
   title: string;
   description: string;
   /** Selects the request body key the endpoint expects. */
@@ -22,7 +23,7 @@ interface EquipmentChecklistProps {
   initial: InitialEntry[];
 }
 
-export function EquipmentChecklist({ title, description, mode, endpoint, initial }: EquipmentChecklistProps) {
+export function EquipmentChecklist({ anchorId, title, description, mode, endpoint, initial }: EquipmentChecklistProps) {
   const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<EquipmentSelection[]>(initial.map(({ equipmentId, quantity }) => ({ equipmentId, quantity })));
@@ -57,7 +58,7 @@ export function EquipmentChecklist({ title, description, mode, endpoint, initial
   }
 
   return (
-    <Card className="mt-6 overflow-hidden">
+    <Card id={anchorId} className="mt-6 scroll-mt-6 overflow-hidden">
       <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
         <div className="min-w-0 space-y-1.5">
           <CardTitle>{title}</CardTitle>

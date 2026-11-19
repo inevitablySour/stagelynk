@@ -10,6 +10,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import type { BookingStatus } from "@/types";
 import Link from "next/link";
+import { ProfileCompletionCard } from "@/components/dashboard/profile-completion-card";
+import { getVenueCompletion } from "@/lib/profile-completion-data";
 import { BookingCalendar } from "@/components/calendar/booking-calendar";
 
 const BOOKING_BADGE_VARIANT: Record<BookingStatus, "success" | "warning" | "secondary" | "destructive"> = {
@@ -26,6 +28,8 @@ export default async function VenueDashboard() {
 
   const venue = await prisma.venueProfile.findUnique({ where: { userId: session.user.id } });
   if (!venue) redirect("/onboarding/role");
+
+  const completion = await getVenueCompletion(venue.id);
 
   const [
     activeBookingsCount,
@@ -79,6 +83,8 @@ export default async function VenueDashboard() {
               <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{venue.venueName}</h1>
             </div>
           </section>
+
+          {completion && <ProfileCompletionCard summary={completion} />}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
             {stats.map((stat) => (<Card key={stat.label} className="panel-soft"><CardContent className="p-5"><div className="flex items-center justify-between"><span className="text-sm text-stone-500">{stat.label}</span><stat.icon className="h-4 w-4 text-olive-500" /></div><div className="mt-2 text-2xl font-bold text-stone-900">{stat.value}</div><p className="text-xs text-stone-400 mt-1">{stat.change}</p></CardContent></Card>))}

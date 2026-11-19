@@ -1,3 +1,4 @@
+import { SaveBarProvider } from "@/components/common/save-bar";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_VENUE } from "@/config";
@@ -5,6 +6,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { VenueProfileForm } from "@/components/dashboard/venue-profile-form";
 import { EquipmentChecklist } from "@/components/equipment/equipment-checklist";
+import { ProfileCompletionCard } from "@/components/dashboard/profile-completion-card";
+import { getVenueCompletion } from "@/lib/profile-completion-data";
 
 export default async function VenueProfilePage() {
   const session = await auth();
@@ -15,14 +18,17 @@ export default async function VenueProfilePage() {
     include: { equipmentOfferings: true },
   });
   if (!profile) redirect("/venue");
+  const completion = await getVenueCompletion(profile.id);
 
   return (
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="venue" navItems={DASHBOARD_NAV_VENUE} />
-      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <SaveBarProvider><main className="flex-1 px-4 py-8 pb-32 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold text-stone-900">Venue Profile</h1>
           <p className="mt-1 text-stone-500">Manage your venue&apos;s public information.</p>
+
+          {completion && <div className="mt-6"><ProfileCompletionCard summary={completion} compact /></div>}
 
           <VenueProfileForm
             initial={{
@@ -35,6 +41,7 @@ export default async function VenueProfilePage() {
           />
 
           <EquipmentChecklist
+            anchorId="equipment"
             title="In-house equipment"
             description="List the equipment your venue has on-site. Artists will see what's covered and what they need to bring."
             mode="offerings"
@@ -42,7 +49,7 @@ export default async function VenueProfilePage() {
             initial={profile.equipmentOfferings.map((o) => ({ equipmentId: o.equipmentId, quantity: o.quantity, notes: o.notes }))}
           />
         </div>
-      </main>
+      </main></SaveBarProvider>
     </div>
   );
 }

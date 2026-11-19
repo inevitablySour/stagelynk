@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFormSaveBar } from "@/components/common/save-bar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { HierarchicalPicker } from "@/components/common/hierarchical-picker";
 import { GENRE_GROUPS, SERVICES } from "@/config";
@@ -29,7 +28,6 @@ interface MusicianProfileFormProps {
 }
 
 export function MusicianProfileForm({ initial }: MusicianProfileFormProps) {
-  const router = useRouter();
   const [stageName, setStageName] = useState(initial.stageName);
   const [location, setLocation] = useState(initial.location);
   const [bio, setBio] = useState(initial.bio);
@@ -38,8 +36,8 @@ export function MusicianProfileForm({ initial }: MusicianProfileFormProps) {
   const [genreSubtypes, setGenreSubtypes] = useState<string[]>(initial.genreSubtypeSlugs);
   const [customLabel, setCustomLabel] = useState(initial.genreCustomLabel ?? "");
   const [serviceSlugs, setServiceSlugs] = useState<string[]>(initial.serviceSlugs);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+
+  const values = { stageName, location, bio, experienceYears, mainGenreGroup, genreSubtypes, customLabel, serviceSlugs };
 
   const selectedOtherSlug = genreSubtypes.find((slug) => OTHER_SLUGS.has(slug));
 
@@ -58,46 +56,39 @@ export function MusicianProfileForm({ initial }: MusicianProfileFormProps) {
     setServiceSlugs((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/musicians/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          stageName,
-          location,
-          bio,
-          experienceYears: Number(experienceYears) || 0,
-          services: serviceSlugs,
-          ...(mainGenreGroup
-            ? {
-                mainGenreGroupSlug: mainGenreGroup,
-                genrePicks: genreSubtypes.map((subtypeSlug) => ({
-                  subtypeSlug,
-                  ...(OTHER_SLUGS.has(subtypeSlug) ? { customLabel: customLabel.trim() } : {}),
-                })),
-              }
-            : {}),
-        }),
-      });
-      const json = await res.json();
-      if (!json.success) {
-        setMessage(json.message ?? "Unable to save profile.");
-        return;
-      }
-      setMessage("Profile saved.");
-      router.refresh();
-    } catch {
-      setMessage("Unable to save profile.");
-    } finally {
-      setSaving(false);
-    }
+  const persist = async (v: typeof values): Promise<string | null> => {
+    const res = await fetch("/api/musicians/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        stageName: v.stageName,
+        location: v.location,
+        bio: v.bio,
+        experienceYears: Number(v.experienceYears) || 0,
+        services: v.serviceSlugs,
+        ...(v.mainGenreGroup
+          ? {
+              mainGenreGroupSlug: v.mainGenreGroup,
+              genrePicks: v.genreSubtypes.map((subtypeSlug) => ({
+                subtypeSlug,
+                ...(OTHER_SLUGS.has(subtypeSlug) ? { customLabel: v.customLabel.trim() } : {}),
+              })),
+            }
+          : {}),
+      }),
+    });
+    const json = await res.json();
+    return json.success ? null : json.message ?? "Unable to save profile.";
   };
 
+  useFormSaveBar("musician-profile", values, persist, (snapshot) => {
+    setStageName(snapshot.stageName); setLocation(snapshot.location); setBio(snapshot.bio);
+    setExperienceYears(snapshot.experienceYears); setMainGenreGroup(snapshot.mainGenreGroup);
+    setGenreSubtypes(snapshot.genreSubtypes); setCustomLabel(snapshot.customLabel); setServiceSlugs(snapshot.serviceSlugs);
+  });
+
   return (
-    <Card className="mt-6">
+    <Card id="profile-details" className="mt-6 scroll-mt-6">
       <CardHeader>
         <CardTitle>Profile Details</CardTitle>
         <CardDescription>Keep your bio, location, and skills current.</CardDescription>
@@ -177,12 +168,6 @@ export function MusicianProfileForm({ initial }: MusicianProfileFormProps) {
             </div>
           </div>
         )}
-        <div className="flex items-center gap-3">
-          <Button type="button" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save profile"}
-          </Button>
-          {message && <span className="text-sm text-stone-500">{message}</span>}
-        </div>
       </CardContent>
     </Card>
   );

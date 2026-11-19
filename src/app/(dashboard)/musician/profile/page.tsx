@@ -1,3 +1,4 @@
+import { SaveBarProvider } from "@/components/common/save-bar";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_MUSICIAN } from "@/config";
@@ -10,6 +11,8 @@ import { CredentialsManager } from "@/components/dashboard/credentials-manager";
 import { AvailabilityManager } from "@/components/dashboard/availability-manager";
 import { ArtistDiscoveryDetailsForm } from "@/components/dashboard/artist-discovery-details-form";
 import type { SocialLinks } from "@/types";
+import { ProfileCompletionCard } from "@/components/dashboard/profile-completion-card";
+import { getMusicianCompletion } from "@/lib/profile-completion-data";
 
 export default async function MusicianProfilePage() {
   const session = await auth();
@@ -30,14 +33,17 @@ export default async function MusicianProfilePage() {
   });
 
   if (!profile) redirect("/musician");
+  const completion = await getMusicianCompletion(profile.id);
 
   return (
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
-      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <SaveBarProvider><main className="flex-1 px-4 py-8 pb-32 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold text-stone-900">Creative Profile</h1>
           <p className="mt-1 text-stone-500">Manage how clients see you in search and on your public profile.</p>
+
+          {completion && <div className="mt-6"><ProfileCompletionCard summary={completion} compact /></div>}
 
           <MusicianProfileForm
             initial={{
@@ -77,6 +83,7 @@ export default async function MusicianProfilePage() {
           />
 
           <EquipmentChecklist
+            anchorId="rider"
             title="Technical rider"
             description="List the equipment you need venues to provide for a live performance. Venues will see a gap alert if they can't fully cover your rider."
             mode="needs"
@@ -84,7 +91,7 @@ export default async function MusicianProfilePage() {
             initial={profile.equipmentNeeds.map((n) => ({ equipmentId: n.equipmentId, quantity: n.quantity, notes: n.notes }))}
           />
         </div>
-      </main>
+      </main></SaveBarProvider>
     </div>
   );
 }

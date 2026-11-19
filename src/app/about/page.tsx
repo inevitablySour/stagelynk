@@ -31,7 +31,7 @@ const values = [
     icon: Sparkles,
     title: "Built for every kind of creative",
     description:
-      "Musicians, voice actors, animators, actors, DJs, photographers, and more — one platform, built around the reality that creative work isn't one-size-fits-all.",
+      "Musicians, DJs, filmmakers, animators, actors, photographers, and more — one platform, built around the reality that creative work isn't one-size-fits-all.",
   },
 ];
 
@@ -89,7 +89,7 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-stone-500">
               {APP_NAME} is currently in beta. We&apos;re building this alongside the people who
-              use it — creatives and clients booking real work, every day. If something&apos;s
+              use it — creatives and clients booking real work. If something&apos;s
               missing or broken, we want to hear about it.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
