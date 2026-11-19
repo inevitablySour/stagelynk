@@ -91,7 +91,7 @@ export default function TermsPage() {
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>More than 14 days before the event: full refund to the Client.</li>
                 <li>Between 7 and 14 days before the event: 50% refund to the Client.</li>
-                <li>Less than 72 hours before the event: no refund, unless the Creative cancels.</li>
+                <li>Less than 7 days before the event: no refund, unless the Creative cancels.</li>
                 <li>
                   If the Creative cancels the booking for any reason, the Client receives a full refund
                   regardless of timing.
