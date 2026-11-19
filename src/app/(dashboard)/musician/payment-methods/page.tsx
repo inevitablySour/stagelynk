@@ -1,3 +1,4 @@
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_MUSICIAN } from "@/config";
@@ -17,6 +18,7 @@ export default async function MusicianPaymentMethodsPage() {
           <p className="mt-1 text-stone-500">
             Add a card so you can pay another artist directly in a P2P collaboration deal.
           </p>
+          <PaymentsTestNotice className="mt-4" />
 
           <PaymentMethodsManager
             endpoint="/api/musicians/me/payment-methods"

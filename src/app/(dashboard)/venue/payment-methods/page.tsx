@@ -1,3 +1,4 @@
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_VENUE } from "@/config";
@@ -17,6 +18,7 @@ export default async function VenuePaymentMethodsPage() {
           <p className="mt-1 text-stone-500">
             Add a card so you can accept Open Call applications and send Direct Hire requests.
           </p>
+          <PaymentsTestNotice className="mt-4" />
 
           <PaymentMethodsManager />
         </div>

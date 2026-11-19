@@ -1,3 +1,4 @@
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
 import Link from "next/link";
 import { CheckCircle2, Sparkles, DollarSign, Percent, Megaphone, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export default function PricingPage() {
             <div className="mx-auto max-w-2xl text-center mb-14">
               <h1 className="text-4xl font-bold tracking-tight text-stone-900 sm:text-5xl">Simple, transparent pricing</h1>
               <p className="mt-4 text-lg text-stone-500">Creatives join free. {APP_NAME} takes a 5% fee on bookings, paid by the client on top of the creative’s rate. No subscriptions, no hidden costs.</p>
+              <PaymentsTestNotice className="mt-6 text-left" />
             </div>
 
             <div className="grid gap-8 md:grid-cols-3 max-w-5xl mx-auto">

@@ -1,3 +1,4 @@
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_MUSICIAN } from "@/config";
@@ -25,6 +26,7 @@ export default async function PayoutsPage() {
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold text-stone-900">Payouts</h1>
           <p className="mt-1 text-stone-500">Connect a payout account to get paid for your bookings.</p>
+          <PaymentsTestNotice className="mt-4" />
 
           <PayoutsManager
             stripeOnboardingComplete={musician.stripeOnboardingComplete}

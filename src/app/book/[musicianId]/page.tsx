@@ -1,3 +1,4 @@
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
 import { notFound, redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -34,6 +35,7 @@ export default async function BookArtistPage({ params }: { params: Promise<{ mus
             You&apos;re booking <span className="font-medium text-stone-700">{musician.stageName}</span>.
             A hold will be placed on your card now, but you are only charged if they accept. The artist has 48 hours to accept, decline, or counter-offer.
           </p>
+          <PaymentsTestNotice className="mt-4" />
 
           <div className="mt-6">
             <TechnicalGapAlert gaps={gaps} />

@@ -1,3 +1,4 @@
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
 import Link from "next/link";
 import { DollarSign, Megaphone, CheckCircle2, ArrowRight } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -16,6 +17,7 @@ export default function VenueBillingPage() {
         <div className="mx-auto max-w-5xl">
           <h1 className="text-2xl font-bold text-stone-900">Billing & Fees</h1>
           <p className="mt-1 text-stone-500">Understand how {APP_NAME} pricing works for your bookings.</p>
+          <PaymentsTestNotice className="mt-4" />
 
           {/* How it works */}
           <Card className="mt-6 border-olive-200">
