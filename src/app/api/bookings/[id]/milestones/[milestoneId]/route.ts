@@ -53,6 +53,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       sendMilestoneEmail({ email: booking.venue.user.email, name: booking.venue.venueName }, {
         heading: "Milestone ready for review",
         message: `${booking.musician.stageName} submitted "${milestone.label}" for ${booking.title}. Approve it to release payment.`,
+        recipientRole: "client",
       }).catch((err) => log.error({ err }, "Milestone submit email failed"));
     }
     return NextResponse.json({ success: true });
@@ -108,7 +109,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     await writeAuditLog({ event: "booking_milestone_paid", category: "payment", level: "info", actorUserId: session.user.id, targetType: "BookingMilestone", targetId: milestoneId, metadata: { amount: fees.totalChargeAmount } });
     if (booking.musician.user.email) {
       sendMilestoneEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, {
-        heading: "Milestone paid", message: `"${milestone.label}" for ${booking.title} was approved and ${fees.artistPayoutAmount.toFixed(2)} ${booking.currency} is on its way to you.`,
+        heading: "Milestone paid", recipientRole: "creator", message: `"${milestone.label}" for ${booking.title} was approved and ${fees.artistPayoutAmount.toFixed(2)} ${booking.currency} is on its way to you.`,
       }).catch((err) => log.error({ err }, "Milestone paid email failed"));
     }
     return NextResponse.json({ success: true });

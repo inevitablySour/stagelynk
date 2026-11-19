@@ -108,7 +108,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (notifyEmail) {
     sendDisputeFiledEmail(
       { email: notifyEmail, name: notifyName },
-      { otherPartyName, bookingTitle: booking.title, reason, responseDeadline }
+      { otherPartyName, bookingTitle: booking.title, reason, responseDeadline, recipientRole: initiatedBy === "musician" ? "client" : "creator" }
     ).catch((err) => log.error({ err }, "Failed to send dispute filed email"));
   }
 

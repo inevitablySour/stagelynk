@@ -1,5 +1,5 @@
 import { sendEmail, MAIL_FROM } from "@/lib/mail";
-import { escapeEmailHtml, renderEmailHtml } from "@/lib/email-layout";
+import { renderEmail, renderEmailText, type EmailContent } from "@/lib/email-layout";
 import { formatMoney } from "@/lib/marketplace-fees";
 import { APP_NAME } from "@/config";
 
@@ -17,404 +17,367 @@ function appUrl(path: string) {
   return new URL(path, origin).toString();
 }
 
-export async function sendProfileReadyEmail(to: Recipient, role: "musician" | "venue") {
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: `${APP_NAME} Accounts` },
-    to: [to],
-    subject: `Your ${APP_NAME} ${role === "venue" ? "client" : "creative"} profile is ready`,
-    text: `Your profile is ready. Open your dashboard at ${appUrl(role === "venue" ? "/venue" : "/musician")}.`,
-    html: renderEmailHtml({
-      heading: "Your profile is ready",
-      bodyHtml: "<p>Your account setup is complete. You can now use your dashboard and keep your public profile up to date.</p>",
-      button: { label: "Open your dashboard", url: appUrl(role === "venue" ? "/venue" : "/musician") },
-    }),
-  });
-}
-
-export async function sendPasswordResetEmail(to: Recipient, token: string) {
-  const url = appUrl(`/reset-password?token=${encodeURIComponent(token)}`);
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: `${APP_NAME} Accounts` },
-    to: [to],
-    subject: `Reset your ${APP_NAME} password`,
-    text: `Reset your password using this single-use link, valid for 30 minutes: ${url}\n\nIf you did not request this, ignore this email. Your password has not changed.`,
-    html: renderEmailHtml({
-      heading: "Reset your password",
-      bodyHtml: `<p>We received a request to reset your ${APP_NAME} password.</p><p>This link can be used once and expires in 30 minutes. If you did not request a reset, you can safely ignore this email.</p>`,
-      button: { label: "Choose a new password", url },
-    }),
-  });
-}
-
-export async function sendPasswordSetupEmail(to: Recipient, token: string) {
-  const url = appUrl(`/reset-password?token=${encodeURIComponent(token)}&setup=1`);
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: `${APP_NAME} Accounts` },
-    to: [to],
-    subject: `Set a password for your ${APP_NAME} account`,
-    text: `Add a password to your account using this single-use link, valid for 30 minutes: ${url}\n\nYou can keep signing in with GitHub or Google too. If you didn't ask for this, ignore this email and nothing will change.`,
-    html: renderEmailHtml({
-      heading: "Set a password",
-      bodyHtml: `<p>You asked to add a password to your ${APP_NAME} account, so you can sign in with your email as well as GitHub or Google.</p><p>This link can be used once and expires in 30 minutes. If you didn't ask for this, ignore this email and nothing will change.</p>`,
-      button: { label: "Set my password", url },
-    }),
-  });
-}
-
-export async function sendPasswordAddedEmail(to: Recipient) {
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: `${APP_NAME} Accounts` },
-    to: [to],
-    subject: `A password was added to your ${APP_NAME} account`,
-    text: `A password was added to your account, and other sessions were signed out. If this wasn't you, contact ${MAIL_FROM.support} immediately.`,
-    html: renderEmailHtml({
-      heading: "Password added",
-      bodyHtml: `<p>You can now sign in with your email and password, as well as GitHub or Google. Other sessions were signed out.</p><p>If this wasn't you, contact ${MAIL_FROM.support} immediately.</p>`,
-      button: { label: "Contact support", url: appUrl("/contact") },
-    }),
-  });
-}
-
-export async function sendPasswordChangedEmail(to: Recipient) {
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: `${APP_NAME} Accounts` },
-    to: [to],
-    subject: `Your ${APP_NAME} password was changed`,
-    text: `Your password was changed and existing sessions were signed out. If this was not you, contact ${MAIL_FROM.support} immediately.`,
-    html: renderEmailHtml({
-      heading: "Your password was changed",
-      bodyHtml: `<p>Your password has been changed. Existing sessions have been invalidated.</p><p>If this wasn't you, contact ${MAIL_FROM.support} immediately.</p>`,
-      button: { label: "Contact support", url: appUrl("/contact") },
-    }),
-  });
-}
-
 interface Recipient {
   email: string;
   name?: string;
 }
 
-export async function sendWelcomeEmail(to: Recipient, role?: "musician" | "venue") {
-  const dashboardPath = role === "venue" ? "/venue" : role === "musician" ? "/musician" : "/onboarding/role";
-  return sendEmail({
-    from: { email: MAIL_FROM.accounts, name: APP_NAME },
-    to: [to],
-    subject: `Welcome to ${APP_NAME}`,
-    text: `Welcome to ${APP_NAME}! Your account is ready. Visit ${appUrl(dashboardPath)} to get started.`,
-    html: renderEmailHtml({
-      heading: `Welcome to ${APP_NAME}${to.name ? `, ${to.name}` : ""}!`,
-      bodyHtml:
-        role === undefined
-          ? "<p>Your account has been created. Choose your profile type and complete your profile to get started.</p>"
-          : role === "venue"
-          ? "<p>Your account is ready. You can now search for creative talent and start sending booking requests.</p>"
-          : "<p>Your account is ready. Build out your profile and portfolio so clients can find and book you.</p>",
-      button: { label: role ? "Go to your dashboard" : "Complete your profile", url: appUrl(dashboardPath) },
-    }),
-  });
+/** Which side of a booking the recipient is, so links go to the right dashboard. */
+export type EmailRole = "client" | "creator";
+const bookingsLink = (role?: EmailRole) => appUrl(role === "creator" ? "/musician/bookings" : role === "client" ? "/venue/bookings" : "/");
+
+const SUPPORT = MAIL_FROM.support;
+
+interface BuiltEmail {
+  /** Accounts and security mail comes from the accounts address; everything else from no-reply. */
+  sender: "accounts" | "noreply";
+  subject: string;
+  content: EmailContent;
 }
 
-export async function sendAccountDeletionEmail(to: Recipient) {
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: APP_NAME },
-    to: [to],
-    subject: `Your ${APP_NAME} account has been closed`,
-    text: `Your ${APP_NAME} account has been closed and your personal details removed. Records of past payments are kept where the law requires it. If this wasn't you, contact us immediately.`,
-    html: renderEmailHtml({
-      heading: "Your account has been closed",
-      bodyHtml:
-        "<p>Your account and personal information have been removed from " +
-        APP_NAME +
-        ", including your profile and uploaded files. Bookings, payments and reviews tied to your account stay on record for the other party and for financial and legal purposes, but are no longer linked to your name.</p>" +
-        "<p>If you didn't request this, please contact us right away.</p>",
+async function deliver(to: Recipient, built: BuiltEmail) {
+  const from = built.sender === "accounts" ? { email: MAIL_FROM.accounts, name: `${APP_NAME} Accounts` } : { email: MAIL_FROM.noreply, name: APP_NAME };
+  return sendEmail({ from, to: [to], subject: built.subject, text: renderEmailText(built.content), html: renderEmail(built.content) });
+}
+
+/**
+ * Every email, described as data. The send functions below render and send
+ * these, and the preview script and tests render them with sample values.
+ */
+export const emailBuilders = {
+  profileReady: (role: "musician" | "venue"): BuiltEmail => ({
+    sender: "accounts",
+    subject: `Your ${APP_NAME} ${role === "venue" ? "client" : "creative"} profile is ready`,
+    content: {
+      eyebrow: "Account",
+      heading: "Your profile is ready",
+      paragraphs: ["Your account setup is complete. You can now use your dashboard and keep your public profile up to date."],
+      button: { label: "Open your dashboard", url: appUrl(role === "venue" ? "/venue" : "/musician") },
+    },
+  }),
+
+  passwordReset: (token: string): BuiltEmail => ({
+    sender: "accounts",
+    subject: `Reset your ${APP_NAME} password`,
+    content: {
+      eyebrow: "Security",
+      heading: "Reset your password",
+      paragraphs: [`We received a request to reset the password for your ${APP_NAME} account.`, "This link can be used once and expires in 30 minutes."],
+      notice: { tone: "info", text: "If you didn't ask for this, you can ignore this email. Your password won't change." },
+      button: { label: "Choose a new password", url: appUrl(`/reset-password?token=${encodeURIComponent(token)}`) },
+    },
+  }),
+
+  passwordSetup: (token: string): BuiltEmail => ({
+    sender: "accounts",
+    subject: `Set a password for your ${APP_NAME} account`,
+    content: {
+      eyebrow: "Security",
+      heading: "Set a password",
+      paragraphs: [`You asked to add a password to your ${APP_NAME} account, so you can sign in with your email as well as GitHub or Google.`, "This link can be used once and expires in 30 minutes."],
+      notice: { tone: "info", text: "If you didn't ask for this, ignore this email and nothing will change." },
+      button: { label: "Set my password", url: appUrl(`/reset-password?token=${encodeURIComponent(token)}&setup=1`) },
+    },
+  }),
+
+  passwordAdded: (): BuiltEmail => ({
+    sender: "accounts",
+    subject: `A password was added to your ${APP_NAME} account`,
+    content: {
+      eyebrow: "Security",
+      heading: "Password added",
+      paragraphs: ["You can now sign in with your email and password, as well as GitHub or Google. Your other sessions were signed out."],
+      notice: { tone: "warning", text: `If this wasn't you, contact ${SUPPORT} right away.` },
       button: { label: "Contact support", url: appUrl("/contact") },
-    }),
-  });
-}
+    },
+  }),
 
-export async function sendBookingRequestEmail(
-  to: Recipient,
-  details: { venueName: string; eventDate: Date; fee: number; currency: string; bookingId: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `New booking request from ${details.venueName}`,
-    text: `${details.venueName} wants to book you for ${formatEmailDate(details.eventDate)} at ${formatMoney(details.fee, details.currency)}. Review the request at ${appUrl("/musician/bookings")}.`,
-    html: renderEmailHtml({
+  passwordChanged: (): BuiltEmail => ({
+    sender: "accounts",
+    subject: `Your ${APP_NAME} password was changed`,
+    content: {
+      eyebrow: "Security",
+      heading: "Your password was changed",
+      paragraphs: ["Your password has been changed and your other sessions were signed out."],
+      notice: { tone: "warning", text: `If this wasn't you, contact ${SUPPORT} right away.` },
+      button: { label: "Contact support", url: appUrl("/contact") },
+    },
+  }),
+
+  welcome: (name: string | undefined, role?: "musician" | "venue"): BuiltEmail => ({
+    sender: "accounts",
+    subject: `Welcome to ${APP_NAME}`,
+    content: {
+      eyebrow: "Welcome",
+      heading: `Welcome to ${APP_NAME}${name ? `, ${name}` : ""}`,
+      paragraphs: [
+        role === undefined
+          ? "Your account has been created. Choose your profile type and complete your profile to get started."
+          : role === "venue"
+          ? "Your account is ready. You can now search for creative talent and start sending booking requests."
+          : "Your account is ready. Build out your profile and portfolio so clients can find and book you.",
+      ],
+      button: { label: role ? "Go to your dashboard" : "Complete your profile", url: appUrl(role === "venue" ? "/venue" : role === "musician" ? "/musician" : "/onboarding/role") },
+    },
+  }),
+
+  accountClosed: (): BuiltEmail => ({
+    sender: "accounts",
+    subject: `Your ${APP_NAME} account has been closed`,
+    content: {
+      eyebrow: "Account",
+      heading: "Your account has been closed",
+      paragraphs: [
+        `Your account and personal information have been removed from ${APP_NAME}, including your profile and uploaded files.`,
+        "Bookings, payments and reviews tied to your account stay on record for the other party and for financial and legal purposes, but are no longer linked to your name.",
+      ],
+      notice: { tone: "warning", text: "If you didn't ask for this, contact us right away." },
+      button: { label: "Contact support", url: appUrl("/contact") },
+    },
+  }),
+
+  bookingRequest: (d: { venueName: string; eventDate: Date; fee: number; currency: string }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `New booking request from ${d.venueName}`,
+    content: {
+      eyebrow: "Bookings",
       heading: "You have a new booking request",
-      bodyHtml: `<p><strong>${escapeEmailHtml(details.venueName)}</strong> would like to book you.</p>
-        <p>Date: ${formatEmailDate(details.eventDate)}<br />Fee: ${formatMoney(details.fee, details.currency)}</p>
-        <p>Review and respond within your dashboard.</p>`,
-      button: { label: "View booking request", url: appUrl("/musician/bookings") },
-    }),
-  });
-}
+      paragraphs: [`**${d.venueName}** would like to book you. You have 48 hours to accept, decline or send a counter-offer.`],
+      facts: [{ label: "Client", value: d.venueName }, { label: "Date", value: formatEmailDate(d.eventDate) }, { label: "Fee", value: formatMoney(d.fee, d.currency) }],
+      button: { label: "Review request", url: appUrl("/musician/bookings") },
+    },
+  }),
 
-export async function sendBookingAcceptedEmail(
-  to: Recipient,
-  details: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; balanceDueAt?: Date | null }
-) {
-  const balanceNote = details.balanceDueAt ? ` The remaining balance will be charged on ${formatEmailDate(details.balanceDueAt)}.` : "";
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `${details.artistName} accepted your booking`,
-    text: `${details.artistName} accepted your booking for ${formatEmailDate(details.eventDate)}. Your card has been charged ${formatMoney(details.totalChargeAmount, details.currency)}.${balanceNote}`,
-    html: renderEmailHtml({
-      heading: "Your booking was accepted",
-      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> accepted your booking request for ${formatEmailDate(details.eventDate)}.</p>
-        <p>Your card has been charged <strong>${formatMoney(details.totalChargeAmount, details.currency)}</strong>.${balanceNote}</p>`,
+  bookingAccepted: (d: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; balanceDueAt?: Date | null }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `${d.artistName} accepted your booking`,
+    content: {
+      eyebrow: "Bookings",
+      heading: "Your booking is confirmed",
+      paragraphs: [`**${d.artistName}** accepted your booking request.${d.balanceDueAt ? ` The remaining balance will be charged on ${formatEmailDate(d.balanceDueAt)}.` : ""}`],
+      facts: [
+        { label: "Creative", value: d.artistName },
+        { label: "Date", value: formatEmailDate(d.eventDate) },
+        { label: "Charged to your card", value: formatMoney(d.totalChargeAmount, d.currency) },
+        ...(d.balanceDueAt ? [{ label: "Balance charged on", value: formatEmailDate(d.balanceDueAt) }] : []),
+      ],
       button: { label: "View booking", url: appUrl("/venue/bookings") },
-    }),
-  });
-}
+    },
+  }),
 
-export async function sendBookingDeclinedEmail(to: Recipient, details: { artistName: string; eventDate: Date }) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `${details.artistName} declined your booking request`,
-    text: `${details.artistName} declined your booking request for ${formatEmailDate(details.eventDate)}. No payment was taken.`,
-    html: renderEmailHtml({
+  bookingDeclined: (d: { artistName: string; eventDate: Date }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `${d.artistName} declined your booking request`,
+    content: {
+      eyebrow: "Bookings",
       heading: "Booking request declined",
-      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> declined your booking request for ${formatEmailDate(details.eventDate)}.</p>
-        <p>No payment was taken. You can find another artist to book instead.</p>`,
-      button: { label: "Find more artists", url: appUrl("/artists") },
-    }),
-  });
-}
+      paragraphs: [`**${d.artistName}** declined your booking request for ${formatEmailDate(d.eventDate)}.`, "No payment was taken and the hold on your card has been released. You can find another creative to book instead."],
+      button: { label: "Find more creatives", url: appUrl("/artists") },
+    },
+  }),
 
-export async function sendBookingCancelledEmail(
-  to: Recipient,
-  details: {
+  bookingCancelled: (d: {
     otherPartyName: string;
     eventDate: Date;
     currency?: string;
-    /** Set when money moved: what goes back to the client, or what the creator will still receive. */
+    /** What goes back to the client, when money moved. */
     refundAmount?: number;
+    /** What the creator still earns, when the cancellation came too late for a full refund. */
     creatorEarns?: number;
     creatorPayoutAt?: Date | null;
-    recipientRole?: "client" | "creator";
-  }
-) {
-  const when = formatEmailDate(details.eventDate);
-  const currency = details.currency ?? "EUR";
-  let moneyText = "";
-  let moneyHtml = "";
-  if (details.recipientRole === "client" && details.refundAmount !== undefined) {
-    moneyText = details.refundAmount > 0
-      ? ` ${formatMoney(details.refundAmount, currency)} is being refunded to your card (payment processing fees are not refundable). It can take 5 to 10 business days to appear.`
-      : " Under the cancellation policy no refund is due for this booking.";
-    moneyHtml = `<p>${escapeEmailHtml(moneyText.trim())}</p>`;
-  } else if (details.recipientRole === "creator" && details.creatorEarns !== undefined) {
-    moneyText = details.creatorEarns > 0
-      ? ` You will still receive ${formatMoney(details.creatorEarns, currency)}${details.creatorPayoutAt ? ` from ${formatEmailDate(details.creatorPayoutAt)}` : ""}, as the cancellation came too late for a full refund.`
-      : "";
-    moneyHtml = moneyText ? `<p>${escapeEmailHtml(moneyText.trim())}</p>` : "";
-  }
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: "A booking has been cancelled",
-    text: `Your booking with ${details.otherPartyName} for ${when} has been cancelled.${moneyText}`,
-    html: renderEmailHtml({
-      heading: "Booking cancelled",
-      bodyHtml: `<p>Your booking with <strong>${escapeEmailHtml(details.otherPartyName)}</strong> for ${when} has been cancelled.</p>${moneyHtml}`,
-    }),
-  });
-}
+    recipientRole?: EmailRole;
+  }): BuiltEmail => {
+    const currency = d.currency ?? "EUR";
+    const paragraphs = [`Your booking with **${d.otherPartyName}** for ${formatEmailDate(d.eventDate)} has been cancelled.`];
+    const facts = [{ label: "Booking with", value: d.otherPartyName }, { label: "Date", value: formatEmailDate(d.eventDate) }];
+    if (d.recipientRole === "client" && d.refundAmount !== undefined) {
+      if (d.refundAmount > 0) {
+        paragraphs.push("Your refund is on its way to your card. It can take 5 to 10 business days to show up. Payment processing fees are not refundable.");
+        facts.push({ label: "Refund", value: formatMoney(d.refundAmount, currency) });
+      } else {
+        paragraphs.push("Under the cancellation policy no refund is due for this booking.");
+      }
+    } else if (d.recipientRole === "creator" && d.creatorEarns !== undefined && d.creatorEarns > 0) {
+      paragraphs.push("The cancellation came too late for a full refund, so you still receive your earnings for this booking.");
+      facts.push({ label: "You receive", value: formatMoney(d.creatorEarns, currency) });
+      if (d.creatorPayoutAt) facts.push({ label: "Payout from", value: formatEmailDate(d.creatorPayoutAt) });
+    }
+    return {
+      sender: "noreply",
+      subject: "A booking has been cancelled",
+      content: { eyebrow: "Bookings", heading: "Booking cancelled", paragraphs, facts, button: { label: "View bookings", url: bookingsLink(d.recipientRole) } },
+    };
+  },
 
-export async function sendPaymentFailedEmail(to: Recipient, details: { artistName: string; eventDate: Date }) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
+  paymentFailed: (d: { artistName: string; eventDate: Date }): BuiltEmail => ({
+    sender: "noreply",
     subject: "We couldn't process your booking payment",
-    text: `${details.artistName} tried to accept your booking for ${formatEmailDate(details.eventDate)}, but your payment method was declined. Please update it and try again.`,
-    html: renderEmailHtml({
+    content: {
+      eyebrow: "Payments",
       heading: "Payment couldn't be processed",
-      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> tried to accept your booking for ${formatEmailDate(details.eventDate)}, but your payment method was declined.</p>
-        <p>The booking has not been accepted. Please check your payment details.</p>`,
-      button: { label: "Review payment details", url: appUrl("/venue/bookings") },
-    }),
-  });
-}
+      paragraphs: [`**${d.artistName}** tried to accept your booking for ${formatEmailDate(d.eventDate)}, but your payment method was declined. The booking has not been confirmed.`],
+      notice: { tone: "warning", text: "Please check your card details or add another card, then ask the creative to accept again." },
+      button: { label: "Review payment details", url: appUrl("/venue/payment-methods") },
+    },
+  }),
 
-export async function sendPayoutReleasedEmail(
-  to: Recipient,
-  details: { venueName: string; amount: number; currency: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: APP_NAME },
-    to: [to],
+  payoutReleased: (d: { venueName: string; amount: number; currency: string }): BuiltEmail => ({
+    sender: "accounts",
     subject: "Your payout has been sent",
-    text: `A payout of ${formatMoney(details.amount, details.currency)} for your booking with ${details.venueName} has been sent to your Stripe account.`,
-    html: renderEmailHtml({
-      heading: "Payout sent",
-      bodyHtml: `<p>A payout of <strong>${formatMoney(details.amount, details.currency)}</strong> for your booking with ${escapeEmailHtml(details.venueName)} has been sent to your connected Stripe account.</p>`,
+    content: {
+      eyebrow: "Payments",
+      heading: "Your payout is on its way",
+      paragraphs: ["A payout has been sent to your connected Stripe account. When it reaches your bank depends on your Stripe payout schedule."],
+      facts: [{ label: "Amount", value: formatMoney(d.amount, d.currency) }, { label: "Booking with", value: d.venueName }],
       button: { label: "View payouts", url: appUrl("/musician/payouts") },
-    }),
-  });
-}
+    },
+  }),
 
-export async function sendJobApplicationReceivedEmail(
-  to: Recipient,
-  details: { artistName: string; jobTitle: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `New application for "${details.jobTitle}"`,
-    text: `${details.artistName} applied to your job listing "${details.jobTitle}".`,
-    html: renderEmailHtml({
-      heading: "New job application",
-      bodyHtml: `<p><strong>${escapeEmailHtml(details.artistName)}</strong> applied to your job listing <strong>"${escapeEmailHtml(details.jobTitle)}"</strong>.</p>`,
+  jobApplicationReceived: (d: { artistName: string; jobTitle: string }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `New application for "${d.jobTitle}"`,
+    content: {
+      eyebrow: "Open calls",
+      heading: "New application received",
+      paragraphs: [`**${d.artistName}** applied to your listing **${d.jobTitle}**.`],
       button: { label: "Review application", url: appUrl("/venue/jobs") },
-    }),
-  });
-}
+    },
+  }),
 
-export async function sendJobApplicationStatusEmail(
-  to: Recipient,
-  details: { jobTitle: string; venueName: string; status: "accepted" | "declined" }
-) {
-  const isAccepted = details.status === "accepted";
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: isAccepted
-      ? `You were accepted for "${details.jobTitle}"`
-      : `Update on your application for "${details.jobTitle}"`,
-    text: isAccepted
-      ? `${details.venueName} accepted your application for "${details.jobTitle}".`
-      : `${details.venueName} declined your application for "${details.jobTitle}".`,
-    html: renderEmailHtml({
-      heading: isAccepted ? "Your application was accepted" : "Application update",
-      bodyHtml: isAccepted
-        ? `<p><strong>${escapeEmailHtml(details.venueName)}</strong> accepted your application for <strong>"${escapeEmailHtml(details.jobTitle)}"</strong>.</p>`
-        : `<p><strong>${escapeEmailHtml(details.venueName)}</strong> declined your application for <strong>"${escapeEmailHtml(details.jobTitle)}"</strong>.</p>`,
-      button: { label: "View applications", url: appUrl("/musician/applications") },
-    }),
-  });
-}
+  jobApplicationStatus: (d: { jobTitle: string; venueName: string; status: "accepted" | "declined" }): BuiltEmail => {
+    const accepted = d.status === "accepted";
+    return {
+      sender: "noreply",
+      subject: accepted ? `You were accepted for "${d.jobTitle}"` : `Update on your application for "${d.jobTitle}"`,
+      content: {
+        eyebrow: "Applications",
+        heading: accepted ? "Your application was accepted" : "An update on your application",
+        paragraphs: [accepted ? `**${d.venueName}** accepted your application for **${d.jobTitle}**.` : `**${d.venueName}** has decided not to go ahead with your application for **${d.jobTitle}**. Keep an eye on new open calls, there are more coming.`],
+        button: { label: "View applications", url: appUrl("/musician/applications") },
+      },
+    };
+  },
 
-export async function sendDisputeFiledEmail(
-  to: Recipient,
-  details: { otherPartyName: string; bookingTitle: string; reason: string; responseDeadline: Date }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `${details.otherPartyName} filed a dispute on "${details.bookingTitle}"`,
-    text: `${details.otherPartyName} filed a dispute on your booking "${details.bookingTitle}": ${details.reason}\n\nRespond before ${formatEmailDateTime(details.responseDeadline)}.`,
-    html: renderEmailHtml({
-      heading: "A dispute was filed",
-      bodyHtml: `<p><strong>${escapeEmailHtml(details.otherPartyName)}</strong> filed a dispute on <strong>"${escapeEmailHtml(details.bookingTitle)}"</strong>.</p>
-        <p>${escapeEmailHtml(details.reason)}</p>
-        <p>Please respond before <strong>${formatEmailDateTime(details.responseDeadline)}</strong>.</p>`,
-      button: { label: "Respond to dispute", url: appUrl("/settings") },
-    }),
-  });
-}
+  disputeFiled: (d: { otherPartyName: string; bookingTitle: string; reason: string; responseDeadline: Date; recipientRole?: EmailRole }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `${d.otherPartyName} filed a dispute on "${d.bookingTitle}"`,
+    content: {
+      eyebrow: "Disputes",
+      heading: "A dispute was filed on your booking",
+      paragraphs: [`**${d.otherPartyName}** reported a problem with **${d.bookingTitle}**. Their reason:`, d.reason],
+      facts: [{ label: "Respond by", value: formatEmailDateTime(d.responseDeadline) }],
+      notice: { tone: "warning", text: "Please respond before the deadline. If there is no response, the dispute may go to our team for a decision." },
+      button: { label: "View booking", url: bookingsLink(d.recipientRole) },
+    },
+  }),
 
-export async function sendDisputeResolvedEmail(
-  to: Recipient,
-  details: { bookingTitle: string; resolution: string; resolutionNotes: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `Dispute resolved for "${details.bookingTitle}"`,
-    text: `The dispute on "${details.bookingTitle}" has been resolved: ${details.resolution}.\n\n${details.resolutionNotes}`,
-    html: renderEmailHtml({
+  disputeResolved: (d: { bookingTitle: string; resolution: string; resolutionNotes: string; recipientRole?: EmailRole }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `Dispute resolved for "${d.bookingTitle}"`,
+    content: {
+      eyebrow: "Disputes",
       heading: "Dispute resolved",
-      bodyHtml: `<p>The dispute on <strong>"${escapeEmailHtml(details.bookingTitle)}"</strong> has been resolved: <strong>${escapeEmailHtml(details.resolution)}</strong>.</p>
-        <p>${escapeEmailHtml(details.resolutionNotes)}</p>`,
-      button: { label: "View booking", url: appUrl("/settings") },
-    }),
-  });
-}
+      paragraphs: [`The dispute on **${d.bookingTitle}** has been decided.`, ...(d.resolutionNotes ? [d.resolutionNotes] : [])],
+      facts: [{ label: "Outcome", value: d.resolution }],
+      button: { label: "View booking", url: bookingsLink(d.recipientRole) },
+    },
+  }),
 
-export async function sendAccountLinkedEmail(to: Recipient, provider: "github" | "google") {
-  const providerLabel = provider === "github" ? "GitHub" : "Google";
-  await sendEmail({
-    from: { email: MAIL_FROM.accounts, name: APP_NAME },
-    to: [to],
-    subject: `${providerLabel} connected to your ${APP_NAME} account`,
-    text: `${providerLabel} has been connected to your ${APP_NAME} account as a sign-in method. If this wasn't you, contact us immediately.`,
-    html: renderEmailHtml({
-      heading: `${providerLabel} connected`,
-      bodyHtml: `<p><strong>${providerLabel}</strong> has been connected to your account as a sign-in method.</p>
-        <p>If this wasn't you, please contact us immediately.</p>`,
-      button: { label: "Review account settings", url: appUrl("/settings") },
-    }),
-  });
-}
+  accountLinked: (provider: "github" | "google"): BuiltEmail => {
+    const label = provider === "github" ? "GitHub" : "Google";
+    return {
+      sender: "accounts",
+      subject: `${label} connected to your ${APP_NAME} account`,
+      content: {
+        eyebrow: "Security",
+        heading: `${label} connected`,
+        paragraphs: [`**${label}** was connected to your account as a sign-in method.`],
+        notice: { tone: "warning", text: "If this wasn't you, contact us right away and change your password." },
+        button: { label: "Review account settings", url: appUrl("/settings") },
+      },
+    };
+  },
 
-export async function sendArtistCallApplicationEmail(
-  to: Recipient,
-  details: { applicantName: string; callTitle: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: `${details.applicantName} applied to "${details.callTitle}"`,
-    text: `${details.applicantName} applied to your open call "${details.callTitle}" with their profile. A chat thread is waiting in your messages.`,
-    html: renderEmailHtml({
+  artistCallApplication: (d: { applicantName: string; callTitle: string }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `${d.applicantName} applied to "${d.callTitle}"`,
+    content: {
+      eyebrow: "Open calls",
       heading: "New applicant on your open call",
-      bodyHtml: `<p><strong>${escapeHtml(details.applicantName)}</strong> applied to your open call <strong>"${escapeHtml(details.callTitle)}"</strong> with their profile attached. A chat thread is waiting in your messages.</p>`,
+      paragraphs: [`**${d.applicantName}** applied to your open call **${d.callTitle}** with their profile attached. A chat is waiting for you in your messages.`],
       button: { label: "Open messages", url: appUrl("/musician/p2p/messages") },
-    }),
-  });
-}
+    },
+  }),
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-export async function sendBalanceChargedEmail(
-  to: Recipient,
-  details: { otherPartyName: string; eventDate: Date; amount: number; currency: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
+  balanceCharged: (d: { otherPartyName: string; eventDate: Date; amount: number; currency: string; recipientRole?: EmailRole }): BuiltEmail => ({
+    sender: "noreply",
     subject: "Balance payment received",
-    text: `The remaining balance of ${formatMoney(details.amount, details.currency)} for the booking with ${details.otherPartyName} was charged.`,
-    html: renderEmailHtml({
+    content: {
+      eyebrow: "Payments",
       heading: "Balance payment received",
-      bodyHtml: `<p>The remaining balance of <strong>${formatMoney(details.amount, details.currency)}</strong> for the booking with <strong>${escapeHtml(details.otherPartyName)}</strong> was charged. The booking is now paid in full.</p>`,
-      button: { label: "View bookings", url: appUrl("/") },
-    }),
-  });
-}
+      paragraphs: [`The remaining balance for the booking with **${d.otherPartyName}** was charged. The booking is now paid in full.`],
+      facts: [{ label: d.recipientRole === "creator" ? "Your share" : "Charged", value: formatMoney(d.amount, d.currency) }, { label: "Event date", value: formatEmailDate(d.eventDate) }],
+      button: { label: "View booking", url: bookingsLink(d.recipientRole) },
+    },
+  }),
 
-export async function sendBalanceFailedEmail(
-  to: Recipient,
-  details: { otherPartyName: string; eventDate: Date }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
+  balanceFailed: (d: { otherPartyName: string; eventDate: Date; recipientRole?: EmailRole }): BuiltEmail => ({
+    sender: "noreply",
     subject: "Balance payment failed",
-    text: `The balance payment for the booking with ${details.otherPartyName} couldn't be charged. We'll retry automatically; please check the saved card.`,
-    html: renderEmailHtml({
+    content: {
+      eyebrow: "Payments",
       heading: "Balance payment failed",
-      bodyHtml: `<p>The balance payment for the booking with <strong>${escapeHtml(details.otherPartyName)}</strong> couldn't be charged. We'll keep retrying automatically until the event. Please check that the saved card is valid.</p>`,
-      button: { label: "Check payment methods", url: appUrl("/venue/payment-methods") },
-    }),
-  });
-}
+      paragraphs: [
+        `The balance payment for the booking with **${d.otherPartyName}** on ${formatEmailDate(d.eventDate)} couldn't be charged.`,
+        "We'll keep retrying automatically until the event.",
+      ],
+      notice: { tone: "warning", text: d.recipientRole === "creator" ? "The client has been asked to check their saved card." : "Please check that your saved card is valid and has enough available funds." },
+      button: d.recipientRole === "creator" ? { label: "View booking", url: bookingsLink("creator") } : { label: "Check payment methods", url: appUrl("/venue/payment-methods") },
+    },
+  }),
 
-export async function sendMilestoneEmail(
-  to: Recipient,
-  details: { heading: string; message: string }
-) {
-  await sendEmail({
-    from: { email: MAIL_FROM.noreply, name: APP_NAME },
-    to: [to],
-    subject: details.heading,
-    text: details.message,
-    html: renderEmailHtml({ heading: details.heading, bodyHtml: `<p>${escapeHtml(details.message)}</p>`, button: { label: "Open IndieCentral", url: appUrl("/") } }),
-  });
-}
+  milestone: (d: { heading: string; message: string; recipientRole?: EmailRole }): BuiltEmail => ({
+    sender: "noreply",
+    subject: d.heading,
+    content: { eyebrow: "Projects", heading: d.heading, paragraphs: [d.message], button: { label: "View booking", url: bookingsLink(d.recipientRole) } },
+  }),
+
+  contactMessage: (d: { name: string; email: string; subject: string; message: string }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `[Contact form] ${d.subject}`,
+    content: {
+      eyebrow: "Contact form",
+      heading: d.subject,
+      paragraphs: d.message.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean),
+      facts: [{ label: "From", value: d.name }, { label: "Email", value: d.email }],
+      footnote: "Reply to this email to answer directly.",
+    },
+  }),
+};
+
+export const sendProfileReadyEmail = (to: Recipient, role: "musician" | "venue") => deliver(to, emailBuilders.profileReady(role));
+export const sendPasswordResetEmail = (to: Recipient, token: string) => deliver(to, emailBuilders.passwordReset(token));
+export const sendPasswordSetupEmail = (to: Recipient, token: string) => deliver(to, emailBuilders.passwordSetup(token));
+export const sendPasswordAddedEmail = (to: Recipient) => deliver(to, emailBuilders.passwordAdded());
+export const sendPasswordChangedEmail = (to: Recipient) => deliver(to, emailBuilders.passwordChanged());
+export const sendWelcomeEmail = (to: Recipient, role?: "musician" | "venue") => deliver(to, emailBuilders.welcome(to.name, role));
+export const sendAccountDeletionEmail = (to: Recipient) => deliver(to, emailBuilders.accountClosed());
+export const sendBookingRequestEmail = (to: Recipient, d: { venueName: string; eventDate: Date; fee: number; currency: string; bookingId: string }) => deliver(to, emailBuilders.bookingRequest(d));
+export const sendBookingAcceptedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingAccepted>[0]) => deliver(to, emailBuilders.bookingAccepted(d));
+export const sendBookingDeclinedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingDeclined>[0]) => deliver(to, emailBuilders.bookingDeclined(d));
+export const sendBookingCancelledEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingCancelled>[0]) => deliver(to, emailBuilders.bookingCancelled(d));
+export const sendPaymentFailedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.paymentFailed>[0]) => deliver(to, emailBuilders.paymentFailed(d));
+export const sendPayoutReleasedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.payoutReleased>[0]) => deliver(to, emailBuilders.payoutReleased(d));
+export const sendJobApplicationReceivedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.jobApplicationReceived>[0]) => deliver(to, emailBuilders.jobApplicationReceived(d));
+export const sendJobApplicationStatusEmail = (to: Recipient, d: Parameters<typeof emailBuilders.jobApplicationStatus>[0]) => deliver(to, emailBuilders.jobApplicationStatus(d));
+export const sendDisputeFiledEmail = (to: Recipient, d: Parameters<typeof emailBuilders.disputeFiled>[0]) => deliver(to, emailBuilders.disputeFiled(d));
+export const sendDisputeResolvedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.disputeResolved>[0]) => deliver(to, emailBuilders.disputeResolved(d));
+export const sendAccountLinkedEmail = (to: Recipient, provider: "github" | "google") => deliver(to, emailBuilders.accountLinked(provider));
+export const sendArtistCallApplicationEmail = (to: Recipient, d: Parameters<typeof emailBuilders.artistCallApplication>[0]) => deliver(to, emailBuilders.artistCallApplication(d));
+export const sendBalanceChargedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.balanceCharged>[0]) => deliver(to, emailBuilders.balanceCharged(d));
+export const sendBalanceFailedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.balanceFailed>[0]) => deliver(to, emailBuilders.balanceFailed(d));
+export const sendMilestoneEmail = (to: Recipient, d: Parameters<typeof emailBuilders.milestone>[0]) => deliver(to, emailBuilders.milestone(d));
+export const sendContactMessageEmail = (to: Recipient, replyTo: Recipient, d: Parameters<typeof emailBuilders.contactMessage>[0]) => {
+  const built = emailBuilders.contactMessage(d);
+  return sendEmail({ from: { email: MAIL_FROM.support, name: APP_NAME }, to: [to], replyTo, subject: built.subject, text: renderEmailText(built.content), html: renderEmail(built.content) });
+};

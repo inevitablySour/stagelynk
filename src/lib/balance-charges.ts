@@ -62,8 +62,8 @@ export async function chargeBookingBalance(bookingId: string, now = new Date()) 
   await writeAuditLog({ event: "booking_balance_charged", category: "payment", level: "info", targetType: "Booking", targetId: booking.id, metadata: { amount: fees.totalChargeAmount } });
 
   const message = { eventDate: booking.eventDate, amount: fees.totalChargeAmount, currency: booking.currency };
-  if (booking.venue.user.email) sendBalanceChargedEmail({ email: booking.venue.user.email, name: booking.venue.venueName }, { ...message, otherPartyName: booking.musician.stageName }).catch((err) => log.error({ err }, "Balance email failed"));
-  if (booking.musician.user.email) sendBalanceChargedEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, { ...message, amount: fees.artistPayoutAmount, otherPartyName: booking.venue.venueName }).catch((err) => log.error({ err }, "Balance email failed"));
+  if (booking.venue.user.email) sendBalanceChargedEmail({ email: booking.venue.user.email, name: booking.venue.venueName }, { ...message, otherPartyName: booking.musician.stageName, recipientRole: "client" as const }).catch((err) => log.error({ err }, "Balance email failed"));
+  if (booking.musician.user.email) sendBalanceChargedEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, { ...message, amount: fees.artistPayoutAmount, otherPartyName: booking.venue.venueName, recipientRole: "creator" as const }).catch((err) => log.error({ err }, "Balance email failed"));
   return { charged: true as const, paymentIntentId: intent.id };
 }
 
@@ -76,8 +76,8 @@ async function recordFailure(
   await prisma.booking.update({ where: { id: booking.id }, data: { balanceFailedAt: now } });
   await writeAuditLog({ event: "booking_balance_failed", category: "payment", level: "warn", targetType: "Booking", targetId: booking.id, metadata: { reason } });
   if (firstFailure) {
-    if (booking.venue.user.email) sendBalanceFailedEmail({ email: booking.venue.user.email, name: booking.venue.venueName }, { otherPartyName: booking.musician.stageName, eventDate: booking.eventDate }).catch((err) => log.error({ err }, "Balance failure email failed"));
-    if (booking.musician.user.email) sendBalanceFailedEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, { otherPartyName: booking.venue.venueName, eventDate: booking.eventDate }).catch((err) => log.error({ err }, "Balance failure email failed"));
+    if (booking.venue.user.email) sendBalanceFailedEmail({ email: booking.venue.user.email, name: booking.venue.venueName }, { otherPartyName: booking.musician.stageName, eventDate: booking.eventDate, recipientRole: "client" as const }).catch((err) => log.error({ err }, "Balance failure email failed"));
+    if (booking.musician.user.email) sendBalanceFailedEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, { otherPartyName: booking.venue.venueName, eventDate: booking.eventDate, recipientRole: "creator" as const }).catch((err) => log.error({ err }, "Balance failure email failed"));
   }
   return { charged: false as const, reason };
 }

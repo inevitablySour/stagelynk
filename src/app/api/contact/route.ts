@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
-import { sendEmail, MAIL_FROM } from "@/lib/mail";
+import { sendContactMessageEmail } from "@/lib/email-templates";
 import { getLogger } from "@/lib/logger";
 import { writeAuditLog } from "@/lib/audit-log";
 import { getRequestMetadataFromHeaders } from "@/lib/request-context";
-import { APP_NAME } from "@/config";
 
 const log = getLogger("api-contact");
 
@@ -35,14 +34,7 @@ export async function POST(request: Request) {
   const { name, email, subject, message } = parsed.data;
 
   try {
-    await sendEmail({
-      from: { email: MAIL_FROM.support, name: APP_NAME },
-      to: [{ email: destination }],
-      replyTo: { email, name },
-      subject: `[Contact form] ${subject}`,
-      text: `From: ${name} <${email}>\n\n${message}`,
-      html: `<p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p><p>${escapeHtml(message).replace(/\n/g, "<br />")}</p>`,
-    });
+    await sendContactMessageEmail({ email: destination }, { email, name }, { name, email, subject, message });
   } catch (error) {
     log.error({ err: error }, "Failed to send contact form email");
     return NextResponse.json(
@@ -65,11 +57,3 @@ export async function POST(request: Request) {
   return NextResponse.json({ success: true });
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}

@@ -135,13 +135,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const resolutionLabel = resolution === "resolved_refund_full" ? "Full refund issued"
       : resolution === "resolved_refund_partial" ? "Partial refund issued" : "No refund, resolved in favor of the artist";
     for (const recipient of [
-      { email: booking.musician.user.email, name: booking.musician.stageName },
-      { email: booking.venue.user.email, name: booking.venue.venueName },
+      { email: booking.musician.user.email, name: booking.musician.stageName, role: "creator" as const },
+      { email: booking.venue.user.email, name: booking.venue.venueName, role: "client" as const },
     ]) {
       if (recipient.email) {
         sendDisputeResolvedEmail(
           { email: recipient.email, name: recipient.name },
-          { bookingTitle: booking.title, resolution: resolutionLabel, resolutionNotes }
+          { bookingTitle: booking.title, resolution: resolutionLabel, resolutionNotes, recipientRole: recipient.role }
         ).catch((err) => log.error({ err }, "Failed to send dispute resolved email"));
       }
     }
