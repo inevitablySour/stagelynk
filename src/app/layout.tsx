@@ -13,11 +13,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: `${APP_NAME} — Gig Booking for Musicians`,
+    default: `${APP_NAME} — Book Musicians, Filmmakers and Creatives`,
     template: `%s | ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,
-  keywords: ["musicians", "gig booking", "live music", "venues", "bands", "booking platform"],
+  keywords: ["hire creatives", "book musicians", "filmmakers", "DJs", "designers", "photographers", "venues", "creative marketplace"],
 };
 
 export default async function RootLayout({

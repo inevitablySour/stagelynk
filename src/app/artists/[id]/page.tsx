@@ -162,9 +162,9 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
               </Card>
 
               <Card id="rider" className="profile-section">
-                <CardHeader><p className="eyebrow">Before the show</p><CardTitle className="flex items-center gap-2 text-xl leading-tight sm:text-2xl"><SlidersHorizontal className="h-5 w-5 text-brand" />Technical rider</CardTitle></CardHeader>
+                <CardHeader><p className="eyebrow">Before the booking</p><CardTitle className="flex items-center gap-2 text-xl leading-tight sm:text-2xl"><SlidersHorizontal className="h-5 w-5 text-brand" />Technical rider</CardTitle></CardHeader>
                 <CardContent>
-                  <p className="mb-5 text-sm leading-6 text-muted">Equipment this artist asks the venue to provide. Compatibility is checked when you start a booking.</p>
+                  <p className="mb-5 text-sm leading-6 text-muted">Equipment or space this artist asks the venue or client to provide. Compatibility is checked when you start a booking.</p>
                   {profile.equipmentNeeds.length > 0 ? (
                     <ul className="divide-y divide-line rounded-xl border border-line px-4">
                       {profile.equipmentNeeds.map((need) => <li key={need.id} className="flex items-start gap-4 py-4"><span className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-brand-soft px-2 text-sm font-semibold text-brand">{need.equipment.kind === "software" ? "App" : `${need.quantity}×`}</span><div className="min-w-0"><p className="text-sm font-medium text-ink">{need.equipment.name}</p><p className="mt-1 break-words text-xs leading-5 text-muted">{need.notes || need.equipment.category}</p></div></li>)}
@@ -201,7 +201,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
             </div>
 
             <aside className="min-w-0 space-y-5 lg:sticky lg:top-24" aria-label="Booking and artist details">
-              {[artist.performanceFee, artist.hourlyFee, artist.dayFee].some((rate) => rate != null) && <Card><CardHeader><CardTitle className="text-base">Quoted fees</CardTitle></CardHeader><CardContent><dl className="space-y-3 text-sm">{[["Performance", artist.performanceFee], ["Per hour", artist.hourlyFee], ["Per day", artist.dayFee]].map(([label, fee]) => typeof fee === "number" ? <div key={String(label)} className="flex justify-between gap-3"><dt className="text-muted">{label}</dt><dd className="font-semibold text-brand">{formatMoney(fee)}</dd></div> : null)}</dl><p className="mt-4 text-xs leading-5 text-muted">Starting rates; confirm the project scope and agreed fee before booking.</p></CardContent></Card>}
+              {[artist.performanceFee, artist.hourlyFee, artist.dayFee].some((rate) => rate != null) && <Card><CardHeader><CardTitle className="text-base">Rates</CardTitle></CardHeader><CardContent><dl className="space-y-3 text-sm">{[["Per job or project", artist.performanceFee], ["Per hour", artist.hourlyFee], ["Per day", artist.dayFee]].map(([label, fee]) => typeof fee === "number" ? <div key={String(label)} className="flex justify-between gap-3"><dt className="text-muted">{label}</dt><dd className="font-semibold text-brand">{formatMoney(fee)}</dd></div> : null)}</dl><p className="mt-4 text-xs leading-5 text-muted">Starting rates; confirm the scope and agreed price before booking.</p></CardContent></Card>}
               <BookingRequestCard musicianId={artist.id} stageName={artist.stageName} viewer={viewer} />
               <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Calendar className="h-4 w-4 text-brand" />Availability</CardTitle></CardHeader>

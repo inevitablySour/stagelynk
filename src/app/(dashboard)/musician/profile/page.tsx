@@ -84,8 +84,8 @@ export default async function MusicianProfilePage() {
 
           <EquipmentChecklist
             anchorId="rider"
-            title="Technical rider"
-            description="List the equipment you need venues to provide for a live performance. Venues will see a gap alert if they can't fully cover your rider."
+            title="Technical rider (what you need)"
+            description="List the equipment or space you need the venue or client to provide, for a live show, a recording session or a shoot. They'll see a gap alert if they can't fully cover it."
             mode="needs"
             endpoint="/api/musicians/me/equipment"
             initial={profile.equipmentNeeds.map((n) => ({ equipmentId: n.equipmentId, quantity: n.quantity, notes: n.notes }))}

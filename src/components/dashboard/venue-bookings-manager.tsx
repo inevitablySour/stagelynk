@@ -100,7 +100,7 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Venue Bookings</h1>
-          <p className="mt-1 text-stone-500">Track requests, confirmed performances, and completed gigs.</p>
+          <p className="mt-1 text-stone-500">Track requests, confirmed bookings, and completed work.</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <span className="text-stone-500">Total spend:</span>

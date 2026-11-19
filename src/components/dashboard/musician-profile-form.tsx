@@ -96,7 +96,7 @@ export function MusicianProfileForm({ initial }: MusicianProfileFormProps) {
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">Stage name</label>
+            <label className="mb-1.5 block text-sm font-medium">Stage or professional name</label>
             <Input value={stageName} onChange={(e) => setStageName(e.target.value)} />
           </div>
           <div>

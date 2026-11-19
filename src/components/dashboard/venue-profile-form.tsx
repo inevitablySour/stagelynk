@@ -42,12 +42,12 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
     <Card id="venue-details" className="mt-6 scroll-mt-6">
       <CardHeader>
         <CardTitle>Venue Details</CardTitle>
-        <CardDescription>Keep your venue information current for artists you contact.</CardDescription>
+        <CardDescription>Keep your details current for the creatives you contact.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">Venue name</label>
+            <label className="mb-1.5 block text-sm font-medium">Venue or business name</label>
             <Input value={venueName} onChange={(e) => setVenueName(e.target.value)} />
           </div>
           <div>
@@ -57,7 +57,7 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">Capacity</label>
+            <label className="mb-1.5 block text-sm font-medium">Capacity (if you host events)</label>
             <Input type="number" min={0} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} />
           </div>
         </div>

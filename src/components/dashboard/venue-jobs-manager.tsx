@@ -213,7 +213,7 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Job Listings</h1>
-          <p className="text-stone-500 mt-1">Post gig opportunities and review musician applications.</p>
+          <p className="text-stone-500 mt-1">Post opportunities and review applications from creatives.</p>
         </div>
         <Button size="sm" onClick={() => setShowForm((v) => !v)}>
           <Plus className="mr-1 h-4 w-4" /> New Listing
@@ -242,7 +242,7 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
             <div className="space-y-2">
               <p className="text-sm font-medium text-stone-700">Lineup slots (optional)</p>
               <p className="text-xs text-stone-400">
-                Leave empty for a single-slot booking. Add a row per performance slot — label required, times and a budget override are optional.
+                Leave empty for a single-slot booking. Add a row per slot — label required, times and a budget override are optional.
               </p>
               {slotRows.map((row, i) => (
                 <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">

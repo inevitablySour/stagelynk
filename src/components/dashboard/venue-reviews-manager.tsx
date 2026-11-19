@@ -92,7 +92,7 @@ export function VenueReviewsManager({
                     </div>
                     <textarea
                       className="min-h-20 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
-                      placeholder="Share how the performance went (optional)"
+                      placeholder="Share how the work went (optional)"
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                     />

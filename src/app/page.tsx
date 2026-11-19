@@ -132,7 +132,7 @@ export default async function LandingPage() {
   const bento = [
     { icon: SlidersHorizontal, title: "Filters that fit creative work", text: "Category and genre pickers, rates with sensible leeway, availability and equipment, all in one search.", wide: true },
     { icon: Speaker, title: "A real technical rider", text: "Pick from a catalog of hardware and software. Venues see at a glance what they can cover.", wide: false },
-    { icon: Megaphone, title: "Open calls from both sides", text: "Venues and clients post gigs. Artists post calls for other artists. Apply with your profile and a chat opens.", wide: false },
+    { icon: Megaphone, title: "Open calls from both sides", text: "Venues and clients post work. Artists post calls for other artists. Apply with your profile and a chat opens.", wide: false },
     { icon: Wallet, title: "Pay the way that suits the job", text: "Full sum, a deposit with the balance before the event, or milestones released as work is approved.", wide: true },
     { icon: Handshake, title: "Collaborate directly", text: "Match with other creatives, agree rates or splits, and keep it all in one place.", wide: false },
     { icon: MessageCircle, title: "Chat built in", text: "Talk to applicants and collaborators without leaving the platform. Applications arrive as a chat with the applicant's profile attached.", wide: true },

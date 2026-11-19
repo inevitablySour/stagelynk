@@ -484,5 +484,8 @@ export const VENUE_TYPES = [
   "Wedding Venue",
   "Recording Studio",
   "Broadcast Studio",
+  "Film / Photo Studio",
+  "Production Company",
+  "Agency / Brand",
   "Other",
 ] as const;

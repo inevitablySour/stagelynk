@@ -135,11 +135,11 @@ export function BookingRequestForm({ musicianId, stageName }: BookingRequestForm
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-stone-700">Venue address</label>
-              <Input placeholder="Where's the gig?" value={venueAddress} onChange={(e) => setVenueAddress(e.target.value)} />
+              <label className="mb-1 block text-sm font-medium text-stone-700">Location</label>
+              <Input placeholder="Where will this take place?" value={venueAddress} onChange={(e) => setVenueAddress(e.target.value)} />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-stone-700">Performance fee (EUR)</label>
+              <label className="mb-1 block text-sm font-medium text-stone-700">Fee (EUR)</label>
               <Input type="number" min="0" step="0.01" placeholder="e.g. 300" value={fee} onChange={(e) => setFee(e.target.value)} />
               <p className="mt-1 text-xs text-stone-400">
                 This is what {stageName} will receive. Platform and processing fees are added on top and paid by you.

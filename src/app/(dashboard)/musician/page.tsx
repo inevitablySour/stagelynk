@@ -64,7 +64,7 @@ export default async function MusicianDashboard() {
   );
 
   const stats = [
-    { label: "Completed Gigs", value: String(completedGigsCount), icon: Calendar },
+    { label: "Completed Bookings", value: String(completedGigsCount), icon: Calendar },
     { label: "Avg Rating", value: musician.rating > 0 ? musician.rating.toFixed(1) : "—", icon: Star, change: `${musician.reviewCount} review${musician.reviewCount === 1 ? "" : "s"}` },
     { label: "Gross Revenue", value: formatMoney(revenueBreakdown.gross), icon: DollarSign },
     { label: "Pending Applications", value: String(pendingApplicationsCount), icon: FileText },
@@ -93,10 +93,10 @@ export default async function MusicianDashboard() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="panel-soft lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Upcoming Gigs</CardTitle><Button variant="ghost" size="sm" asChild><Link href="/musician/bookings">View all</Link></Button></CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Upcoming Bookings</CardTitle><Button variant="ghost" size="sm" asChild><Link href="/musician/bookings">View all</Link></Button></CardHeader>
               <CardContent>
                 {upcomingGigs.length === 0 ? (
-                  <p className="text-sm text-stone-500">No upcoming gigs yet.</p>
+                  <p className="text-sm text-stone-500">No upcoming bookings yet.</p>
                 ) : (
                   <div className="space-y-4">
                     {upcomingGigs.map((gig) => (

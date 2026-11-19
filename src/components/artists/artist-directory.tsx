@@ -269,7 +269,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label htmlFor="artist-instrument" className="mb-2 block text-xs font-medium text-muted">Instrument</label><Input id="artist-instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} placeholder="e.g. guitar" /></div>
-            <div><label htmlFor="artist-max-fee" className="mb-2 block text-xs font-medium text-muted">Max performance fee (EUR)</label><Input id="artist-max-fee" type="number" min={0} value={maxFee} onChange={(event) => setMaxFee(event.target.value)} placeholder="e.g. 500" /></div>
+            <div><label htmlFor="artist-max-fee" className="mb-2 block text-xs font-medium text-muted">Max rate (EUR)</label><Input id="artist-max-fee" type="number" min={0} value={maxFee} onChange={(event) => setMaxFee(event.target.value)} placeholder="e.g. 500" /></div>
           </div>
           <label className="flex items-center gap-2 text-sm text-stone-600">
             <input
