@@ -28,7 +28,7 @@ const bookingIds: string[] = [];
 async function scenario(label: string, u: { admin: any; client: any; artist: any }, venueId: string, musicianId: string) {
   const pi = await stripe.paymentIntents.create({ amount: 10685, currency: "eur", payment_method: "pm_card_createDispute", confirm: true, automatic_payment_methods: { enabled: true, allow_redirects: "never" }, metadata: { tmp: "cb-test" } });
   const when = new Date(Date.now() - 10 * 86400000);
-  const b = await prisma.booking.create({ data: { musicianId, venueId, title: `Chargeback ${label}`, eventType: "Project", eventDate: when, dueDate: when, startTime: "00:00", endTime: "00:00", fee: 100, platformFeeAmount: 5, totalChargeAmount: 106.85, netPayoutAmount: 100, status: "completed", paymentStatus: "paid", payoutStatus: "pending", source: "project_application", stripePaymentIntentId: pi.id, deliveredAt: new Date(Date.now() - 12 * 86400000), deliveryApprovedAt: new Date(Date.now() - 11 * 86400000), createdAt: new Date(Date.now() - 20 * 86400000) } });
+  const b = await prisma.booking.create({ data: { musicianId, venueId, title: `Chargeback ${label}`, eventType: "Project", eventDate: when, dueDate: when, startTime: "00:00", endTime: "00:00", fee: 100, notes: "Please deliver a two minute cut for our launch.", platformFeeAmount: 5, totalChargeAmount: 106.85, netPayoutAmount: 100, status: "completed", paymentStatus: "paid", payoutStatus: "pending", source: "project_application", stripePaymentIntentId: pi.id, deliveredAt: new Date(Date.now() - 12 * 86400000), deliveryApprovedAt: new Date(Date.now() - 11 * 86400000), createdAt: new Date(Date.now() - 20 * 86400000) } });
   bookingIds.push(b.id);
   await prisma.marketplaceTransaction.create({ data: { bookingId: b.id, provider: "stripe", providerPaymentId: pi.id, transactionType: "full", performanceFee: 100, platformFeeAmount: 5, totalChargeAmount: 106.85, artistPayoutAmount: 100, status: "paid", paidAt: new Date(Date.now() - 19 * 86400000) } as any });
   const dispute = await disputeFor(pi.id);
@@ -53,13 +53,15 @@ try {
   const row = list.json?.data?.find((r: any) => r.id === w.b.id);
   check("admin list shows the chargeback with status, reason and a deadline", list.status === 200 && row?.disputes?.[0]?.status === "needs_response" && !!row.disputes[0].dueBy && row.disputes[0].open === true);
 
+  await prisma.review.create({ data: { bookingId: w.b.id, reviewerId: client.id, musicianId: m.id, rating: 5, comment: "Great work, exactly what we asked for." } });
   const draft = await api("GET", `/api/admin/chargebacks/${w.b.id}`, admin);
   const d = draft.json?.data?.draft ?? {};
   check("the evidence draft is built from our records", draft.status === 200 && d.customer_name === "CB Client" && d.customer_email_address === client.email && /CB Client Co/.test(d.product_description) && /CB Creative/.test(d.product_description));
   check("  it includes the timeline: payment, delivery and approval", /Payment \(full\)/.test(d.uncategorized_text) && /handed in the finished work/.test(d.uncategorized_text) && /approved the delivered work/.test(d.uncategorized_text));
   check("  it includes the cancellation terms and the terms the client accepted", /14 days/.test(d.cancellation_policy_disclosure) && /2026-11-20/.test(d.cancellation_policy_disclosure));
   check("  it includes how the card was authenticated", /Charge ch_|card ending/.test(d.access_activity_log), d.access_activity_log?.split("\n")[1]?.slice(0, 120));
-  check("  no private message content is included", !/message content/i.test(JSON.stringify(d)));
+  check("  it quotes the client's own words: request notes and a 5/5 review of the work", /two minute cut/.test(d.uncategorized_text) && /5\/5 review/.test(d.uncategorized_text) && /exactly what we asked for/.test(d.uncategorized_text));
+  check("  it no longer claims a message count", !/exchanged \d+ message/.test(JSON.stringify(d)));
 
   check("evidence for a different booking is refused", (await api("POST", `/api/admin/chargebacks/${(await prisma.booking.findFirstOrThrow({ where: { id: { not: w.b.id }, stripePaymentIntentId: { not: null } }, select: { id: true } })).id}`, admin, { disputeId: w.dispute.id, submit: false, fields: { uncategorized_text: "x" } })).status === 400);
   const saveDraft = await api("POST", `/api/admin/chargebacks/${w.b.id}`, admin, { disputeId: w.dispute.id, submit: false, fields: d });
@@ -95,6 +97,7 @@ try {
   check("the admin Chargebacks page loads and lists the booking", page.status === 200 && html.includes("Chargebacks") && html.includes("Chargeback lost"));
 } catch (e) { console.log("HARNESS ERROR:", e); check("completed", false, String(e).slice(0, 300)); }
 finally {
+  await prisma.review.deleteMany({ where: { bookingId: { in: bookingIds } } });
   await prisma.marketplaceTransaction.deleteMany({ where: { bookingId: { in: bookingIds } } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ targetId: { in: bookingIds } }, { actorUserId: { startsWith: TAG } }] } });
   await prisma.booking.deleteMany({ where: { id: { in: bookingIds } } });

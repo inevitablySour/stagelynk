@@ -76,7 +76,11 @@ export async function buildEvidenceDraft(bookingId: string, dispute?: Stripe.Dis
       venue: { select: { venueName: true, user: { select: { name: true, email: true, termsAcceptedAt: true, termsVersion: true, createdAt: true } } } },
       milestones: { orderBy: { order: "asc" } },
       transactions: { orderBy: { createdAt: "asc" } },
-      disputes: { select: { kind: true, status: true, createdAt: true } },
+      disputes: { select: { kind: true, status: true, createdAt: true, initiatedBy: true, reason: true, resolutionNotes: true } },
+      extensions: { orderBy: { createdAt: "asc" }, select: { round: true, reason: true, status: true, createdAt: true, decidedAt: true } },
+      review: { select: { rating: true, comment: true, createdAt: true } },
+      projectApplication: { select: { coverMessage: true } },
+      jobApplication: { select: { coverMessage: true } },
     },
   });
   if (!booking) return null;
@@ -85,7 +89,6 @@ export async function buildEvidenceDraft(bookingId: string, dispute?: Stripe.Dis
     where: { targetType: "Booking", targetId: bookingId, event: { notIn: ["message"] } },
     orderBy: { occurredAt: "asc" }, select: { event: true, occurredAt: true }, take: 80,
   });
-  const messages = await prisma.auditLog.count({ where: { targetType: "Booking", targetId: bookingId, event: "message" } });
   const isProject = booking.source === "project_application" || booking.eventType === "Project";
   const kind = isProject ? "a deliverable creative project" : "a booking for a live or in-person service";
 
@@ -125,6 +128,16 @@ export async function buildEvidenceDraft(bookingId: string, dispute?: Stripe.Dis
     : "No refund was requested through the platform before this dispute was filed. ";
   const disputeRows = booking.disputes.map((d) => `${day(d.createdAt)}: ${d.kind} (${d.status})`);
 
+  const quote = (text: string | null | undefined) => (text ?? "").trim().replace(/\s+/g, " ").slice(0, 600);
+  const written: string[] = [];
+  const addWritten = (when: Date | null | undefined, who: string, text: string | null | undefined) => { const q = quote(text); if (q) written.push(`${stamp(when)}  ${who}: "${q}"`); };
+  addWritten(booking.createdAt, "Request notes", booking.notes);
+  addWritten(booking.createdAt, "The creative's application message", booking.projectApplication?.coverMessage || booking.jobApplication?.coverMessage);
+  for (const e of booking.extensions) { addWritten(e.createdAt, `Creative asked for more time (request ${e.round})`, e.reason); if (e.decidedAt) written.push(`${stamp(e.decidedAt)}  The client ${e.status} that request.`); }
+  for (const d of booking.disputes) { addWritten(d.createdAt, `${d.initiatedBy === "venue" ? "The client" : "The creative"} raised a ${d.kind.replace(/_/g, " ")} on the platform`, d.reason); addWritten(null, "Our resolution notes", d.resolutionNotes); }
+  if (booking.review) addWritten(booking.review.createdAt, `The client left a ${booking.review.rating}/5 review of the creative's work`, booking.review.comment || "(no comment)");
+  written.sort();
+
   const draft: EvidenceDraft = {
     product_description: product,
     service_date: day(isProject ? booking.deliveryApprovedAt ?? booking.deliveredAt ?? booking.dueDate ?? booking.eventDate : booking.eventDate),
@@ -136,9 +149,8 @@ export async function buildEvidenceDraft(bookingId: string, dispute?: Stripe.Dis
     access_activity_log: [
       `Client account created ${stamp(client.createdAt)}; terms accepted ${stamp(client.termsAcceptedAt)}.`,
       authLines.length ? `Card authentication:\n${authLines.join("\n")}` : "Card authentication: no record found.",
-      `The client and creative exchanged ${messages} message${messages === 1 ? "" : "s"} through the platform about this booking.`,
     ].join("\n"),
-    uncategorized_text: `Timeline of this booking, from our records:\n${unique.join("\n")}`,
+    uncategorized_text: `Timeline of this booking, from our records:\n${unique.join("\n")}${written.length ? `\n\nWritten exchanges on the platform about this booking (word for word, shortened where long):\n${written.join("\n")}` : ""}`,
   };
   for (const key of EVIDENCE_FIELDS) draft[key] = clip(draft[key]);
   return draft;
