@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { formatMoney, calculateMarketplaceFees } from "@/lib/marketplace-fees";
 import { APP_NAME } from "@/config";
 import { DisputeBanner } from "@/components/dashboard/dispute-banner";
+import { DELIVERY_REVIEW_WINDOW_MS, type ProjectState } from "@/lib/project-status";
 import type { BookingStatus } from "@/types";
 
 export interface BookingRow {
@@ -48,6 +49,7 @@ export interface BookingRow {
   proposedByUserId?: string | null;
   plan?: BookingPaymentPlan;
   responseDeadline?: string | null;
+  project?: ProjectState;
 }
 
 const STATUS_TABS: { label: string; value: BookingStatus | "all" }[] = [
@@ -73,6 +75,8 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
   const [counterInputs, setCounterInputs] = useState<Record<string, string>>({});
   const [showCounterForm, setShowCounterForm] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [deliverFor, setDeliverFor] = useState<string | null>(null);
+  const [deliveryNotes, setDeliveryNotes] = useState<Record<string, string>>({});
 
   const filtered = activeTab === "all" ? rows : rows.filter((b) => b.status === activeTab);
 
@@ -106,6 +110,27 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
         router.refresh();
       } else {
         setActionError(json.message ?? "That action couldn't be completed.");
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const projectAct = async (id: string, action: "start-work" | "deliver", deliveryNote?: string) => {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      const json = await (await fetch(`/api/bookings/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...(deliveryNote ? { deliveryNote } : {}) }),
+      })).json();
+      if (json.success) {
+        setRows((prev) => prev.map((b) => (b.id === id && b.project ? { ...b, project: { ...b.project, startedAt: json.data.workStartedAt, deliveredAt: json.data.deliveredAt, deliveryNote: json.data.deliveryNote, reviewBy: json.data.deliveredAt ? new Date(new Date(json.data.deliveredAt).getTime() + DELIVERY_REVIEW_WINDOW_MS).toISOString() : null } } : b)));
+        setDeliverFor(null);
+        router.refresh();
+      } else {
+        setActionError(json.message ?? "That didn't go through.");
       }
     } finally {
       setBusyId(null);
@@ -303,7 +328,40 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                     </div>
                   )}
 
-                  {booking.status === "accepted" && (
+                  {booking.status === "accepted" && booking.project?.timed && (
+                    <div className="mt-5 space-y-3 border-t border-line pt-4">
+                      {booking.project.deliveredAt ? (
+                        <p className="rounded-lg border border-line bg-sand-100 px-3 py-2 text-sm text-stone-600">
+                          You delivered this work on {new Date(booking.project.deliveredAt).toLocaleDateString()}. The client can approve it or report a problem.
+                          {booking.project.reviewBy && ` If they don't respond by ${new Date(booking.project.reviewBy).toLocaleDateString()}, it's approved automatically and your payout is scheduled.`}
+                        </p>
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap gap-3">
+                            {!booking.project.startedAt && (
+                              <Button size="sm" variant="outline" disabled={busyId === booking.id} onClick={() => { if (window.confirm("Mark this project as started? The client can no longer cancel for a full refund once you have.")) projectAct(booking.id, "start-work"); }}>
+                                Mark as started
+                              </Button>
+                            )}
+                            <Button size="sm" onClick={() => setDeliverFor(deliverFor === booking.id ? null : booking.id)} disabled={busyId === booking.id}>
+                              <Mic2 className="mr-1 h-4 w-4" /> Deliver work
+                            </Button>
+                            <CancelBookingButton bookingId={booking.id} label="Cancel booking" />
+                          </div>
+                          {booking.project.startedAt && <p className="text-xs text-muted">Started on {new Date(booking.project.startedAt).toLocaleDateString()}.</p>}
+                          {deliverFor === booking.id && (
+                            <div className="space-y-2">
+                              <label className="block text-xs font-medium text-stone-600" htmlFor={`delivery-${booking.id}`}>Where can the client find the finished work? Add a link and any notes.</label>
+                              <textarea id={`delivery-${booking.id}`} rows={3} maxLength={2000} className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm" value={deliveryNotes[booking.id] ?? ""} onChange={(e) => setDeliveryNotes((prev) => ({ ...prev, [booking.id]: e.target.value }))} />
+                              <p className="text-xs text-muted">Once delivered, the client can&apos;t cancel. They approve it or report a problem; if they don&apos;t answer within 3 days it&apos;s approved automatically.</p>
+                              <Button size="sm" disabled={busyId === booking.id || (deliveryNotes[booking.id] ?? "").trim().length < 5} onClick={() => projectAct(booking.id, "deliver", (deliveryNotes[booking.id] ?? "").trim())}>Send delivery</Button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {booking.status === "accepted" && !booking.project?.timed && (
                     <div className="mt-5 flex gap-3 border-t border-line pt-4">
                       <Button size="sm" variant="outline" onClick={() => act(booking.id, "complete")} disabled={busyId === booking.id}>
                         <Mic2 className="mr-1 h-4 w-4" /> Mark Completed

@@ -458,6 +458,11 @@ model Booking {
   // How the client pays: "card" (authorised at request, captured on acceptance)
   // or "bank" (iDEAL / Bancontact: paid by the client after the creator accepts,
   // before paymentDueAt, otherwise the booking is cancelled).
+  // Project work (not events): when the creative began, handed it in, and when the client approved it.
+  workStartedAt      DateTime?
+  deliveredAt        DateTime?
+  deliveryNote       String?       @db.Text
+  deliveryApprovedAt DateTime?
   paymentMethodKind  String        @default("card")
   paymentDueAt       DateTime?
   paymentReminderSentAt DateTime?

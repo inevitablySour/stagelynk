@@ -1,4 +1,5 @@
 import { serializePaymentPlan } from "@/lib/booking-payment-plan";
+import { serializeProject } from "@/lib/project-status";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_MUSICIAN } from "@/config";
@@ -63,6 +64,7 @@ export default async function MusicianBookingsPage() {
               proposedFee: b.proposedFee,
               proposedByUserId: b.proposedByUserId,
               plan: serializePaymentPlan(b),
+              project: serializeProject(b),
               responseDeadline: b.responseDeadline?.toISOString() ?? null,
             }))}
           />

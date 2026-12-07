@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { stripe, toMinorUnits } from "@/lib/stripe";
 import { releaseHold, refundCharge } from "@/lib/booking-escrow";
 import { combineEventDateAndStartTime } from "@/lib/event-datetime";
-import { clientRefundRatio, payoutForCharge, refundableBase, refundForRatio } from "@/lib/cancellation-policy";
+import { clientRefundRatio, isTimedProject, payoutForCharge, projectRefund, refundableBase, refundForRatio } from "@/lib/cancellation-policy";
 import { planBookingPayout } from "@/lib/trust-data";
 import { writeAuditLog } from "@/lib/audit-log";
 import { sendBookingCancelledEmail } from "@/lib/email-templates";
@@ -38,7 +38,9 @@ export interface CancellationPreview {
   creatorEarns: number;
   /** True when the booking has no money in it yet (only a hold, or nothing). */
   unpaid: boolean;
-  reason: "creator_cancelled" | "more_than_14_days" | "between_7_and_14_days" | "under_7_days" | "milestone_work_kept" | "unpaid";
+  reason: "creator_cancelled" | "more_than_14_days" | "between_7_and_14_days" | "under_7_days" | "milestone_work_kept" | "unpaid" | "project_free_window" | "project_share_kept";
+  /** For project bookings: the share of the payment the creator keeps. */
+  keptShare?: number;
 }
 
 /** Works out what a cancellation would do, without doing anything. */
@@ -47,7 +49,8 @@ export function previewCancellationFor(booking: SettlementBooking, by: "musician
   if (charges.length === 0) return { ratio: 0, refundAmount: 0, creatorEarns: 0, unpaid: true, reason: "unpaid" };
   const milestone = booking.paymentStructure === "milestone";
   const eventStart = combineEventDateAndStartTime(booking.eventDate, booking.startTime);
-  const ratio = milestone ? 0 : by === "musician" ? 1 : clientRefundRatio(eventStart, now);
+  const project = !milestone && by === "venue" && isTimedProject(booking) ? projectRefund({ acceptedAt: booking.createdAt, dueAt: booking.dueDate ?? booking.eventDate, startedAt: booking.workStartedAt }, now) : null;
+  const ratio = milestone ? 0 : by === "musician" ? 1 : project ? project.ratio : clientRefundRatio(eventStart, now);
   let refundAmount = 0, creatorEarns = 0;
   for (const charge of charges) {
     const remaining = Math.max(0, refundableBase(charge) - charge.refundedAmount);
@@ -55,8 +58,8 @@ export function previewCancellationFor(booking: SettlementBooking, by: "musician
     refundAmount += refund;
     creatorEarns += payoutForCharge({ ...charge, refundedAmount: charge.refundedAmount + refund });
   }
-  const reason = milestone ? "milestone_work_kept" : by === "musician" ? "creator_cancelled" : ratio === 1 ? "more_than_14_days" : ratio === 0.5 ? "between_7_and_14_days" : "under_7_days";
-  return { ratio, refundAmount: round2(refundAmount), creatorEarns: round2(creatorEarns), unpaid: false, reason };
+  const reason = milestone ? "milestone_work_kept" : by === "musician" ? "creator_cancelled" : project ? project.reason : ratio === 1 ? "more_than_14_days" : ratio === 0.5 ? "between_7_and_14_days" : "under_7_days";
+  return { ratio, refundAmount: round2(refundAmount), creatorEarns: round2(creatorEarns), unpaid: false, reason, ...(project ? { keptShare: project.kept } : {}) };
 }
 
 export async function loadBookingForSettlement(id: string) {
@@ -79,6 +82,10 @@ export async function cancelBooking(params: { bookingId: string; by: "musician" 
   if (booking.disputes.some((d) => OPEN_DISPUTE.includes(d.status))) throw new SettlementError("This booking has an open dispute. It has to be resolved first.", 409);
   if (booking.paymentStructure === "milestone" && booking.milestones.some((m) => m.status === "submitted" || m.status === "approved")) {
     throw new SettlementError("There is submitted work waiting for review. Approve it or report a problem before cancelling.", 409);
+  }
+
+  if (isTimedProject(booking) && booking.deliveredAt && params.by === "venue") {
+    throw new SettlementError("The creative has delivered this work. Approve it, or use \"Report a problem\" if something is wrong.", 409);
   }
 
   const preview = previewCancellationFor(booking, params.by, now);
@@ -155,6 +162,28 @@ export async function cancelBooking(params: { bookingId: string; by: "musician" 
       .catch((err) => log.error({ err }, "Failed to send booking cancelled email"));
   }
   return preview;
+}
+
+/**
+ * Closes a booking after an administrator rules on a cancellation dispute. The
+ * booking is cancelled, whatever the client was refunded is already on record,
+ * and the creator is paid what they still earn after the usual hold.
+ */
+export async function finishDisputedCancellation(bookingId: string, actorUserId: string, now = new Date()) {
+  const booking = await loadBookingForSettlement(bookingId);
+  if (!booking || booking.cancellationSettledAt || (booking.status !== "accepted" && booking.status !== "pending")) return null;
+  const owed = round2(booking.transactions.reduce((sum, c) => sum + payoutForCharge(c), 0));
+  const plan = owed > 0 && booking.paymentStructure !== "milestone" ? await planBookingPayout(booking, now) : null;
+  const reserve = plan && plan.reserveShare > 0 ? round2(owed * plan.reserveShare) : 0;
+  const everyRefunded = booking.transactions.length > 0 && booking.transactions.every((c) => c.refundedAmount >= refundableBase(c) - 0.005);
+  return prisma.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: "cancelled", negotiationStatus: "none", cancelledAt: now, cancelledByUserId: actorUserId, cancellationSettledAt: now,
+      payoutStatus: owed > 0 && booking.paymentStructure !== "milestone" && !everyRefunded ? "pending" : "cancelled",
+      ...(plan ? { payoutReleaseAt: plan.releaseAt, payoutHoldDays: plan.holdDays, payoutReserveAmount: reserve, payoutReserveReleaseAt: plan.reserveReleaseAt } : {}),
+    },
+  });
 }
 
 /**

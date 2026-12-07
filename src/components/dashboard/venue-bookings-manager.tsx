@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney, calculateMarketplaceFees } from "@/lib/marketplace-fees";
 import { DisputeBanner } from "@/components/dashboard/dispute-banner";
+import type { ProjectState } from "@/lib/project-status";
 import type { BookingStatus, PayoutStatus } from "@/types";
 
 export interface VenueBookingRow {
@@ -33,6 +34,7 @@ export interface VenueBookingRow {
   negotiationStatus?: string;
   proposedFee?: number | null;
   plan?: BookingPaymentPlan;
+  project?: ProjectState;
 }
 
 function statusVariant(s: BookingStatus) {
@@ -84,6 +86,22 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
         router.refresh();
       } else {
         setActionError(json.message ?? "That action couldn't be completed.");
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const approveWork = async (id: string) => {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      const json = await (await fetch(`/api/bookings/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve-delivery" }) })).json();
+      if (json.success) {
+        setRows((prev) => prev.map((b) => (b.id === id ? { ...b, status: json.data.status } : b)));
+        router.refresh();
+      } else {
+        setActionError(json.message ?? "That didn't go through.");
       }
     } finally {
       setBusyId(null);
@@ -154,7 +172,7 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
                     <div className="font-semibold text-stone-900">{formatMoney(fees.totalChargeAmount, b.currency)}</div>
                     <p className="text-[10px] text-stone-400">Artist: {formatMoney(b.fee, b.currency)} · Fee: {formatMoney(fees.platformFeeAmount, b.currency)}</p>
                     <div className="flex gap-2 justify-end mt-1">
-                      {(b.status === "pending" || b.status === "accepted") && !hasCounter && b.source !== "job_application" && (
+                      {(b.status === "pending" || b.status === "accepted") && !hasCounter && b.source !== "job_application" && !b.project?.deliveredAt && (
                         <CancelBookingButton bookingId={b.id} label="Cancel" />
                       )}
                       {b.source === "job_application" && b.status === "pending" && <Button size="sm" variant="outline" asChild><Link href="/venue/jobs">Manage application payment</Link></Button>}
@@ -178,6 +196,17 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
                 {b.plan && <BookingPaymentPanel bookingId={b.id} fee={b.fee} currency={b.currency} plan={b.plan} viewerRole="venue" active={b.status === "accepted" || b.status === "completed"} />}
                 {(b.status === "accepted" || b.status === "completed") && (b.paymentStatus === "paid" || b.plan?.paymentStructure === "milestone") && (
                   <DisputeBanner bookingId={b.id} viewerRole="venue" canFile />
+                )}
+                {b.status === "accepted" && b.project?.timed && b.project.deliveredAt && (
+                  <div className="mt-3 space-y-2 rounded-lg border border-olive-200 bg-olive-50 px-3 py-3 text-sm text-stone-700">
+                    <p className="font-medium">{b.artist} delivered this work on {new Date(b.project.deliveredAt).toLocaleDateString()}.</p>
+                    {b.project.deliveryNote && <p className="whitespace-pre-wrap text-stone-600">{b.project.deliveryNote}</p>}
+                    <p className="text-xs text-stone-500">Approve it to pay the creative, or report a problem below. If you don&apos;t respond by {b.project.reviewBy && new Date(b.project.reviewBy).toLocaleDateString()}, it&apos;s approved automatically. A delivered project can&apos;t be cancelled.</p>
+                    <Button size="sm" onClick={() => approveWork(b.id)} disabled={busyId === b.id}>{busyId === b.id ? "Approving..." : "Approve work"}</Button>
+                  </div>
+                )}
+                {b.status === "accepted" && b.project?.timed && b.project.startedAt && !b.project.deliveredAt && (
+                  <p className="mt-3 text-xs text-stone-500">{b.artist} started on {new Date(b.project.startedAt).toLocaleDateString()}.</p>
                 )}
                 {hasCounter && (
                   <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">

@@ -104,8 +104,38 @@ export default function TermsPage() {
                 <li>Between 7 and 14 days before the event: 50% refund to the Client.</li>
                 <li>Less than 7 days before the event: no refund, unless the Creative cancels.</li>
                 <li>
-                  If the Creative cancels the booking for any reason, the Client receives a full refund
-                  of the booking amount and platform fee regardless of timing.
+                  If the Creative cancels because they cannot do the booking, the Client receives a full
+                  refund of the booking amount and platform fee regardless of timing.
+                </li>
+                <li>
+                  If the Creative cancels because of a problem with the Client, the payment is held
+                  and {APP_NAME} reviews the case before deciding what is refunded and what is paid
+                  out. Neither side is refunded or paid until that decision.
+                </li>
+              </ul>
+              <p className="mt-2">
+                <strong>Projects</strong> (work with a deadline instead of an event, paid as a single
+                sum) follow a different schedule, because there is no event date to count back from:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  Within 48 hours of the Creative accepting, if the Creative has not marked the work as
+                  started: full refund to the Client.
+                </li>
+                <li>
+                  After that, the Creative keeps a share of the payment based on how much of the time
+                  between acceptance and the deadline has passed: 25% in the first quarter, 50% in the
+                  second, 75% in the third and 100% after that. The rest is refunded to the Client.
+                </li>
+                <li>
+                  The Creative can mark a project as started, and must deliver the work with a note on
+                  where to find it. Once work is delivered it can no longer be cancelled. The Client can
+                  approve it or report a problem. If the Client does not respond within 3 days, the
+                  delivery is approved automatically and the Creative is paid, unless a dispute is open.
+                </li>
+                <li>
+                  Milestone projects are paid milestone by milestone, and approved milestones are not
+                  refunded.
                 </li>
               </ul>
               <p className="mt-2">

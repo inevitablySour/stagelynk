@@ -1,4 +1,5 @@
 import { serializePaymentPlan } from "@/lib/booking-payment-plan";
+import { serializeProject } from "@/lib/project-status";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DASHBOARD_NAV_VENUE } from "@/config";
@@ -42,6 +43,7 @@ export default async function VenueBookingsPage() {
               negotiationStatus: b.negotiationStatus,
               proposedFee: b.proposedFee,
               plan: serializePaymentPlan(b),
+              project: serializeProject(b),
             }))}
           />
         </div>

@@ -12,6 +12,9 @@ import { stripe, toMinorUnits } from "@/lib/stripe";
 import { combineEventDateAndEndTime, combineEventDateAndStartTime } from "@/lib/event-datetime";
 import { planPayment, balanceDueAt } from "@/lib/payment-structures";
 import { cancelBooking, SettlementError } from "@/lib/booking-settlement";
+import { isTimedProject } from "@/lib/cancellation-policy";
+import { startWork, deliverWork, approveDelivery, DeliveryError } from "@/lib/project-delivery";
+import { fileBookingDispute, DisputeError } from "@/lib/booking-disputes";
 import { bankPaymentDeadline, bankPaymentsEnabled } from "@/lib/bank-payments";
 import { payoutScheduleOnCompletion } from "@/lib/trust-data";
 import {
@@ -24,7 +27,11 @@ const log = getLogger("api-bookings-patch");
 const NEGOTIATION_RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 const updateBookingSchema = z.object({
-  action: z.enum(["accept", "decline", "cancel", "complete", "counter", "accept-counter", "decline-counter"]),
+  action: z.enum(["accept", "decline", "cancel", "complete", "counter", "accept-counter", "decline-counter", "start-work", "deliver", "approve-delivery"]),
+  // Why a creative is cancelling a paid booking. "client_issue" holds the payment and opens a dispute instead of cancelling.
+  cancelReason: z.enum(["unavailable", "client_issue"]).optional(),
+  cancelNote: z.string().trim().max(3000).optional(),
+  deliveryNote: z.string().trim().min(5, "Say where the work can be found (at least 5 characters)").max(2000).optional(),
   counterFee: z.number().min(0).optional(),
   // Second step of re-authorising a higher agreed price.
   paymentIntentId: z.string().optional(),
@@ -68,13 +75,36 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { action } = parsed.data;
   const isMusician = session.user.role === "musician";
+
+  if (action === "start-work" || action === "deliver" || action === "approve-delivery") {
+    if (action === "approve-delivery" ? isMusician : !isMusician) {
+      return NextResponse.json({ success: false, message: action === "approve-delivery" ? "Only the client can approve delivered work." : "Only the creative can do this." }, { status: 403 });
+    }
+    if (action === "deliver" && !parsed.data.deliveryNote) {
+      return NextResponse.json({ success: false, message: "Say where the work can be found (at least 5 characters)." }, { status: 400 });
+    }
+    try {
+      const updated = action === "start-work" ? await startWork(id, session.user.id)
+        : action === "deliver" ? await deliverWork(id, session.user.id, parsed.data.deliveryNote!)
+        : await approveDelivery(id, "client", session.user.id);
+      return NextResponse.json({ success: true, data: updated });
+    } catch (error) {
+      if (error instanceof DeliveryError) return NextResponse.json({ success: false, message: error.message }, { status: error.status });
+      log.error({ err: error, bookingId: id }, "Project delivery action failed");
+      return NextResponse.json({ success: false, message: "That didn't go through. Please try again." }, { status: 500 });
+    }
+  }
+
+  if (action === "complete" && isTimedProject(booking)) {
+    return NextResponse.json({ success: false, message: "Projects are finished by delivering the work. Use \"Deliver work\" and the client approves it." }, { status: 400 });
+  }
   const isNegotiated = booking.source === "direct_request";
   if (booking.source === "job_application") {
     const paidAndAccepted = booking.status === "accepted" && (booking.paymentStatus === "paid" || booking.paymentStructure === "milestone");
     if (!((action === "complete" || action === "cancel") && paidAndAccepted)) {
       return NextResponse.json({ success: false, message: "Open-call payment decisions must be managed from the open-call applicant screen." }, { status: 409 });
     }
-    if (action === "cancel") return handleCancel(booking, isMusician, session, id);
+    if (action === "cancel") return handleCancel(booking, isMusician, session, id, parsed.data.cancelReason, parsed.data.cancelNote);
     const application = booking.jobApplicationId ? await prisma.jobApplication.findUnique({ where: { id: booking.jobApplicationId }, include: { jobListing: true } }) : null;
     if (!application?.jobListing.eventEndsAt || application.jobListing.eventEndsAt > new Date()) {
       return NextResponse.json({ success: false, message: "The event must end before it can be marked complete." }, { status: 400 });
@@ -89,7 +119,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ success: false, message: "The client hasn't paid for this booking yet, so it can't be completed." }, { status: 409 });
   }
 
-  if (action === "cancel") return handleCancel(booking, isMusician, session, id);
+  if (action === "cancel") return handleCancel(booking, isMusician, session, id, parsed.data.cancelReason, parsed.data.cancelNote);
 
   if (isNegotiated) {
     return handleNegotiatedAction({ booking, action, counterFee: parsed.data.counterFee, paymentIntentId: parsed.data.paymentIntentId, isMusician, session, requestId: id });
@@ -99,7 +129,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 /** Cancels by the cancellation policy: refunds the client by the tiers, keeps the creator's earned share, pays it out after the hold. */
-async function handleCancel(booking: { id: string }, isMusician: boolean, session: Session, id: string) {
+async function handleCancel(booking: { id: string; eventDate: Date; startTime: string }, isMusician: boolean, session: Session, id: string, cancelReason?: "unavailable" | "client_issue", cancelNote?: string) {
+  // A creative cancelling a paid booking says why. If the problem is the client, the payment is held and an administrator reviews it, instead of the client being refunded automatically.
+  if (isMusician && (await prisma.marketplaceTransaction.count({ where: { bookingId: id, status: { in: ["paid", "partially_refunded"] } } })) > 0) {
+    if (!cancelReason) return NextResponse.json({ success: false, message: "Choose why you're cancelling." }, { status: 400 });
+    if (cancelReason === "client_issue") {
+      if (!cancelNote || cancelNote.length < 10) return NextResponse.json({ success: false, message: "Describe the problem with the client (at least 10 characters) so it can be reviewed." }, { status: 400 });
+      try {
+        const dispute = await fileBookingDispute({
+          bookingId: id, initiatedBy: "musician", userId: session.user.id, userEmail: session.user.email, kind: "cancellation",
+          timing: new Date() < combineEventDateAndStartTime(booking.eventDate, booking.startTime) ? "pre_event" : "post_event",
+          reason: cancelNote, request: await getRequestMetadata(),
+        });
+        const updated = await prisma.booking.findUniqueOrThrow({ where: { id } });
+        return NextResponse.json({ success: true, data: updated, disputeOpened: true, dispute });
+      } catch (error) {
+        if (error instanceof DisputeError) return NextResponse.json({ success: false, message: error.message }, { status: error.status });
+        throw error;
+      }
+    }
+  }
   try {
     const result = await cancelBooking({ bookingId: id, by: isMusician ? "musician" : "venue", actorUserId: session.user.id });
     const updated = await prisma.booking.findUniqueOrThrow({ where: { id } });

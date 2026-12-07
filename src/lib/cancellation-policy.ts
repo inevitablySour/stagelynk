@@ -22,6 +22,46 @@ export function clientRefundRatio(eventStart: Date, now = new Date()): 1 | 0.5 |
   return 0;
 }
 
+// Project work (a mix, an edit, a commission) has no event date to count back
+// from, so what the client gets back depends on how much of the project's time
+// has gone by. This is a stand-in for how much work is done: neither side can
+// change it, and disputes cover the exceptions.
+export const PROJECT_FREE_CANCEL_HOURS = 48;
+/** Share of the project window that has passed -> share of the payment the creative keeps. */
+export const PROJECT_KEPT_STEPS = [
+  { passedUpTo: 0.25, kept: 0.25 },
+  { passedUpTo: 0.5, kept: 0.5 },
+  { passedUpTo: 0.75, kept: 0.75 },
+] as const;
+
+export interface ProjectTiming {
+  /** When the project was accepted and paid. */
+  acceptedAt: Date;
+  /** The deadline. */
+  dueAt: Date;
+  /** When the creative marked the work as started, if they did. */
+  startedAt?: Date | null;
+}
+
+export type ProjectRefund = { ratio: number; kept: number; reason: "project_free_window" | "project_share_kept" };
+
+/** Share refunded to the client when they cancel a project, and the share the creative keeps. */
+export function projectRefund(timing: ProjectTiming, now = new Date()): ProjectRefund {
+  const sinceAccepted = now.getTime() - timing.acceptedAt.getTime();
+  const freeWindowOpen = sinceAccepted <= PROJECT_FREE_CANCEL_HOURS * 60 * 60 * 1000 && !timing.startedAt;
+  if (freeWindowOpen) return { ratio: 1, kept: 0, reason: "project_free_window" };
+
+  const window = timing.dueAt.getTime() - timing.acceptedAt.getTime();
+  const passed = window <= 0 ? 1 : Math.min(1, Math.max(0, sinceAccepted / window));
+  const step = PROJECT_KEPT_STEPS.find((s) => passed < s.passedUpTo);
+  const kept = step ? step.kept : 1;
+  return { ratio: round2(1 - kept), kept, reason: "project_share_kept" };
+}
+
+/** A single-payment project booking, as opposed to an event or a milestone project. */
+export const isTimedProject = (booking: { source: string; paymentStructure: string }) =>
+  booking.source === "project_application" && booking.paymentStructure !== "milestone";
+
 export interface ChargeAmounts {
   performanceFee: number;
   platformFeeAmount: number;

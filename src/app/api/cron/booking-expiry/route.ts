@@ -5,6 +5,7 @@ import { releaseHold } from "@/lib/booking-escrow";
 import { writeAuditLog } from "@/lib/audit-log";
 import { sendBookingCancelledEmail, sendBankPaymentReminderEmail, sendBankPaymentExpiredEmail } from "@/lib/email-templates";
 import { sweepBankPayments } from "@/lib/bank-payments";
+import { autoApproveDeliveries } from "@/lib/project-delivery";
 
 const log = getLogger("cron-booking-expiry");
 
@@ -83,5 +84,7 @@ export async function GET(request: Request) {
     },
   });
 
-  return NextResponse.json({ success: true, expiredCount, bank: { expired: bank.expired.length, reminded: bank.reminded.length, paidLate: bank.paidLate.length } });
+  const autoApproved = await autoApproveDeliveries();
+
+  return NextResponse.json({ success: true, expiredCount, autoApproved: autoApproved.length, bank: { expired: bank.expired.length, reminded: bank.reminded.length, paidLate: bank.paidLate.length } });
 }

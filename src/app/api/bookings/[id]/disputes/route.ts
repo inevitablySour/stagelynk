@@ -2,16 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getLogger } from "@/lib/logger";
-import { writeAuditLog } from "@/lib/audit-log";
 import { getRequestMetadata } from "@/lib/request-context";
-import { sendDisputeFiledEmail } from "@/lib/email-templates";
-import type { DisputeStatus } from "@prisma/client";
+import { DisputeError, fileBookingDispute } from "@/lib/booking-disputes";
 
-const log = getLogger("api-bookings-disputes");
-const RESPONSE_WINDOW_MS = 72 * 60 * 60 * 1000;
-
-const OPEN_STATUSES: DisputeStatus[] = ["pending_response", "accepted", "declined", "auto_resolved", "escalated"];
 
 const fileDisputeSchema = z.object({
   kind: z.enum(["cancellation", "refund_request"]),
@@ -55,61 +48,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ success: false, message: "Booking not found" }, { status: 404 });
   }
 
-  if (booking.status !== "accepted" && booking.status !== "completed") {
-    return NextResponse.json({ success: false, message: "Only accepted or completed bookings can be disputed." }, { status: 400 });
-  }
-  const hasPayment = booking.paymentStatus === "paid"
-    || (booking.paymentStructure === "milestone" && await prisma.marketplaceTransaction.count({ where: { bookingId: id, status: "paid" } }) > 0);
-  if (!hasPayment) {
-    return NextResponse.json({ success: false, message: "This booking has no payment to dispute." }, { status: 400 });
-  }
-
-  const existingOpen = await prisma.bookingDispute.findFirst({
-    where: { bookingId: id, status: { in: OPEN_STATUSES } },
-  });
-  if (existingOpen) {
-    return NextResponse.json({ success: false, message: "There is already an open dispute on this booking." }, { status: 409 });
-  }
-
   const { kind, timing, reason, requestedRefundAmount } = parsed.data;
-  const responseDeadline = new Date(Date.now() + RESPONSE_WINDOW_MS);
-
-  const dispute = await prisma.bookingDispute.create({
-    data: {
-      bookingId: id,
-      kind,
-      timing,
-      initiatedBy,
-      initiatorUserId: session.user.id,
-      reason,
-      requestedRefundAmount,
-      responseDeadline,
-    },
-  });
-
   const requestMetadata = await getRequestMetadata();
-  await writeAuditLog({
-    event: "dispute_filed",
-    category: "booking",
-    level: "warn",
-    actorUserId: session.user.id,
-    actorEmail: session.user.email ?? undefined,
-    ipAddress: requestMetadata.ipAddress,
-    userAgent: requestMetadata.userAgent,
-    requestId: requestMetadata.requestId,
-    targetType: "BookingDispute",
-    targetId: dispute.id,
-    metadata: { bookingId: id, kind, timing },
-  });
-
-  const notifyEmail = initiatedBy === "musician" ? booking.venue.user.email : booking.musician.user.email;
-  const notifyName = initiatedBy === "musician" ? booking.venue.venueName : booking.musician.stageName;
-  const otherPartyName = initiatedBy === "musician" ? booking.musician.stageName : booking.venue.venueName;
-  if (notifyEmail) {
-    sendDisputeFiledEmail(
-      { email: notifyEmail, name: notifyName },
-      { otherPartyName, bookingTitle: booking.title, reason, responseDeadline, recipientRole: initiatedBy === "musician" ? "client" : "creator" }
-    ).catch((err) => log.error({ err }, "Failed to send dispute filed email"));
+  let dispute;
+  try {
+    dispute = await fileBookingDispute({ bookingId: id, initiatedBy, userId: session.user.id, userEmail: session.user.email, kind, timing, reason, requestedRefundAmount, request: requestMetadata });
+  } catch (error) {
+    if (error instanceof DisputeError) return NextResponse.json({ success: false, message: error.message }, { status: error.status });
+    throw error;
   }
 
   return NextResponse.json({ success: true, data: dispute });

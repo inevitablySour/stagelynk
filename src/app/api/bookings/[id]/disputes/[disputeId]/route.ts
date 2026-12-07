@@ -1,4 +1,4 @@
-import { reverseExcessTransfers } from "@/lib/booking-settlement";
+import { finishDisputedCancellation, reverseExcessTransfers } from "@/lib/booking-settlement";
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { auth } from "@/lib/auth";
@@ -114,6 +114,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         await tx.booking.update({ where: { id }, data: { paymentStatus: newPaymentStatus } });
       }
     });
+
+    // A dispute about cancelling ends the booking, whichever way it was decided.
+    if (dispute.kind === "cancellation") await finishDisputedCancellation(id, session.user.id);
 
     // If the creator was already paid for money that has now gone back to the client, pull that part back.
     if (refundsDone.length) await reverseExcessTransfers(id, { reason: "dispute_refund" });

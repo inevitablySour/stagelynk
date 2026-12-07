@@ -169,6 +169,29 @@ export const emailBuilders = {
     },
   }),
 
+  workDelivered: (d: { artistName: string; projectTitle: string; note: string; approveBy: Date }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `${d.artistName} delivered "${d.projectTitle}"`,
+    content: {
+      eyebrow: "Projects",
+      heading: "Your project has been delivered",
+      paragraphs: [`**${d.artistName}** says the work for **${d.projectTitle}** is ready.`, `Their note: ${d.note}`, `Please review it and approve it, or report a problem. If you don't respond by ${formatEmailDate(d.approveBy)}, it is approved automatically and the creative is paid.`],
+      notice: { tone: "warning", text: "Once work is delivered, the booking can't be cancelled. If something is wrong, report a problem before the review window ends." },
+      button: { label: "Review the work", url: appUrl("/venue/bookings") },
+    },
+  }),
+
+  deliveryApproved: (d: { projectTitle: string; auto: boolean; payoutAt: Date }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `"${d.projectTitle}" was approved`,
+    content: {
+      eyebrow: "Projects",
+      heading: "Your delivery was approved",
+      paragraphs: [d.auto ? `The client didn't respond within the review window, so **${d.projectTitle}** was approved automatically.` : `The client approved **${d.projectTitle}**.`, `Your payout is expected on ${formatEmailDate(d.payoutAt)}.`],
+      button: { label: "View your bookings", url: appUrl("/musician/bookings") },
+    },
+  }),
+
   bankPaymentReminder: (d: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; payBy: Date }): BuiltEmail => ({
     sender: "noreply",
     subject: `Reminder: pay for your booking with ${d.artistName}`,
@@ -399,6 +422,8 @@ export const sendWelcomeEmail = (to: Recipient, role?: "musician" | "venue") => 
 export const sendAccountDeletionEmail = (to: Recipient) => deliver(to, emailBuilders.accountClosed());
 export const sendBookingRequestEmail = (to: Recipient, d: { venueName: string; eventDate: Date; fee: number; currency: string; bookingId: string }) => deliver(to, emailBuilders.bookingRequest(d));
 export const sendBookingAcceptedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingAccepted>[0]) => deliver(to, emailBuilders.bookingAccepted(d));
+export const sendWorkDeliveredEmail = (to: Recipient, d: Parameters<typeof emailBuilders.workDelivered>[0]) => deliver(to, emailBuilders.workDelivered(d));
+export const sendDeliveryApprovedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.deliveryApproved>[0]) => deliver(to, emailBuilders.deliveryApproved(d));
 export const sendBankPaymentReminderEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bankPaymentReminder>[0]) => deliver(to, emailBuilders.bankPaymentReminder(d));
 export const sendBankPaymentExpiredEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bankPaymentExpired>[0]) => deliver(to, emailBuilders.bankPaymentExpired(d));
 export const sendBookingDeclinedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingDeclined>[0]) => deliver(to, emailBuilders.bookingDeclined(d));
