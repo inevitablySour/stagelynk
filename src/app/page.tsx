@@ -66,7 +66,7 @@ function BookingVisual() {
       <p className="text-lg font-semibold text-ink">Example booking at €500</p>
       <dl className="mt-4 space-y-3 text-sm">
         {rows.map(([label, value]) => <div key={label} className="flex justify-between"><dt className="text-muted">{label}</dt><dd className="font-medium text-ink">{value}</dd></div>)}
-        <div className="flex justify-between border-t border-line pt-3 text-base"><dt className="font-semibold text-ink">Held on the card</dt><dd className="font-bold text-accent">{formatMoney(fees.totalChargeAmount)}</dd></div>
+        <div className="flex justify-between border-t border-line pt-3 text-base"><dt className="font-semibold text-ink">Held on the card</dt><dd className="font-bold text-copper-600">{formatMoney(fees.totalChargeAmount)}</dd></div>
       </dl>
       <p className="mt-4 rounded-xl bg-surface-strong p-3 text-xs leading-5 text-muted">The artist receives the full {formatMoney(fees.performanceFee)}. You see the whole breakdown before anything is held.</p>
     </Frame>

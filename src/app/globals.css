@@ -24,6 +24,12 @@
   --color-brand-soft: #e4ead3;
   --color-accent: #d67b28;
   --color-accent-hover: #b9621f;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+
+  /* Secondary greys: darker than Tailwind's defaults so small text stays readable on the cream surfaces. */
+  --color-stone-400: #6e6658;
+  --color-stone-500: #5f574a;
 
   --color-sand-50: #fffaf0;
   --color-sand-100: #f3e4cb;
@@ -73,6 +79,8 @@ html[data-theme="dark"] {
   --color-brand-soft: #263122;
   --color-accent: #ff8b3d;
   --color-accent-hover: #ffa05e;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
 
   --color-sand-50: #191c1a;
   --color-sand-100: #141614;

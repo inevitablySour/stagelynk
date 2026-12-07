@@ -61,7 +61,7 @@ export function HierarchicalPicker({
           {groupLabel} <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
         </Button>
         {dropdownOpen && (
-          <div className="absolute z-20 mt-1 max-h-72 w-64 overflow-y-auto rounded-lg border border-stone-200 bg-white shadow-lg">
+          <div className="absolute z-20 mt-1 max-h-72 w-64 overflow-y-auto rounded-lg border border-line bg-surface shadow-lg">
             {groups.map((group) => {
               const isActive = selectedGroupIds.includes(group.id);
               return (
@@ -69,7 +69,7 @@ export function HierarchicalPicker({
                   key={group.id}
                   type="button"
                   onClick={() => handleGroupClick(group.id)}
-                  className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-stone-50 ${isActive ? "bg-olive-50 font-medium text-olive-700" : "text-stone-700"}`}
+                  className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-strong ${isActive ? "bg-brand-soft font-medium text-brand" : "text-ink"}`}
                 >
                   {group.name}
                   {isActive && <span className="text-xs text-olive-500">Selected</span>}

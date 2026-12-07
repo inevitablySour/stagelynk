@@ -27,7 +27,7 @@ export function ArtistCard({ artist, blindScout = false }: ArtistCardProps) {
             <div className="absolute -right-8 -top-16 h-56 w-56 rounded-full border-[28px] border-surface/10" />
             <AudioLines className="absolute bottom-5 right-5 h-16 w-16 text-surface/15" />
           </ProfileArtwork>
-          <span className="absolute left-4 top-4 rounded-full border border-white/25 bg-olive-900/80 px-3 py-1 text-[11px] font-medium text-white">{category}</span>
+          <span className="absolute left-4 top-4 rounded-full border border-white/25 bg-black/70 px-3 py-1 text-[11px] font-medium text-white">{category}</span>
           {/* Profile avatar overlay */}
           <div className="absolute -bottom-8 left-5">
             <ProfileArtwork src={artist.profileImage} alt="" sizes="72px" className="flex h-18 w-18 items-center justify-center rounded-2xl border-4 border-surface bg-brand-soft text-xl font-bold text-brand shadow-sm">
