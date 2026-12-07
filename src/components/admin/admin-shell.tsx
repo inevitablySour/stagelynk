@@ -11,6 +11,7 @@ const NAV = [
   { href: "/admin/disputes", label: "Disputes", icon: ShieldAlert },
   { href: "/admin/p2p-risk", label: "Collaboration payments", icon: Handshake },
   { href: "/admin/strikes", label: "Creative strikes", icon: ShieldAlert },
+  { href: "/admin/chargebacks", label: "Chargebacks", icon: ShieldAlert },
 ];
 
 export function AdminShell({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
