@@ -6,7 +6,7 @@ import { leewayForBudget } from "@/lib/rate-leeway";
 import type { Prisma } from "@prisma/client";
 
 export const openCallInclude = {
-  venue: { select: { venueName: true } },
+  venue: { select: { venueName: true, profileImage: true, bannerImage: true } },
   _count: { select: { applications: true } },
   slots: { orderBy: { order: "asc" as const } },
 } satisfies Prisma.JobListingInclude;
@@ -25,7 +25,7 @@ export function serializeCall(
   const suppress = options.forPublicDisplay && listing.hideBudget;
   return {
     id: listing.id, title: listing.title, description: listing.description,
-    venueName: listing.venue.venueName, externalVenueName: listing.externalVenueName,
+    venueName: listing.venue.venueName, venueImage: listing.venue.profileImage ?? null, venueBanner: listing.venue.bannerImage ?? null, externalVenueName: listing.externalVenueName,
     eventType: listing.eventType, location: listing.location, venueAddress: listing.venueAddress,
     eventDate: listing.eventDate?.toISOString().slice(0, 10) ?? null,
     startTime: listing.startTime, endTime: listing.endTime, timeZone: listing.timeZone,

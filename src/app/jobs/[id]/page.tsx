@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: call.title, description,
     alternates: { canonical: siteUrl(`/jobs/${id}`) },
-    openGraph: { title: `${call.title} | ${APP_NAME}`, description, url: siteUrl(`/jobs/${id}`), type: "article", siteName: APP_NAME },
+    openGraph: { title: `${call.title} | ${APP_NAME}`, description, url: siteUrl(`/jobs/${id}`), type: "article", siteName: APP_NAME, images: (call.venueBanner ?? call.venueImage)?.startsWith("http") ? [(call.venueBanner ?? call.venueImage)!] : undefined },
     twitter: { card: "summary", title: call.title, description },
   };
 }
@@ -45,12 +45,20 @@ export default async function OpenCallPage({ params }: { params: Promise<{ id: s
     <>
       <Navbar />
       <main className="flex-1 bg-page">
+        {call.venueBanner && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={call.venueBanner} alt="" className="h-40 w-full object-cover sm:h-56" />
+        )}
         <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
           <p className="eyebrow mb-3">Open call</p>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{call.title}</h1>
-              <p className="mt-2 text-muted">{call.externalVenueName || call.venueName}</p>
+              <p className="mt-2 flex items-center gap-2 text-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {call.venueImage && <img src={call.venueImage} alt="" className="h-8 w-8 rounded-full object-cover" />}
+                {call.externalVenueName || call.venueName}
+              </p>
             </div>
             <ShareButton path={`/jobs/${id}`} title={call.title} text={`${call.title} on ${APP_NAME}`} label="Share open call" />
           </div>

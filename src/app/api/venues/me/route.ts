@@ -46,7 +46,7 @@ export async function PATCH(request: Request) {
 
   const profile = await prisma.venueProfile.update({
     where: { userId: session.user.id },
-    data: parsed.data,
+    data: { ...parsed.data, ...(parsed.data.profileImage !== undefined ? { profileImage: parsed.data.profileImage || null } : {}), ...(parsed.data.bannerImage !== undefined ? { bannerImage: parsed.data.bannerImage || null } : {}) },
   });
 
   const requestMetadata = await getRequestMetadata();

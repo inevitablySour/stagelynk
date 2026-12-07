@@ -155,6 +155,8 @@ export const venueProfileSchema = z.object({
   location: z.string().optional(),
   capacity: z.number().min(0).optional(),
   venueType: z.string().optional(),
+  profileImage: optionalUrl,
+  bannerImage: optionalUrl,
 });
 
 export const bookingRequestSchema = z.object({

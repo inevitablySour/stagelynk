@@ -37,6 +37,8 @@ export default async function VenueProfilePage() {
               location: profile.location,
               capacity: profile.capacity,
               venueType: profile.venueType,
+              profileImage: profile.profileImage ?? "",
+              bannerImage: profile.bannerImage ?? "",
             }}
           />
 

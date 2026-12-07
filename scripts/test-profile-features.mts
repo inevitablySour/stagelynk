@@ -22,7 +22,7 @@ async function api(method: string, path: string, user: U | null, body?: unknown)
   const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, json: await res.json().catch(() => null) as any };
 }
-const page = (path: string) => fetch(BASE + path).then(async (r) => ({ status: r.status, html: await r.text() }));
+const page = (path: string) => fetch(BASE + path).then(async (r) => ({ status: r.status, html: (await r.text()).replace(/<!-- -->/g, "") }));
 async function mkUser(role: "venue" | "musician" | "admin", suffix: string, name: string): Promise<U> {
   const id = `${TAG}-${suffix}`;
   const u = await prisma.user.create({ data: { id, email: `${id}@example.test`, name, role, termsAcceptedAt: new Date() } });
@@ -90,6 +90,23 @@ try {
   check("  a hidden budget never reaches the public page", !call.html.includes("700") || !/€\s?700|700\.00|700,00/.test(call.html));
   await prisma.jobListing.update({ where: { id: listing.id }, data: { status: "draft" } });
   check("  a draft open call is not public", (await page(`/jobs/${listing.id}`)).status === 404);
+
+  // ===== venue pictures =====
+  const logo = "https://example.test/uploads/venue-logo.jpg", cover = "https://example.test/uploads/venue-cover.jpg";
+  check("artists can't use the venue profile route", (await api("PATCH", "/api/venues/me", aUser, { profileImage: logo })).status === 401);
+  check("a venue can't set an image that isn't a web address", (await api("PATCH", "/api/venues/me", vUser, { profileImage: "javascript:alert(1)" })).status === 400);
+  const setImg = await api("PATCH", "/api/venues/me", vUser, { profileImage: logo, bannerImage: cover });
+  check("a venue saves a profile picture and a cover image", setImg.status === 200 && setImg.json.data.profileImage === logo && setImg.json.data.bannerImage === cover);
+  await prisma.jobListing.update({ where: { id: listing.id }, data: { status: "published" } });
+  const withImg = await page(`/jobs/${listing.id}`);
+  check("  the open-call page shows the venue's cover and picture", withImg.html.includes(cover) && withImg.html.includes(logo));
+  const feed = await api("GET", "/api/jobs", null);
+  check("  the open-call list carries the venue picture", JSON.stringify(feed.json).includes(logo));
+  const cleared = await api("PATCH", "/api/venues/me", vUser, { profileImage: "", bannerImage: "" });
+  check("  removing the pictures clears them", cleared.status === 200 && cleared.json.data.profileImage === null && cleared.json.data.bannerImage === null && !(await page(`/jobs/${listing.id}`)).html.includes(cover));
+  const venuePage = await fetch(`${BASE}/venue/profile`, { headers: { Cookie: `${cookieName}=${await encode({ token: { sub: vUser.id, role: "venue", sessionVersion: 0, name: vUser.name, email: vUser.email }, secret, salt: cookieName })}` } });
+  check("  the venue profile page loads with the picture uploaders", venuePage.status === 200 && (await venuePage.text()).includes("Profile picture or logo"));
+  await prisma.jobListing.update({ where: { id: listing.id }, data: { status: "draft" } });
 
   // ===== endorsements =====
   check("only artists can create endorsement links", (await api("POST", "/api/endorsements/invites", vUser, { audience: "members" })).status === 401);

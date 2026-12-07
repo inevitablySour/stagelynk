@@ -18,6 +18,8 @@ export interface PublicJobListing {
   id: string;
   title: string;
   venueName: string;
+  venueImage?: string | null;
+  venueBanner?: string | null;
   location: string;
   eventDate: string | null;
   budgetMin: number;
@@ -87,7 +89,11 @@ export function JobListings({ jobs, ctaLabel, ctaHref, onApply, hideSearch = fal
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-brand-soft text-brand md:flex"><Briefcase className="h-6 w-6" /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="mb-2 text-xs font-medium text-muted">{job.venueName}</p>
+                  <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {job.venueImage && <img src={job.venueImage} alt="" className="h-6 w-6 rounded-full object-cover" />}
+                    {job.venueName}
+                  </p>
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <h3 className="break-words text-lg font-semibold tracking-tight text-ink">{job.title}</h3>
                     {job.isPromoted && (

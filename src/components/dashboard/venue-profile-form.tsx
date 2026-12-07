@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { VENUE_TYPES } from "@/config";
+import { ImageUploadButton } from "@/components/common/image-upload-button";
+import { ProfileArtwork } from "@/components/artists/profile-artwork";
 
 interface VenueProfileFormProps {
   initial: {
@@ -14,6 +16,8 @@ interface VenueProfileFormProps {
     location: string;
     capacity: number;
     venueType: string;
+    profileImage: string;
+    bannerImage: string;
   };
 }
 
@@ -23,19 +27,21 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
   const [description, setDescription] = useState(initial.description);
   const [capacity, setCapacity] = useState(initial.capacity);
   const [venueType, setVenueType] = useState(initial.venueType);
+  const [profileImage, setProfileImage] = useState(initial.profileImage);
+  const [bannerImage, setBannerImage] = useState(initial.bannerImage);
 
-  const values = { venueName, location, description, capacity, venueType };
+  const values = { venueName, location, description, capacity, venueType, profileImage, bannerImage };
   useFormSaveBar("venue-profile", values, async (v) => {
     const res = await fetch("/api/venues/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ venueName: v.venueName, location: v.location, description: v.description, capacity: Number(v.capacity) || 0, venueType: v.venueType }),
+      body: JSON.stringify({ venueName: v.venueName, location: v.location, description: v.description, capacity: Number(v.capacity) || 0, venueType: v.venueType, profileImage: v.profileImage, bannerImage: v.bannerImage }),
     });
     const json = await res.json();
     return json.success ? null : json.message ?? "Unable to save profile.";
   }, (snapshot) => {
     setVenueName(snapshot.venueName); setLocation(snapshot.location); setDescription(snapshot.description);
-    setCapacity(snapshot.capacity); setVenueType(snapshot.venueType);
+    setCapacity(snapshot.capacity); setVenueType(snapshot.venueType); setProfileImage(snapshot.profileImage); setBannerImage(snapshot.bannerImage);
   });
 
   return (
@@ -45,6 +51,24 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
         <CardDescription>Keep your details current for the creatives you contact.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 text-sm font-medium">Profile picture or logo</p>
+            <div className="flex items-center gap-3">
+              <ProfileArtwork src={profileImage} alt="Profile picture preview" sizes="80px" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-xs text-brand">None</ProfileArtwork>
+              <ImageUploadButton kind="profile" label="Upload picture" current={profileImage} onUploaded={setProfileImage} />
+              {profileImage && <button type="button" className="text-xs text-muted underline" onClick={() => setProfileImage("")}>Remove</button>}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">Cover image</p>
+            <ProfileArtwork src={bannerImage} alt="Cover preview" sizes="240px" className="mb-2 flex h-20 items-center justify-center rounded-xl bg-brand-soft text-xs text-brand">No cover yet</ProfileArtwork>
+            <div className="flex items-center gap-3">
+              <ImageUploadButton kind="banner" label="Upload cover" current={bannerImage} onUploaded={setBannerImage} />
+              {bannerImage && <button type="button" className="text-xs text-muted underline" onClick={() => setBannerImage("")}>Remove</button>}
+            </div>
+          </div>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-medium">Venue or business name</label>
