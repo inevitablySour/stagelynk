@@ -6,7 +6,7 @@ import { signOut } from "next-auth/react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import {
   LayoutDashboard, User, Music, Calendar, Star, Settings, Search, Crown,
-  Briefcase, FileText, Megaphone, LogOut, Menu, X, Wallet, MessageCircle, Users,
+  Briefcase, FileText, Megaphone, LogOut, Menu, X, Wallet, MessageCircle, Users, Award,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ import type { UserRole } from "@/types";
 
 const iconMap: Record<string, React.ElementType> = {
   LayoutDashboard, User, Music, Calendar, Star, Settings, Search, Crown,
-  Briefcase, FileText, Megaphone, Wallet, MessageCircle, Users,
+  Briefcase, FileText, Megaphone, Wallet, MessageCircle, Users, Award,
 };
 
 interface SidebarProps {

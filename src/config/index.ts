@@ -26,6 +26,7 @@ export const DASHBOARD_NAV_MUSICIAN = [
   { label: "Messages", href: "/musician/p2p/messages", icon: "MessageCircle" },
   { label: "Payouts", href: "/musician/payouts", icon: "Wallet" },
   { label: "Reviews", href: "/musician/reviews", icon: "Star" },
+  { label: "Endorsements", href: "/musician/endorsements", icon: "Award" },
   { label: "Settings", href: "/settings", icon: "Settings" },
 ] as const;
 

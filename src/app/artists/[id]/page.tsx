@@ -22,6 +22,8 @@ import { siteUrl } from "@/lib/site-url";
 import { APP_NAME } from "@/config";
 import { PortfolioWorkCard } from "@/components/artists/portfolio-work-card";
 import { sortWorks } from "@/lib/portfolio";
+import { publicEndorsements } from "@/lib/endorsements";
+import { EndorsementList } from "@/components/endorsements/endorsement-list";
 import { getReliability } from "@/lib/reliability";
 import { PortfolioRelease } from "@/components/artists/portfolio-release";
 
@@ -66,6 +68,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
   const artist = serializeMusicianProfile(profile);
   const reliability = await getReliability(profile.id);
   const works = sortWorks(profile.portfolioWorks);
+  const endorsements = await publicEndorsements(profile.id);
   const tagSlugs = [...new Set([...works.flatMap((w) => w.genreSlugs), ...profile.albums.flatMap((a) => a.genreSlugs)])];
   const genreNames = Object.fromEntries((await prisma.genreSubtype.findMany({ where: { slug: { in: tagSlugs } }, select: { slug: true, name: true } })).map((g) => [g.slug, g.name]));
   const session = await auth();
@@ -202,6 +205,13 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
                   })}
                 </CardContent>
               </Card>
+
+              {endorsements.length > 0 && (
+                <Card id="endorsements" className="profile-section">
+                  <CardHeader><p className="eyebrow">In their words</p><CardTitle className="text-xl leading-tight sm:text-2xl">Endorsements <span className="text-base font-normal text-muted">({endorsements.length})</span></CardTitle></CardHeader>
+                  <CardContent><EndorsementList items={endorsements} /></CardContent>
+                </Card>
+              )}
 
               <Card id="rider" className="profile-section">
                 <CardHeader><p className="eyebrow">Before the booking</p><CardTitle className="flex items-center gap-2 text-xl leading-tight sm:text-2xl"><SlidersHorizontal className="h-5 w-5 text-brand" />Technical rider</CardTitle></CardHeader>
