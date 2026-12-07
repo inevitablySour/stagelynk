@@ -17,8 +17,26 @@ import { ProfileArtwork } from "@/components/artists/profile-artwork";
 import type { SocialLinks } from "@/types";
 import { formatMoney } from "@/lib/marketplace-fees";
 import { MediaPlayer } from "@/components/artists/media-player";
+import type { Metadata } from "next";
+import { ShareButton } from "@/components/common/share-button";
+import { siteUrl } from "@/lib/site-url";
+import { APP_NAME } from "@/config";
 import { getReliability } from "@/lib/reliability";
 import { PortfolioRelease } from "@/components/artists/portfolio-release";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const artist = await prisma.musicianProfile.findFirst({ where: { id, user: { deletedAt: null } }, select: { stageName: true, bio: true, location: true, profileImage: true } });
+  if (!artist) return { title: "Artist" };
+  const description = (artist.bio?.trim() || `${artist.stageName}${artist.location ? ` · ${artist.location}` : ""} on ${APP_NAME}`).slice(0, 200);
+  const images = artist.profileImage?.startsWith("http") ? [artist.profileImage] : undefined;
+  return {
+    title: artist.stageName, description,
+    alternates: { canonical: siteUrl(`/artists/${id}`) },
+    openGraph: { title: `${artist.stageName} | ${APP_NAME}`, description, url: siteUrl(`/artists/${id}`), type: "profile", siteName: APP_NAME, images },
+    twitter: { card: images ? "summary_large_image" : "summary", title: artist.stageName, description, images },
+  };
+}
 
 export default async function ArtistProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -70,9 +88,12 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
       <Navbar />
       <main className="min-w-0 flex-1 pb-16 sm:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Link href="/artists" className="my-6 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-brand">
-            <ArrowLeft className="h-4 w-4" /> Back to discovery
-          </Link>
+          <div className="my-6 flex flex-wrap items-center justify-between gap-3">
+            <Link href="/artists" className="inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-brand">
+              <ArrowLeft className="h-4 w-4" /> Back to discovery
+            </Link>
+            <ShareButton path={`/artists/${artist.id}`} title={artist.stageName} text={`${artist.stageName} on ${APP_NAME}`} label="Share profile" />
+          </div>
 
           <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_20px_70px_-45px_rgba(47,59,29,0.4)]" aria-label="Artist introduction">
             <ProfileArtwork src={artist.bannerImage} alt={`${artist.stageName}'s cover`} sizes="(max-width: 1280px) 100vw, 1280px" className="h-44 bg-olive-900 sm:h-64">

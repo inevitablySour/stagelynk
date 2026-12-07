@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareButton } from "@/components/common/share-button";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Calendar, Users, DollarSign, MapPin, Eye, Sparkles, Star, Clock, CheckCircle2, XCircle, Trash2 } from "lucide-react";
@@ -327,6 +328,7 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
                         <Sparkles className="mr-0.5 h-3 w-3" />Promoted
                       </Badge>
                     )}
+                    {listing.status === "published" && <ShareButton path={`/jobs/${listing.id}`} title={listing.title} text={`${listing.title} on IndieCentral`} label="Share open call" variant="ghost" />}
                   </div>
                   <div className="flex flex-wrap gap-3 text-xs text-stone-500 mt-1">
                     {listing.eventDate && (

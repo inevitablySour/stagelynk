@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/marketplace-fees";
+import { ShareButton } from "@/components/common/share-button";
 import { TechnicalGapAlert } from "@/components/equipment/technical-gap-alert";
 import type { TechnicalGap } from "@/types";
 import type { ApplicationFitScore } from "@/lib/application-fit";
@@ -110,11 +111,14 @@ export function JobListings({ jobs, ctaLabel, ctaHref, onApply, hideSearch = fal
                 </div>
                 <div className="flex shrink-0 flex-col gap-3 border-t border-line pt-4 sm:items-end sm:border-0 sm:pt-0">
                   <div className="sm:text-right"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Project budget</p><p className="mt-1 text-base font-semibold text-brand">{job.hideBudget ? "Discuss with client" : job.budgetMin > 0 || job.budgetMax > 0 ? `${formatMoney(job.budgetMin, job.currency)} – ${formatMoney(job.budgetMax, job.currency)}` : "Discuss with client"}</p></div>
-                  {onApply ? (
-                    <Button size="sm" disabled={Boolean(job.slots?.length) && !job.slots?.some((slot) => !slot.filled && !slot.reserved)} onClick={() => onApply(job.id, job)}>{ctaLabel}<ArrowUpRight className="ml-2 h-4 w-4" /></Button>
-                  ) : (
-                    <Button size="sm" asChild><Link href={ctaHref ?? "#"}>{ctaLabel}<ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                    <ShareButton path={`/jobs/${job.id}`} title={job.title} text={`${job.title} on IndieCentral`} variant="ghost" />
+                    {onApply ? (
+                      <Button size="sm" disabled={Boolean(job.slots?.length) && !job.slots?.some((slot) => !slot.filled && !slot.reserved)} onClick={() => onApply(job.id, job)}>{ctaLabel}<ArrowUpRight className="ml-2 h-4 w-4" /></Button>
+                    ) : (
+                      <Button size="sm" asChild><Link href={ctaHref ?? "#"}>{ctaLabel}<ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
+                    )}
+                  </div>
                 </div>
               </div>
               <details className="mt-5 border-t border-line pt-4">

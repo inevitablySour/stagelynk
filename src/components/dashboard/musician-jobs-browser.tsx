@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PublicJobListing } from "@/components/jobs/job-listings";
 import { OpenCallFeed } from "@/components/jobs/open-call-feed";
@@ -23,7 +23,13 @@ interface MusicianJobsBrowserProps {
 type Source = "venue" | "artist";
 
 export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCalls = [], appliedArtistCallIds = [] }: MusicianJobsBrowserProps) {
-  const [source, setSource] = useState<Source>("venue");
+  const [source, setSourceState] = useState<Source>("venue");
+  // Remember which kind of call the artist was last looking at.
+  useEffect(() => {
+    const saved = window.localStorage.getItem("open-call-source");
+    if (saved === "artist") setSourceState("artist");
+  }, []);
+  const setSource = (next: Source) => { setSourceState(next); window.localStorage.setItem("open-call-source", next); };
   const router = useRouter();
   const [applyTarget, setApplyTarget] = useState<string | null>(null);
   const [coverMessage, setCoverMessage] = useState("");
