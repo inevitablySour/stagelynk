@@ -49,6 +49,7 @@ enum NegotiationStatus {
   counter_pending
   expired
 }
+
 enum BookingSource {
   direct_request
   job_application
@@ -212,12 +213,12 @@ model User {
   termsAcceptedAt  DateTime?
   termsVersion     String?
 
-  musicianProfile MusicianProfile?
-  venueProfile    VenueProfile?
-  accounts        Account[]
-  sessions        Session[]
-  reviews         Review[]
-  auditLogs       AuditLog[] @relation("ActorAuditLogs")
+  musicianProfile        MusicianProfile?
+  venueProfile           VenueProfile?
+  accounts               Account[]
+  sessions               Session[]
+  reviews                Review[]
+  auditLogs              AuditLog[]              @relation("ActorAuditLogs")
   notificationPreference NotificationPreference?
 
   createdAt DateTime @default(now())
@@ -229,13 +230,13 @@ model User {
 }
 
 model NotificationPreference {
-  id                   String  @id @default(cuid())
-  userId               String  @unique
-  bookingRequests      Boolean @default(true)
-  bookingUpdates       Boolean @default(true)
-  newReviews           Boolean @default(true)
-  jobAlerts            Boolean @default(true)
-  marketingEmails      Boolean @default(true)
+  id              String  @id @default(cuid())
+  userId          String  @unique
+  bookingRequests Boolean @default(true)
+  bookingUpdates  Boolean @default(true)
+  newReviews      Boolean @default(true)
+  jobAlerts       Boolean @default(true)
+  marketingEmails Boolean @default(true)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -286,26 +287,29 @@ model VerificationToken {
 
 model MusicianProfile {
   // Set when a creative has three active strikes: new bookings are paused until an administrator reviews the account.
-  strikePausedAt DateTime?
-  strikes        CreatorStrike[]
-  id              String  @id @default(cuid())
-  userId          String  @unique
-  stageName       String
-  bio             String  @default("") @db.Text
-  experienceYears Int     @default(0)
-  location        String  @default("")
-  profileImage    String?
-  bannerImage     String?
-  rating          Float   @default(0)
-  reviewCount     Int     @default(0)
-  socialLinks     Json    @default("{}")
-  featuredMedia   Json    @default("[]")
-  instruments     String[] @default([])
-  influences      String[] @default([])
-  favorites       String[] @default([])
-  performanceFee  Float?
-  hourlyFee       Float?
-  dayFee          Float?
+  strikePausedAt     DateTime?
+  strikes            CreatorStrike[]
+  portfolioWorks     PortfolioWork[]
+  endorsements       Endorsement[]
+  endorsementInvites EndorsementInvite[]
+  id                 String              @id @default(cuid())
+  userId             String              @unique
+  stageName          String
+  bio                String              @default("") @db.Text
+  experienceYears    Int                 @default(0)
+  location           String              @default("")
+  profileImage       String?
+  bannerImage        String?
+  rating             Float               @default(0)
+  reviewCount        Int                 @default(0)
+  socialLinks        Json                @default("{}")
+  featuredMedia      Json                @default("[]")
+  instruments        String[]            @default([])
+  influences         String[]            @default([])
+  favorites          String[]            @default([])
+  performanceFee     Float?
+  hourlyFee          Float?
+  dayFee             Float?
 
   spotifyConnected    Boolean @default(false)
   spotifyAccessToken  String? @db.Text
@@ -313,35 +317,35 @@ model MusicianProfile {
   appleMusicConnected Boolean @default(false)
   appleMusicToken     String? @db.Text
 
-  stripeConnectAccountId  String?  @unique
+  stripeConnectAccountId   String? @unique
   stripeOnboardingComplete Boolean @default(false)
-  stripePayoutsEnabled    Boolean  @default(false)
-  stripeCustomerId        String?  @unique
+  stripePayoutsEnabled     Boolean @default(false)
+  stripeCustomerId         String? @unique
 
   mainGenreGroupId String?
 
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  mainGenreGroup GenreGroup?      @relation(fields: [mainGenreGroupId], references: [id])
-  genrePicks    MusicianGenreSubtypePick[]
-  categoryPicks MusicianCategoryPick[]
-  services      MusicianService[]
-  albums     Album[]
-  bookings   Booking[]
-  reviews    Review[]
-  jobApplications JobApplication[]
-  projectApplications ProjectApplication[]
-  payouts    Payout[]
-  equipmentNeeds MusicianEquipmentNeed[]
-  equipmentOwned MusicianEquipmentOwned[]
-  credentials Credential[]
-  availabilitySlots AvailabilitySlot[]
+  user                     User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mainGenreGroup           GenreGroup?                 @relation(fields: [mainGenreGroupId], references: [id])
+  genrePicks               MusicianGenreSubtypePick[]
+  categoryPicks            MusicianCategoryPick[]
+  services                 MusicianService[]
+  albums                   Album[]
+  bookings                 Booking[]
+  reviews                  Review[]
+  jobApplications          JobApplication[]
+  projectApplications      ProjectApplication[]
+  payouts                  Payout[]
+  equipmentNeeds           MusicianEquipmentNeed[]
+  equipmentOwned           MusicianEquipmentOwned[]
+  credentials              Credential[]
+  availabilitySlots        AvailabilitySlot[]
   conversationParticipants ConversationParticipant[]
   artistOpenCalls          ArtistOpenCall[]
   artistCallApplications   ArtistOpenCallApplication[]
   sentMessages             Message[]
   p2pQuestionnaireResponse P2PQuestionnaireResponse?
-  p2pMatchesAsA            P2PMatch[] @relation("P2PMatchA")
-  p2pMatchesAsB            P2PMatch[] @relation("P2PMatchB")
+  p2pMatchesAsA            P2PMatch[]                  @relation("P2PMatchA")
+  p2pMatchesAsB            P2PMatch[]                  @relation("P2PMatchB")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -361,9 +365,13 @@ model Album {
   source      MusicSource @default(manual)
   externalId  String?
   externalUrl String?
+  /**
+   * Genre subtype slugs, so the release shows up in genre filters.
+   */
+  genreSlugs  String[]    @default([])
 
-  musician MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
-  tracks   Track[]
+  musician       MusicianProfile   @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  tracks         Track[]
   linkedServices MusicianService[]
 
   createdAt DateTime @default(now())
@@ -374,13 +382,14 @@ model Album {
 }
 
 model Track {
-  id          String  @id @default(cuid())
+  id          String   @id @default(cuid())
   albumId     String
   title       String
-  duration    Int     @default(0)
-  trackNumber Int     @default(1)
+  duration    Int      @default(0)
+  trackNumber Int      @default(1)
   previewUrl  String?
   genre       String?
+  genreSlugs  String[] @default([])
 
   album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
 
@@ -402,11 +411,11 @@ model VenueProfile {
   membershipTierId String?
   stripeCustomerId String? @unique
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  membershipTier MembershipTier? @relation(fields: [membershipTierId], references: [id])
-  bookings       Booking[]
-  jobListings    JobListing[]
-  projectListings ProjectListing[]
+  user               User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  membershipTier     MembershipTier?          @relation(fields: [membershipTierId], references: [id])
+  bookings           Booking[]
+  jobListings        JobListing[]
+  projectListings    ProjectListing[]
   promotionCampaigns PromotionCampaign[]
   equipmentOfferings VenueEquipmentOffering[]
 
@@ -420,111 +429,111 @@ model VenueProfile {
 }
 
 model Booking {
-  id                 String        @id @default(cuid())
-  musicianId         String
-  venueId            String
-  jobApplicationId   String?       @unique
-  projectApplicationId String?     @unique
-  title              String        @default("Gig booking")
-  eventType          String        @default("Live performance")
-  eventDate          DateTime
-  startTime          String
-  endTime            String
+  id                     String           @id @default(cuid())
+  musicianId             String
+  venueId                String
+  jobApplicationId       String?          @unique
+  projectApplicationId   String?          @unique
+  title                  String           @default("Gig booking")
+  eventType              String           @default("Live performance")
+  eventDate              DateTime
+  startTime              String
+  endTime                String
   // Set only for project_application-sourced bookings — a deliverable due
   // date, not an in-person event time. eventDate/startTime/endTime still get
   // populated (deadline date, "00:00") so existing booking-list queries that
   // assume those fields are always set keep working unchanged.
-  dueDate            DateTime?
-  venueAddress       String        @default("")
-  audienceSize       Int?
-  loadInTime         String?
-  soundcheckTime     String?
-  setupNotes         String?       @db.Text
-  requiredServices   Json          @default("[]")
-  equipmentProvided  Json          @default("[]")
-  hospitality        Json          @default("{}")
-  contactName        String?
-  contactEmail       String?
-  contactPhone       String?
-  status             BookingStatus @default(pending)
-  notes              String?       @db.Text
-  fee                Float         @default(0)
-  currency           String        @default("EUR")
-  depositAmount      Float         @default(0)
+  dueDate                DateTime?
+  venueAddress           String           @default("")
+  audienceSize           Int?
+  loadInTime             String?
+  soundcheckTime         String?
+  setupNotes             String?          @db.Text
+  requiredServices       Json             @default("[]")
+  equipmentProvided      Json             @default("[]")
+  hospitality            Json             @default("{}")
+  contactName            String?
+  contactEmail           String?
+  contactPhone           String?
+  status                 BookingStatus    @default(pending)
+  notes                  String?          @db.Text
+  fee                    Float            @default(0)
+  currency               String           @default("EUR")
+  depositAmount          Float            @default(0)
   // How the agreed fee is collected. The amount fields below (platformFee*,
   // totalChargeAmount, netPayoutAmount) always describe the FIRST charge:
   // the whole fee for full_sum, the deposit portion for deposit_balance, and
   // nothing for milestone (each milestone is charged on approval). For
   // deposit_balance, depositAmount is the deposit portion of `fee`.
-  paymentStructure   PaymentStructure @default(full_sum)
-  balanceDueAt       DateTime?
-  balanceChargedAt   DateTime?
-  balanceFailedAt    DateTime?
+  paymentStructure       PaymentStructure @default(full_sum)
+  balanceDueAt           DateTime?
+  balanceChargedAt       DateTime?
+  balanceFailedAt        DateTime?
   balancePaymentIntentId String?
   // How the client pays: "card" (authorised at request, captured on acceptance)
   // or "bank" (iDEAL / Bancontact: paid by the client after the creator accepts,
   // before paymentDueAt, otherwise the booking is cancelled).
   // Project work (not events): when the creative began, handed it in, and when the client approved it.
-  workStartedAt      DateTime?
-  deliveredAt        DateTime?
-  deliveryNote       String?       @db.Text
-  deliveryApprovedAt DateTime?
+  workStartedAt          DateTime?
+  deliveredAt            DateTime?
+  deliveryNote           String?          @db.Text
+  deliveryApprovedAt     DateTime?
   // Lateness of a single-payment project: whole days late and the share refunded to the client.
-  lateDays           Int           @default(0)
-  lateFeePercent     Float         @default(0)
+  lateDays               Int              @default(0)
+  lateFeePercent         Float            @default(0)
   // When the creative answered a direct request (accepted, declined or countered). Feeds the reliability score.
-  creatorRespondedAt DateTime?
-  paymentMethodKind  String        @default("card")
-  paymentDueAt       DateTime?
-  paymentReminderSentAt DateTime?
-  platformFeeRate    Float         @default(0.05)
-  platformFeeAmount  Float         @default(0)
-  processorFeeEstimate Float       @default(0)
-  totalChargeAmount  Float         @default(0)
-  netPayoutAmount    Float         @default(0)
-  paymentStatus      PaymentStatus @default(pending)
-  payoutStatus       PayoutStatus  @default(pending)
-  cancellationPolicy String?       @db.Text
-  source             BookingSource @default(direct_request)
+  creatorRespondedAt     DateTime?
+  paymentMethodKind      String           @default("card")
+  paymentDueAt           DateTime?
+  paymentReminderSentAt  DateTime?
+  platformFeeRate        Float            @default(0.05)
+  platformFeeAmount      Float            @default(0)
+  processorFeeEstimate   Float            @default(0)
+  totalChargeAmount      Float            @default(0)
+  netPayoutAmount        Float            @default(0)
+  paymentStatus          PaymentStatus    @default(pending)
+  payoutStatus           PayoutStatus     @default(pending)
+  cancellationPolicy     String?          @db.Text
+  source                 BookingSource    @default(direct_request)
 
-  stripePaymentIntentId String?
-  stripeCustomerId      String?
-  stripePaymentMethodId String?
-  stripeSetupIntentId   String?
-  cancelledAt           DateTime?
-  cancelledByUserId     String?
+  stripePaymentIntentId   String?
+  stripeCustomerId        String?
+  stripePaymentMethodId   String?
+  stripeSetupIntentId     String?
+  cancelledAt             DateTime?
+  cancelledByUserId       String?
   // Cancellation settlement: how much of the client's payment went back, and
   // whether the settlement has run (it only ever runs once per booking).
-  refundRatio           Float?
-  refundedAmount        Float         @default(0)
-  cancellationSettledAt DateTime?
+  refundRatio             Float?
+  refundedAmount          Float     @default(0)
+  cancellationSettledAt   DateTime?
   // Risk controls on payouts. Held payouts follow the less-trusted party's
   // level; a share of large bookings is reserved for a while; a chargeback
   // freezes anything not yet paid out.
-  payoutHoldDays        Int?
-  payoutReserveAmount   Float         @default(0)
-  payoutReserveReleaseAt   DateTime?
-  payoutReserveReleasedAt  DateTime?
-  chargebackAt          DateTime?
-  payoutsFrozenAt       DateTime?
+  payoutHoldDays          Int?
+  payoutReserveAmount     Float     @default(0)
+  payoutReserveReleaseAt  DateTime?
+  payoutReserveReleasedAt DateTime?
+  chargebackAt            DateTime?
+  payoutsFrozenAt         DateTime?
 
-  negotiationStatus  NegotiationStatus @default(none)
-  proposedFee        Float?
-  proposedByUserId   String?
-  responseDeadline   DateTime?
-  payoutReleaseAt    DateTime?
+  negotiationStatus NegotiationStatus @default(none)
+  proposedFee       Float?
+  proposedByUserId  String?
+  responseDeadline  DateTime?
+  payoutReleaseAt   DateTime?
 
-  musician       MusicianProfile          @relation(fields: [musicianId], references: [id])
-  venue          VenueProfile             @relation(fields: [venueId], references: [id])
-  jobApplication JobApplication?          @relation(fields: [jobApplicationId], references: [id], onDelete: SetNull)
-  projectApplication ProjectApplication?  @relation(fields: [projectApplicationId], references: [id], onDelete: SetNull)
-  transactions   MarketplaceTransaction[]
-  milestones     BookingMilestone[]
-  disputes       BookingDispute[]
-  extensions     BookingExtension[]
-  waivers        LateFeeWaiver[]
-  strikes        CreatorStrike[]
-  review         Review?
+  musician           MusicianProfile          @relation(fields: [musicianId], references: [id])
+  venue              VenueProfile             @relation(fields: [venueId], references: [id])
+  jobApplication     JobApplication?          @relation(fields: [jobApplicationId], references: [id], onDelete: SetNull)
+  projectApplication ProjectApplication?      @relation(fields: [projectApplicationId], references: [id], onDelete: SetNull)
+  transactions       MarketplaceTransaction[]
+  milestones         BookingMilestone[]
+  disputes           BookingDispute[]
+  extensions         BookingExtension[]
+  waivers            LateFeeWaiver[]
+  strikes            CreatorStrike[]
+  review             Review?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -540,20 +549,20 @@ model Booking {
 }
 
 model BookingDispute {
-  id             String           @id @default(cuid())
-  bookingId      String
-  kind           DisputeKind
-  timing         DisputeTiming
-  status         DisputeStatus    @default(pending_response)
-  initiatedBy    DisputeInitiator
-  initiatorUserId String
-  reason         String           @default("") @db.Text
+  id                    String           @id @default(cuid())
+  bookingId             String
+  kind                  DisputeKind
+  timing                DisputeTiming
+  status                DisputeStatus    @default(pending_response)
+  initiatedBy           DisputeInitiator
+  initiatorUserId       String
+  reason                String           @default("") @db.Text
   requestedRefundAmount Float?
-  responseDeadline DateTime?
-  respondedAt    DateTime?
-  resolvedAt     DateTime?
-  resolvedByUserId String?
-  resolutionNotes String?         @db.Text
+  responseDeadline      DateTime?
+  respondedAt           DateTime?
+  resolvedAt            DateTime?
+  resolvedByUserId      String?
+  resolutionNotes       String?          @db.Text
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
@@ -593,38 +602,39 @@ model MembershipTier {
 
   venues VenueProfile[]
 }
+
 model JobListing {
-  id                    String           @id @default(cuid())
-  venueId               String
-  title                 String
-  description           String           @default("") @db.Text
-  eventType             String           @default("Live performance")
-  eventDate             DateTime?
-  startTime             String?
-  endTime               String?
-  timeZone              String           @default("Europe/Brussels")
-  eventStartsAt         DateTime?
-  eventEndsAt           DateTime?
-  externalVenueName     String           @default("")
-  stageSpecs            String           @default("") @db.Text
-  useVenueEquipment     Boolean          @default(true)
-  eventEquipment        Json             @default("[]")
-  venueAddress          String           @default("")
-  location              String           @default("")
-  budgetMin             Float            @default(0)
-  budgetMax             Float            @default(0)
-  hideBudget            Boolean          @default(false)
-  currency              String           @default("EUR")
-  categories            Json             @default("[]")
-  genres                Json             @default("[]")
-  requiredServices      Json             @default("[]")
-  equipmentProvided     Json             @default("[]")
+  id                       String             @id @default(cuid())
+  venueId                  String
+  title                    String
+  description              String             @default("") @db.Text
+  eventType                String             @default("Live performance")
+  eventDate                DateTime?
+  startTime                String?
+  endTime                  String?
+  timeZone                 String             @default("Europe/Brussels")
+  eventStartsAt            DateTime?
+  eventEndsAt              DateTime?
+  externalVenueName        String             @default("")
+  stageSpecs               String             @default("") @db.Text
+  useVenueEquipment        Boolean            @default(true)
+  eventEquipment           Json               @default("[]")
+  venueAddress             String             @default("")
+  location                 String             @default("")
+  budgetMin                Float              @default(0)
+  budgetMax                Float              @default(0)
+  hideBudget               Boolean            @default(false)
+  currency                 String             @default("EUR")
+  categories               Json               @default("[]")
+  genres                   Json               @default("[]")
+  requiredServices         Json               @default("[]")
+  equipmentProvided        Json               @default("[]")
   offeredPaymentStructures PaymentStructure[] @default([full_sum])
-  depositPercent        Int              @default(30)
-  applicationDeadline   DateTime?
-  status                JobListingStatus @default(draft)
-  isPromoted            Boolean          @default(false)
-  visibilityScore       Float            @default(0)
+  depositPercent           Int                @default(30)
+  applicationDeadline      DateTime?
+  status                   JobListingStatus   @default(draft)
+  isPromoted               Boolean            @default(false)
+  visibilityScore          Float              @default(0)
 
   venue              VenueProfile        @relation(fields: [venueId], references: [id], onDelete: Cascade)
   applications       JobApplication[]
@@ -642,18 +652,18 @@ model JobListing {
 }
 
 model JobListingSlot {
-  id           String  @id @default(cuid())
-  jobListingId String
-  label        String
-  order        Int     @default(0)
-  filled       Boolean @default(false)
+  id                      String  @id @default(cuid())
+  jobListingId            String
+  label                   String
+  order                   Int     @default(0)
+  filled                  Boolean @default(false)
   reservedByApplicationId String? @unique
-  budgetMin    Float?
-  budgetMax    Float?
-  startTime    String?
-  endTime      String?
+  budgetMin               Float?
+  budgetMax               Float?
+  startTime               String?
+  endTime                 String?
 
-  jobListing  JobListing       @relation(fields: [jobListingId], references: [id], onDelete: Cascade)
+  jobListing   JobListing       @relation(fields: [jobListingId], references: [id], onDelete: Cascade)
   applications JobApplication[]
 
   createdAt DateTime @default(now())
@@ -663,18 +673,18 @@ model JobListingSlot {
 }
 
 model JobApplication {
-  id                String               @id @default(cuid())
-  jobListingId      String
-  musicianId        String
-  slotId            String?
-  coverMessage      String               @default("") @db.Text
-  proposedFee       Float?
-  availabilityNotes String?              @db.Text
-  availabilityConfirmed Boolean          @default(false)
-  paymentAttempt    Int                  @default(0)
-  selectedPaymentStructure PaymentStructure @default(full_sum)
-  proposedMilestones Json?
-  status            JobApplicationStatus @default(submitted)
+  id                       String               @id @default(cuid())
+  jobListingId             String
+  musicianId               String
+  slotId                   String?
+  coverMessage             String               @default("") @db.Text
+  proposedFee              Float?
+  availabilityNotes        String?              @db.Text
+  availabilityConfirmed    Boolean              @default(false)
+  paymentAttempt           Int                  @default(0)
+  selectedPaymentStructure PaymentStructure     @default(full_sum)
+  proposedMilestones       Json?
+  status                   JobApplicationStatus @default(submitted)
 
   jobListing JobListing      @relation(fields: [jobListingId], references: [id], onDelete: Cascade)
   musician   MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
@@ -698,21 +708,21 @@ model JobApplication {
 // project" mode on the same model, so each stays simpler and the event-only
 // fields (startTime/endTime/venueAddress/slots) never need to be optional.
 model ProjectListing {
-  id                String               @id @default(cuid())
-  venueId           String
-  title             String
-  description       String               @default("") @db.Text
-  deadline          DateTime?
-  budgetMin         Float                @default(0)
-  budgetMax         Float                @default(0)
-  hideBudget        Boolean              @default(false)
-  currency          String               @default("EUR")
-  categories        Json                 @default("[]")
-  genres            Json                 @default("[]")
-  requiredServices  Json                 @default("[]")
+  id                       String             @id @default(cuid())
+  venueId                  String
+  title                    String
+  description              String             @default("") @db.Text
+  deadline                 DateTime?
+  budgetMin                Float              @default(0)
+  budgetMax                Float              @default(0)
+  hideBudget               Boolean            @default(false)
+  currency                 String             @default("EUR")
+  categories               Json               @default("[]")
+  genres                   Json               @default("[]")
+  requiredServices         Json               @default("[]")
   offeredPaymentStructures PaymentStructure[] @default([full_sum])
-  depositPercent    Int                  @default(30)
-  status            JobListingStatus     @default(draft)
+  depositPercent           Int                @default(30)
+  status                   JobListingStatus   @default(draft)
 
   venue        VenueProfile         @relation(fields: [venueId], references: [id], onDelete: Cascade)
   applications ProjectApplication[]
@@ -726,16 +736,16 @@ model ProjectListing {
 }
 
 model ProjectApplication {
-  id           String               @id @default(cuid())
-  projectListingId String
-  musicianId   String
-  coverMessage String               @default("") @db.Text
-  proposedFee  Float?
-  selectedPaymentStructure PaymentStructure @default(full_sum)
-  proposedMilestones Json?
+  id                       String               @id @default(cuid())
+  projectListingId         String
+  musicianId               String
+  coverMessage             String               @default("") @db.Text
+  proposedFee              Float?
+  selectedPaymentStructure PaymentStructure     @default(full_sum)
+  proposedMilestones       Json?
   // Required when the listing has no deadline: the date the creative commits to deliver by.
-  proposedDeliveryDate DateTime?
-  status       JobApplicationStatus @default(submitted)
+  proposedDeliveryDate     DateTime?
+  status                   JobApplicationStatus @default(submitted)
 
   projectListing ProjectListing  @relation(fields: [projectListingId], references: [id], onDelete: Cascade)
   musician       MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
@@ -770,7 +780,7 @@ model MarketplaceTransaction {
   // Total returned to the client from this charge so far.
   refundedAmount       Float         @default(0)
 
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   payouts Payout[]
 
   createdAt DateTime @default(now())
@@ -783,18 +793,18 @@ model MarketplaceTransaction {
 }
 
 model Payout {
-  id                 String       @id @default(cuid())
-  transactionId      String
-  musicianId         String
-  providerPayoutId   String?
-  amount             Float        @default(0)
-  currency           String       @default("EUR")
-  status             PayoutStatus @default(pending)
-  scheduledFor       DateTime?
-  paidAt             DateTime?
+  id               String       @id @default(cuid())
+  transactionId    String
+  musicianId       String
+  providerPayoutId String?
+  amount           Float        @default(0)
+  currency         String       @default("EUR")
+  status           PayoutStatus @default(pending)
+  scheduledFor     DateTime?
+  paidAt           DateTime?
   // Set when a transfer was (partly) pulled back after a refund or lost chargeback.
-  reversedAmount     Float        @default(0)
-  reversedAt         DateTime?
+  reversedAmount   Float        @default(0)
+  reversedAt       DateTime?
 
   transaction MarketplaceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   musician    MusicianProfile        @relation(fields: [musicianId], references: [id], onDelete: Cascade)
@@ -808,16 +818,16 @@ model Payout {
 }
 
 model PromotionPricingOption {
-  id             String                @id @default(cuid())
-  name           String
-  placement      PromotionPlacement
-  billingModel   PromotionBillingModel
-  price          Float                 @default(0)
-  currency       String                @default("EUR")
-  durationDays   Int?
-  includedViews  Int?
-  description    String                @default("") @db.Text
-  active         Boolean               @default(true)
+  id            String                @id @default(cuid())
+  name          String
+  placement     PromotionPlacement
+  billingModel  PromotionBillingModel
+  price         Float                 @default(0)
+  currency      String                @default("EUR")
+  durationDays  Int?
+  includedViews Int?
+  description   String                @default("") @db.Text
+  active        Boolean               @default(true)
 
   campaigns PromotionCampaign[]
 
@@ -902,7 +912,7 @@ model CategorySubtype {
   name    String
   slug    String @unique
 
-  group           CategoryGroup           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group           CategoryGroup          @relation(fields: [groupId], references: [id], onDelete: Cascade)
   instrumentTypes InstrumentType[]
   picks           MusicianCategoryPick[]
 
@@ -996,9 +1006,9 @@ model Service {
 }
 
 model MusicianService {
-  id         String  @id @default(cuid())
-  musicianId String
-  serviceId  String
+  id               String  @id @default(cuid())
+  musicianId       String
+  serviceId        String
   portfolioAlbumId String?
 
   musician       MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
@@ -1034,23 +1044,23 @@ enum EquipmentStatus {
 }
 
 model EquipmentItem {
-  id          String          @id @default(cuid())
-  name        String
-  slug        String          @unique
-  category    String          @default("Other")
-  group       String          @default("other")
-  kind        EquipmentKind   @default(hardware)
-  source      EquipmentSource @default(custom)
-  externalId  String?
-  path        String          @default("")
-  description String?
-  status      EquipmentStatus @default(active)
+  id            String          @id @default(cuid())
+  name          String
+  slug          String          @unique
+  category      String          @default("Other")
+  group         String          @default("other")
+  kind          EquipmentKind   @default(hardware)
+  source        EquipmentSource @default(custom)
+  externalId    String?
+  path          String          @default("")
+  description   String?
+  status        EquipmentStatus @default(active)
   // Set when an admin edits name/category/group; syncs then leave those
   // fields alone.
-  adminLocked   Boolean   @default(false)
+  adminLocked   Boolean         @default(false)
   // Imported one-off by an admin rather than produced by a sync query, so a
   // sync never retires it for being absent from its results.
-  addedManually Boolean   @default(false)
+  addedManually Boolean         @default(false)
   lastSyncedAt  DateTime?
 
   musicianNeeds  MusicianEquipmentNeed[]
@@ -1092,11 +1102,11 @@ model EquipmentSyncRun {
 }
 
 model MusicianEquipmentNeed {
-  id          String  @id @default(cuid())
+  id          String @id @default(cuid())
   musicianId  String
   equipmentId String
-  quantity    Int     @default(1)
-  notes       String  @default("")
+  quantity    Int    @default(1)
+  notes       String @default("")
 
   musician  MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
   equipment EquipmentItem   @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
@@ -1188,9 +1198,9 @@ model Conversation {
   kind          ConversationKind @default(p2p_match)
   lastMessageAt DateTime?
 
-  participants ConversationParticipant[]
-  messages     Message[]
-  match        P2PMatch?
+  participants          ConversationParticipant[]
+  messages              Message[]
+  match                 P2PMatch?
   artistCallApplication ArtistOpenCallApplication?
 
   createdAt DateTime @default(now())
@@ -1354,7 +1364,7 @@ model ArtistOpenCall {
   description String             @default("") @db.Text
   status      JobListingStatus   @default(published)
 
-  poster       MusicianProfile              @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  poster       MusicianProfile             @relation(fields: [posterId], references: [id], onDelete: Cascade)
   applications ArtistOpenCallApplication[]
 
   createdAt DateTime @default(now())
@@ -1398,29 +1408,29 @@ model CardFingerprint {
 // Milestone-paid marketplace bookings: each milestone is charged and
 // transferred when the client approves it (see api/bookings/[id]/milestones).
 model BookingMilestone {
-  id        String          @id @default(cuid())
-  bookingId String
-  label     String
-  amount    Float
-  order     Int             @default(0)
-  status    MilestoneStatus @default(pending)
+  id                    String          @id @default(cuid())
+  bookingId             String
+  label                 String
+  amount                Float
+  order                 Int             @default(0)
+  status                MilestoneStatus @default(pending)
   stripePaymentIntentId String?
   // When this milestone is due, and the clock for funding it.
-  dueDate       DateTime?
-  fundingDueAt  DateTime?
-  fundedAt      DateTime?
-  submittedAt DateTime?
-  approvedAt  DateTime?
-  paidAt      DateTime?
+  dueDate               DateTime?
+  fundingDueAt          DateTime?
+  fundedAt              DateTime?
+  submittedAt           DateTime?
+  approvedAt            DateTime?
+  paidAt                DateTime?
   // Payout to the creator once the client approves, after the trust-based hold.
-  payoutStatus     PayoutStatus @default(pending)
-  payoutReleaseAt  DateTime?
-  payoutHoldDays   Int?
+  payoutStatus          PayoutStatus    @default(pending)
+  payoutReleaseAt       DateTime?
+  payoutHoldDays        Int?
   // Late fee taken off (refunded to the client) when the milestone was approved.
-  lateDays         Int          @default(0)
-  lateFeePercent   Float        @default(0)
+  lateDays              Int             @default(0)
+  lateFeePercent        Float           @default(0)
 
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking    Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   extensions BookingExtension[]
   waivers    LateFeeWaiver[]
 
@@ -1436,7 +1446,9 @@ enum ExtensionStatus {
   declined
 }
 
-/** A creative's request for more time on a project or on one milestone. At most two can be accepted per target. */
+/**
+ * A creative's request for more time on a project or on one milestone. At most two can be accepted per target.
+ */
 model BookingExtension {
   id          String          @id @default(cuid())
   bookingId   String
@@ -1447,7 +1459,7 @@ model BookingExtension {
   status      ExtensionStatus @default(pending)
   decidedAt   DateTime?
 
-  booking   Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking   Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   milestone BookingMilestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
@@ -1456,14 +1468,16 @@ model BookingExtension {
   @@index([milestoneId])
 }
 
-/** The client waives the late fee for one stage of lateness (1 = past the original date, 2 = past the first extension). */
+/**
+ * The client waives the late fee for one stage of lateness (1 = past the original date, 2 = past the first extension).
+ */
 model LateFeeWaiver {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   bookingId   String
   milestoneId String?
   stage       Int
 
-  booking   Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking   Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   milestone BookingMilestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
@@ -1472,15 +1486,17 @@ model LateFeeWaiver {
   @@index([bookingId])
 }
 
-/** A mark against a creative who stayed late past their final date. Expires after 12 months. */
+/**
+ * A mark against a creative who stayed late past their final date. Expires after 12 months.
+ */
 model CreatorStrike {
-  id          String   @id @default(cuid())
-  musicianId  String
-  bookingId   String
-  milestoneId String?
-  reason      String
-  expiresAt   DateTime
-  removedAt   DateTime?
+  id              String    @id @default(cuid())
+  musicianId      String
+  bookingId       String
+  milestoneId     String?
+  reason          String
+  expiresAt       DateTime
+  removedAt       DateTime?
   removedByUserId String?
 
   musician MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
@@ -1490,4 +1506,86 @@ model CreatorStrike {
 
   @@index([musicianId])
   @@index([bookingId])
+}
+
+/// A piece of work on an artist's portfolio: a reel, film, video or listening link, with details and tags.
+model PortfolioWork {
+  id          String   @id @default(cuid())
+  musicianId  String
+  url         String
+  title       String   @default("")
+  description String   @default("") @db.Text
+  year        Int?
+  role        String   @default("")
+  featured    Boolean  @default(false)
+  position    Int      @default(0)
+  /**
+   * Genre subtype slugs.
+   */
+  genreSlugs  String[] @default([])
+  /**
+   * Film/audiovisual format slugs (see src/lib/film-formats.ts).
+   */
+  formatSlugs String[] @default([])
+
+  musician MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([musicianId, position])
+}
+
+enum EndorsementAudience {
+  members
+  anyone
+}
+
+enum EndorsementStatus {
+  pending
+  approved
+  hidden
+}
+
+/// A link an artist sends to people they've worked with, asking for an endorsement.
+model EndorsementInvite {
+  id         String              @id @default(cuid())
+  musicianId String
+  token      String              @unique
+  audience   EndorsementAudience @default(members)
+  label      String              @default("")
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  musician     MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  endorsements Endorsement[]
+
+  createdAt DateTime @default(now())
+
+  @@index([musicianId])
+}
+
+model Endorsement {
+  id             String            @id @default(cuid())
+  musicianId     String
+  inviteId       String?
+  /// Set when the endorser was signed in. Off-site endorsements have no account.
+  endorserUserId String?
+  endorserName   String
+  endorserEmail  String?
+  endorserRole   String            @default("")
+  relationship   String            @default("")
+  message        String            @db.Text
+  /// The endorser has a completed booking with this artist on the platform.
+  workedTogether Boolean           @default(false)
+  status         EndorsementStatus @default(pending)
+  approvedAt     DateTime?
+
+  musician MusicianProfile    @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  invite   EndorsementInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@unique([musicianId, endorserUserId])
+  @@index([musicianId, status])
 }

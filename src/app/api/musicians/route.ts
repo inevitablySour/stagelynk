@@ -9,6 +9,7 @@ export async function GET(request: Request) {
     ...Object.fromEntries(searchParams),
     genre: searchParams.getAll("genre"),
     category: searchParams.getAll("category"),
+    format: searchParams.getAll("format"),
   });
   if (!parsed.success) {
     return NextResponse.json({ success: false, message: "Invalid discovery filters" }, { status: 400 });

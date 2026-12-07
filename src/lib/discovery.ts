@@ -20,6 +20,7 @@ export async function discoverArtists(filters: z.infer<typeof discoveryQuerySche
       categoryPicks: { include: { subtype: { include: { group: true } }, instrumentType: true } },
       services: { include: { service: true } },
       albums: { include: { tracks: true } },
+      portfolioWorks: { select: { genreSlugs: true, formatSlugs: true } },
       credentials: true,
       availabilitySlots: true,
       bookings: {
@@ -40,7 +41,13 @@ export async function discoverArtists(filters: z.infer<typeof discoveryQuerySche
     const genreSlugs = profile.genrePicks.map((p) => p.subtype.slug);
     const customGenreLabels = profile.genrePicks.map((p) => p.customLabel).filter((v): v is string => Boolean(v));
     if (filters.q && !includesTag([profile.stageName, profile.location, ...profile.instruments, ...customGenreLabels], filters.q)) return false;
-    if (filters.genre.length && !filters.genre.some((genre) => genreSlugs.includes(genre) || includesTag(customGenreLabels, genre))) return false;
+    // A genre filter also finds artists whose individual works, releases or tracks are tagged with it.
+    const workGenres = new Set([
+      ...profile.portfolioWorks.flatMap((w) => w.genreSlugs),
+      ...profile.albums.flatMap((a) => [...a.genreSlugs, ...a.tracks.flatMap((t) => t.genreSlugs)]),
+    ]);
+    if (filters.genre.length && !filters.genre.some((genre) => genreSlugs.includes(genre) || workGenres.has(genre) || includesTag(customGenreLabels, genre))) return false;
+    if (filters.format.length && !profile.portfolioWorks.some((w) => w.formatSlugs.some((f) => filters.format.includes(f)))) return false;
 
     if (filters.availableOn) {
       const day = Date.parse(filters.availableOn);

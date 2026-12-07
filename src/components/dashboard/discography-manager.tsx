@@ -11,6 +11,7 @@ import { ImageUploadButton } from "@/components/common/image-upload-button";
 import { discardUpload } from "@/lib/upload-client";
 import { TrackPlayer } from "@/components/common/track-player";
 import { AudioClipEditor } from "@/components/common/audio-clip-editor";
+import { GenreTagPicker } from "@/components/common/genre-tag-picker";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 
 interface TrackDraft {
@@ -23,7 +24,8 @@ export interface AlbumRow {
   id: string;
   title: string;
   source: string;
-  tracks: { id: string; title: string }[];
+  genreSlugs: string[];
+  tracks: { id: string; title: string; genreSlugs: string[] }[];
 }
 
 export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
@@ -37,6 +39,17 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState(albums);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [tagging, setTagging] = useState<string | null>(null);
+  const [tagMessage, setTagMessage] = useState<string | null>(null);
+  const setAlbumTags = (id: string, genreSlugs: string[]) => setRows((prev) => prev.map((a) => (a.id === id ? { ...a, genreSlugs } : a)));
+  const setTrackTags = (id: string, trackId: string, genreSlugs: string[]) => setRows((prev) => prev.map((a) => (a.id === id ? { ...a, tracks: a.tracks.map((t) => (t.id === trackId ? { ...t, genreSlugs } : t)) } : a)));
+  async function saveTags(album: AlbumRow) {
+    setTagMessage(null);
+    const res = await fetch(`/api/discography/${album.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ genreSlugs: album.genreSlugs, tracks: album.tracks.map((t) => ({ id: t.id, genreSlugs: t.genreSlugs })) }) });
+    const json = await res.json().catch(() => null);
+    setTagMessage(json?.success ? "Tags saved." : json?.message ?? "Couldn't save tags.");
+    if (json?.success) setTagging(null);
+  }
   const [spotifyArtistId, setSpotifyArtistId] = useState("");
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -83,7 +96,7 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
         setError(json.message ?? "Unable to save album.");
         return;
       }
-      setRows((prev) => [{ id: json.data.id, title: json.data.title, source: "manual", tracks: json.data.tracks }, ...prev]);
+      setRows((prev) => [{ id: json.data.id, title: json.data.title, source: "manual", genreSlugs: [], tracks: json.data.tracks.map((t: { id: string; title: string }) => ({ id: t.id, title: t.title, genreSlugs: [] })) }, ...prev]);
       setAlbumTitle("");
       setReleaseYear(String(new Date().getFullYear()));
       setTracks([{ title: "", genre: "", previewUrl: "" }]);
@@ -119,7 +132,8 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
           id: a.id,
           title: a.title,
           source: a.source,
-          tracks: a.tracks,
+          genreSlugs: [],
+          tracks: a.tracks.map((t) => ({ id: t.id, title: t.title, genreSlugs: [] })),
         })),
         ...prev,
       ]);
@@ -283,24 +297,31 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
         <CardContent className="space-y-3">
           {rows.length === 0 && <p className="text-sm text-stone-500 text-center py-6">No releases yet. Add your first album above.</p>}
           {rows.map((album) => (
-            <div key={album.id} className="flex items-center justify-between rounded-lg border border-stone-100 p-3">
-              <div>
-                <h4 className="font-medium">{album.title}</h4>
-                <p className="text-sm text-stone-500">{album.tracks.length} track{album.tracks.length !== 1 ? "s" : ""}</p>
+            <div key={album.id} className="rounded-lg border border-stone-100 p-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-medium">{album.title}</h4>
+                  <p className="text-sm text-stone-500">{album.tracks.length} track{album.tracks.length !== 1 ? "s" : ""}{album.genreSlugs.length > 0 ? ` · ${album.genreSlugs.length} genre tag${album.genreSlugs.length !== 1 ? "s" : ""}` : ""}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={album.source === "spotify" ? "default" : album.source === "apple_music" ? "secondary" : "outline"}>
+                    {album.source === "spotify" ? "Spotify" : album.source === "apple_music" ? "Apple Music" : "Manual"}
+                  </Badge>
+                  <Button variant="outline" size="sm" onClick={() => { setTagging(tagging === album.id ? null : album.id); setTagMessage(null); }}>Tags</Button>
+                  <Button variant="outline" size="icon" aria-label={`Delete ${album.title}`} onClick={() => handleDelete(album.id)} disabled={deletingId === album.id}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={album.source === "spotify" ? "default" : album.source === "apple_music" ? "secondary" : "outline"}>
-                  {album.source === "spotify" ? "Spotify" : album.source === "apple_music" ? "Apple Music" : "Manual"}
-                </Badge>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => handleDelete(album.id)}
-                  disabled={deletingId === album.id}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+              {tagging === album.id && (
+                <div className="mt-3 space-y-3 border-t border-stone-100 pt-3">
+                  <div><p className="mb-1.5 text-xs font-medium text-stone-500">Release genres (they make it appear in genre searches)</p><GenreTagPicker value={album.genreSlugs} onChange={(next) => setAlbumTags(album.id, next)} /></div>
+                  {album.tracks.map((t) => (
+                    <div key={t.id}><p className="mb-1 text-xs text-stone-500">{t.title}</p><GenreTagPicker value={t.genreSlugs} onChange={(next) => setTrackTags(album.id, t.id, next)} label="track genres" /></div>
+                  ))}
+                  <div className="flex items-center gap-3"><Button size="sm" onClick={() => saveTags(album)}>Save tags</Button>{tagMessage && <span className="text-xs text-stone-500">{tagMessage}</span>}</div>
+                </div>
+              )}
             </div>
           ))}
         </CardContent>

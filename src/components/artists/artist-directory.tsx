@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArtistCard } from "@/components/artists/artist-card";
 import { HierarchicalPicker } from "@/components/common/hierarchical-picker";
 import { GENRE_GROUPS, CATEGORY_GROUPS } from "@/config";
+import { FILM_FORMATS } from "@/lib/film-formats";
 import type { MusicianProfile } from "@/types";
 
 const GENRE_PICKER_GROUPS = GENRE_GROUPS.map((g) => ({
@@ -28,6 +29,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [selectedCategoryGroups, setSelectedCategoryGroups] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedFormats, setSelectedFormats] = useState<string[]>([]);
   const [location, setLocation] = useState("");
   const [minRating, setMinRating] = useState("");
   const [experienceMin, setExperienceMin] = useState("");
@@ -86,6 +88,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
     setSelectedGenres([]);
     setSelectedCategoryGroups([]);
     setSelectedCategories([]);
+    setSelectedFormats([]);
     setLocation("");
     setMinRating("");
     setExperienceMin("");
@@ -102,6 +105,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
         query,
         selectedGenres,
         selectedCategories,
+        selectedFormats,
         location,
         minRating,
         experienceMin,
@@ -110,7 +114,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
         blindScout,
         instrument, maxFee, sortBy, credentialType,
       }),
-    [query, selectedGenres, selectedCategories, location, minRating, experienceMin, hasCredentials, availableOn, blindScout, instrument, maxFee, sortBy, credentialType]
+    [query, selectedGenres, selectedCategories, selectedFormats, location, minRating, experienceMin, hasCredentials, availableOn, blindScout, instrument, maxFee, sortBy, credentialType]
   );
 
   useEffect(() => {
@@ -119,6 +123,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
     if (query) params.set("q", query);
     selectedGenres.forEach((g) => params.append("genre", g));
     selectedCategories.forEach((c) => params.append("category", c));
+    selectedFormats.forEach((f) => params.append("format", f));
     if (location) params.set("location", location);
     if (!blindScout && minRating) params.set("minRating", minRating);
     if (experienceMin) params.set("experienceMin", experienceMin);
@@ -215,6 +220,19 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
               groupLabel="Genre"
               childLabel="Subgenre"
             />
+          </div>
+
+          <div>
+            <p className="mb-2 text-xs font-medium text-stone-500">Film &amp; video format</p>
+            <div className="flex flex-wrap gap-2">
+              {FILM_FORMATS.map((f) => (
+                <button key={f.slug} type="button" aria-pressed={selectedFormats.includes(f.slug)}
+                  onClick={() => setSelectedFormats((prev) => (prev.includes(f.slug) ? prev.filter((x) => x !== f.slug) : [...prev, f.slug]))}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${selectedFormats.includes(f.slug) ? "border-brand bg-brand text-surface" : "border-line text-muted hover:text-ink"}`}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>

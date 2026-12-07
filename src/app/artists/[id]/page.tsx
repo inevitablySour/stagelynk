@@ -16,11 +16,12 @@ import { BookingRequestCard } from "@/components/artists/booking-request-card";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 import type { SocialLinks } from "@/types";
 import { formatMoney } from "@/lib/marketplace-fees";
-import { MediaPlayer } from "@/components/artists/media-player";
 import type { Metadata } from "next";
 import { ShareButton } from "@/components/common/share-button";
 import { siteUrl } from "@/lib/site-url";
 import { APP_NAME } from "@/config";
+import { PortfolioWorkCard } from "@/components/artists/portfolio-work-card";
+import { sortWorks } from "@/lib/portfolio";
 import { getReliability } from "@/lib/reliability";
 import { PortfolioRelease } from "@/components/artists/portfolio-release";
 
@@ -56,6 +57,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
       },
       equipmentNeeds: { include: { equipment: true } },
       equipmentOwned: { include: { equipment: true } },
+      portfolioWorks: true,
     },
   });
 
@@ -63,6 +65,9 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
 
   const artist = serializeMusicianProfile(profile);
   const reliability = await getReliability(profile.id);
+  const works = sortWorks(profile.portfolioWorks);
+  const tagSlugs = [...new Set([...works.flatMap((w) => w.genreSlugs), ...profile.albums.flatMap((a) => a.genreSlugs)])];
+  const genreNames = Object.fromEntries((await prisma.genreSubtype.findMany({ where: { slug: { in: tagSlugs } }, select: { slug: true, name: true } })).map((g) => [g.slug, g.name]));
   const session = await auth();
   const viewer = session?.user ? { role: session.user.role, isOwner: session.user.id === artist.userId } : null;
 
@@ -175,18 +180,26 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
               <Card id="work" className="profile-section overflow-hidden">
                 <CardHeader className="gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div><p className="eyebrow mb-2">Let the work speak</p><CardTitle className="text-xl leading-tight sm:text-2xl">Selected work</CardTitle></div>
-                  <Badge variant="outline">{artist.discography.length} {artist.discography.length === 1 ? "release" : "releases"}</Badge>
+                  <Badge variant="outline">{works.length} {works.length === 1 ? "work" : "works"} · {artist.discography.length} {artist.discography.length === 1 ? "release" : "releases"}</Badge>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {artist.discography.length === 0 && !(artist.featuredMedia?.length) && (
+                  {artist.discography.length === 0 && works.length === 0 && (
                     <div className="empty-state">
                       <AudioLines className="mx-auto mb-4 h-8 w-8 text-brand" />
                       <h3 className="font-semibold text-ink">A portfolio in the making</h3>
                       <p className="mt-2 text-sm leading-6 text-muted">Work samples haven&apos;t been added yet. Explore their links for more of their creative world.</p>
                     </div>
                   )}
-                  {(artist.featuredMedia ?? []).map((item) => <MediaPlayer key={item.url} item={item} />)}
-                  {artist.discography.map((album) => <PortfolioRelease key={album.id} album={album} />)}
+                  {works.map((work) => <PortfolioWorkCard key={work.id} work={work} genreNames={genreNames} />)}
+                  {artist.discography.map((album) => {
+                    const tags = profile.albums.find((a) => a.id === album.id)?.genreSlugs ?? [];
+                    return (
+                      <div key={album.id} className="space-y-2">
+                        <PortfolioRelease album={album} />
+                        {tags.length > 0 && <div className="flex flex-wrap gap-1.5 px-1">{tags.map((slug) => <Badge key={slug} variant="outline" className="text-[10px]">{genreNames[slug] ?? slug}</Badge>)}</div>}
+                      </div>
+                    );
+                  })}
                 </CardContent>
               </Card>
 

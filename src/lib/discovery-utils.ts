@@ -15,6 +15,8 @@ export const discoveryQuerySchema = z.object({
   instrument: z.string().trim().max(60).default(""),
   genre: z.array(z.string().max(80)).max(30).default([]),
   category: z.array(z.string().max(80)).max(20).default([]),
+  /** Film/audiovisual format slugs; matches artists with a portfolio work tagged with any of them. */
+  format: z.array(z.string().max(80)).max(12).default([]),
   minRating: z.coerce.number().min(0).max(10).optional(),
   experienceMin: z.coerce.number().int().min(0).max(100).optional(),
   maxFee: z.coerce.number().min(0).max(1000000).optional(),
