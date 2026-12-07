@@ -32,16 +32,21 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
   const [proposedFee, setProposedFee] = useState("");
   const [structure, setStructure] = useState<PaymentStructure>("full_sum");
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(emptyMilestones());
+  const [deliveryDate, setDeliveryDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async (id: string) => {
+  const submit = async (id: string, hasDeadline: boolean) => {
+    if (!hasDeadline && structure !== "milestone" && !deliveryDate) {
+      setError("This project has no deadline, so say what date you'll deliver by.");
+      return;
+    }
     if (structure === "milestone") {
-      const parsed = milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount) }));
+      const parsed = milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount), dueDate: m.dueDate }));
       const sum = Math.round(parsed.reduce((total, m) => total + m.amount, 0) * 100) / 100;
-      if (!proposedFee || parsed.some((m) => !m.label || !(m.amount > 0)) || Math.abs(sum - Number(proposedFee)) > 0.005) {
-        setError("Enter your fee, name every milestone, and make the amounts add up to it.");
+      if (!proposedFee || parsed.some((m) => !m.label || !(m.amount > 0)) || milestones.some((m) => !m.dueDate) || Math.abs(sum - Number(proposedFee)) > 0.005) {
+        setError("Enter your fee, name every milestone, give each a due date, and make the amounts add up to it.");
         return;
       }
     }
@@ -54,8 +59,9 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
         body: JSON.stringify({
           coverMessage: coverMessage.trim() || undefined,
           proposedFee: proposedFee ? Number(proposedFee) : undefined,
+          proposedDeliveryDate: deliveryDate || undefined,
           selectedPaymentStructure: structure,
-          milestones: structure === "milestone" ? milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount) })) : undefined,
+          milestones: structure === "milestone" ? milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount), dueDate: m.dueDate })) : undefined,
         }),
       });
       const json = await res.json();
@@ -125,18 +131,25 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
                 />
                 <Input type="number" placeholder="Your proposed fee (optional)" value={proposedFee} onChange={(e) => setProposedFee(e.target.value)} />
                 <ApplicantPaymentField offered={p.offeredPaymentStructures} selected={structure} onSelect={setStructure} fee={Number(proposedFee) || 0} milestones={milestones} onMilestones={setMilestones} depositPercent={p.depositPercent} />
+                {!p.deadline && structure !== "milestone" && (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600" htmlFor={`delivery-${p.id}`}>The client didn&apos;t set a deadline. What date will you deliver by?</label>
+                    <Input id={`delivery-${p.id}`} type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
+                    <p className="mt-1 text-xs text-muted">The client sees this date before choosing you. A late fee applies if you deliver after it.</p>
+                  </div>
+                )}
                 {error && <p className="text-sm text-red-600">{error}</p>}
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setApplyingId(null)} disabled={busy}>
                     Cancel
                   </Button>
-                  <Button size="sm" onClick={() => submit(p.id)} disabled={busy}>
+                  <Button size="sm" onClick={() => submit(p.id, Boolean(p.deadline))} disabled={busy}>
                     {busy ? "Submitting…" : "Submit application"}
                   </Button>
                 </div>
               </div>
             ) : (
-              <Button size="sm" className="mt-4" onClick={() => { setApplyingId(p.id); setStructure(p.offeredPaymentStructures[0] ?? "full_sum"); setMilestones(emptyMilestones()); }}>
+              <Button size="sm" className="mt-4" onClick={() => { setApplyingId(p.id); setStructure(p.offeredPaymentStructures[0] ?? "full_sum"); setMilestones(emptyMilestones()); setDeliveryDate(""); }}>
                 Apply
               </Button>
             )}

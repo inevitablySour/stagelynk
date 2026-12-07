@@ -13,6 +13,8 @@ const depositPercent = z.number().int().min(10).max(90);
 export const milestoneInputSchema = z.object({
   label: z.string().trim().min(1, "Name every milestone").max(120),
   amount: money.refine((value) => value > 0, "Milestone amounts must be positive"),
+  // When this milestone is due. The late fee and the time for extra time are worked out from it.
+  dueDate: z.iso.date("Give every milestone a due date"),
 });
 const milestoneList = z.array(milestoneInputSchema).min(2, "Add at least two milestones").max(12);
 const timeOfDay = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
@@ -232,6 +234,8 @@ export const projectListingSchema = z.object({
 
 export const projectApplicationSchema = z.object({
   coverMessage: z.string().trim().max(2000).optional(),
+  // The date the creative commits to deliver by. Required when the listing has no deadline.
+  proposedDeliveryDate: z.iso.date().optional(),
   proposedFee: money.optional(),
   selectedPaymentStructure: paymentStructure.optional(),
   milestones: milestoneList.optional(),

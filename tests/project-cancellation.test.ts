@@ -65,8 +65,8 @@ test("only single-payment project bookings use the project rules", () => {
 
 test("delivered work shows when it is approved automatically", () => {
   const delivered = new Date("2026-12-05T10:00:00Z");
-  const state = serializeProject({ source: "project_application", paymentStructure: "full_sum", workStartedAt: null, deliveredAt: delivered, deliveryNote: "link", deliveryApprovedAt: null });
+  const state = serializeProject({ source: "project_application", paymentStructure: "full_sum", dueDate: null, eventDate: delivered, createdAt: delivered, workStartedAt: null, deliveredAt: delivered, deliveryNote: "link", deliveryApprovedAt: null });
   assert.equal(state.timed, true);
   assert.equal(state.reviewBy, "2026-12-08T10:00:00.000Z");
-  assert.equal(serializeProject({ source: "direct_request", paymentStructure: "full_sum", workStartedAt: null, deliveredAt: null, deliveryNote: null, deliveryApprovedAt: null }).reviewBy, null);
+  assert.equal(serializeProject({ source: "direct_request", paymentStructure: "full_sum", dueDate: null, eventDate: delivered, createdAt: delivered, workStartedAt: null, deliveredAt: null, deliveryNote: null, deliveryApprovedAt: null }).reviewBy, null);
 });

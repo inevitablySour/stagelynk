@@ -37,7 +37,9 @@ test("applicants may only pick an offered structure and must give milestones tha
   assert.deepEqual(validateApplicationPayment(["full_sum"], { selectedPaymentStructure: "milestone" }, 100), { ok: false, message: "That payment structure isn't offered for this listing." });
   assert.equal(validateApplicationPayment(["milestone"], {}, 100).ok, false);
   assert.equal(validateApplicationPayment(["milestone"], { milestones: [{ label: "A", amount: 40 }, { label: "B", amount: 50 }] }, 100).ok, false);
-  const ok = validateApplicationPayment(["full_sum", "milestone"], { selectedPaymentStructure: "milestone", milestones: [{ label: "A", amount: 40 }, { label: "B", amount: 60 }] }, 100);
+  const ok = validateApplicationPayment(["full_sum", "milestone"], { selectedPaymentStructure: "milestone", milestones: [{ label: "A", amount: 40, dueDate: "2999-01-01" }, { label: "B", amount: 60, dueDate: "2999-02-01" }] }, 100);
+  assert.equal(validateApplicationPayment(["milestone"], { milestones: [{ label: "A", amount: 40 }, { label: "B", amount: 60 }] }, 100).ok, false, "milestones need due dates");
+  assert.equal(validateApplicationPayment(["milestone"], { milestones: [{ label: "A", amount: 40, dueDate: "2999-02-01" }, { label: "B", amount: 60, dueDate: "2999-01-01" }] }, 100).ok, false, "dates must not go backwards");
   assert.equal(ok.ok, true);
   assert.equal(milestonesMatchFee([{ label: "A", amount: 33.33 }, { label: "B", amount: 66.67 }], 100), true);
   const single = validateApplicationPayment(["deposit_balance"], {}, 100);

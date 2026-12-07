@@ -41,7 +41,7 @@ export function OfferedStructuresField({ value, onChange, depositPercent, onDepo
   );
 }
 
-export type MilestoneDraft = { label: string; amount: string };
+export type MilestoneDraft = { label: string; amount: string; dueDate: string };
 
 /** Artist side: pick one of the offered structures; milestone details are mandatory when milestone is chosen. */
 export function ApplicantPaymentField({ offered, selected, onSelect, fee, milestones, onMilestones, depositPercent }: {
@@ -50,9 +50,9 @@ export function ApplicantPaymentField({ offered, selected, onSelect, fee, milest
   depositPercent: number;
 }) {
   const options = offered.length ? offered : (["full_sum"] as PaymentStructure[]);
-  const parsed: MilestoneInput[] = milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount) }));
+  const parsed: MilestoneInput[] = milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount), dueDate: m.dueDate }));
   const total = Math.round(parsed.reduce((sum, m) => sum + (Number.isFinite(m.amount) ? m.amount : 0), 0) * 100) / 100;
-  const matches = fee > 0 && parsed.every((m) => m.label && m.amount > 0) && milestonesMatchFee(parsed, fee);
+  const matches = fee > 0 && parsed.every((m) => m.label && m.amount > 0 && m.dueDate) && milestonesMatchFee(parsed, fee);
   return (
     <fieldset className="space-y-3">
       <legend className="mb-1.5 text-sm font-medium text-stone-700">How would you like to be paid?</legend>
@@ -71,17 +71,18 @@ export function ApplicantPaymentField({ offered, selected, onSelect, fee, milest
       {selected === "deposit_balance" && fee > 0 && <p className="text-xs text-muted">{depositPercent}% ({formatMoney(Math.round(fee * depositPercent) / 100)}) up front, the rest about 48 hours before the event.</p>}
       {selected === "milestone" && (
         <div className="space-y-2 rounded-xl border border-line p-3">
-          <p className="text-xs text-muted">Required: split your fee into milestones. The client pays each one when they approve it.</p>
+          <p className="text-xs text-muted">Required: split your fee into milestones with a due date for each. The client pays for each milestone before you start it, and it is released to you when they approve it. Late milestones carry a late fee.</p>
           {milestones.map((m, index) => (
             <div key={index} className="flex gap-2">
               <Input aria-label={`Milestone ${index + 1} name`} placeholder={`Milestone ${index + 1}, e.g. Rough mix`} value={m.label} onChange={(e) => onMilestones(milestones.map((x, i) => (i === index ? { ...x, label: e.target.value } : x)))} />
               <Input aria-label={`Milestone ${index + 1} amount`} className="w-28" type="number" min={0.01} step="0.01" placeholder="EUR" value={m.amount} onChange={(e) => onMilestones(milestones.map((x, i) => (i === index ? { ...x, amount: e.target.value } : x)))} />
+              <Input aria-label={`Milestone ${index + 1} due date`} className="w-36" type="date" value={m.dueDate} onChange={(e) => onMilestones(milestones.map((x, i) => (i === index ? { ...x, dueDate: e.target.value } : x)))} />
               {milestones.length > 2 && <Button type="button" variant="outline" size="sm" aria-label="Remove milestone" onClick={() => onMilestones(milestones.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4" /></Button>}
             </div>
           ))}
           <div className="flex items-center justify-between">
-            <Button type="button" variant="outline" size="sm" onClick={() => onMilestones([...milestones, { label: "", amount: "" }])}><Plus className="mr-1.5 h-4 w-4" />Add milestone</Button>
-            <p className={`text-xs ${matches ? "text-emerald-700" : "text-amber-700"}`}>{formatMoney(total)} of {formatMoney(fee)}{matches ? " ✓" : ": milestones must add up to your fee"}</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => onMilestones([...milestones, { label: "", amount: "", dueDate: "" }])}><Plus className="mr-1.5 h-4 w-4" />Add milestone</Button>
+            <p className={`text-xs ${matches ? "text-emerald-700" : "text-amber-700"}`}>{formatMoney(total)} of {formatMoney(fee)}{matches ? " ✓" : ": names, dates and amounts are all required, and amounts must add up to your fee"}</p>
           </div>
         </div>
       )}
@@ -89,4 +90,4 @@ export function ApplicantPaymentField({ offered, selected, onSelect, fee, milest
   );
 }
 
-export const emptyMilestones = (): MilestoneDraft[] => [{ label: "", amount: "" }, { label: "", amount: "" }];
+export const emptyMilestones = (): MilestoneDraft[] => [{ label: "", amount: "", dueDate: "" }, { label: "", amount: "", dueDate: "" }];

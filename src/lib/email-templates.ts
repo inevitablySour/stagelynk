@@ -181,14 +181,51 @@ export const emailBuilders = {
     },
   }),
 
-  deliveryApproved: (d: { projectTitle: string; auto: boolean; payoutAt: Date }): BuiltEmail => ({
+  deliveryApproved: (d: { projectTitle: string; auto: boolean; payoutAt: Date; lateFeePercent?: number }): BuiltEmail => ({
     sender: "noreply",
     subject: `"${d.projectTitle}" was approved`,
     content: {
       eyebrow: "Projects",
       heading: "Your delivery was approved",
-      paragraphs: [d.auto ? `The client didn't respond within the review window, so **${d.projectTitle}** was approved automatically.` : `The client approved **${d.projectTitle}**.`, `Your payout is expected on ${formatEmailDate(d.payoutAt)}.`],
+      paragraphs: [d.auto ? `The client didn't respond within the review window, so **${d.projectTitle}** was approved automatically.` : `The client approved **${d.projectTitle}**.`, ...(d.lateFeePercent ? [`Because the work was late, a late fee of ${Math.round(d.lateFeePercent * 100)}% was returned to the client.`] : []), `Your payout is expected on ${formatEmailDate(d.payoutAt)}.`],
       button: { label: "View your bookings", url: appUrl("/musician/bookings") },
+    },
+  }),
+
+  extensionRequest: (d: { artistName: string; title: string; currentDue: Date; newDate: Date; reason: string; round: number }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `${d.artistName} asked for more time on "${d.title}"`,
+    content: {
+      eyebrow: "Projects",
+      heading: "More time requested",
+      paragraphs: [`**${d.artistName}** asked to move the deadline for **${d.title}** from ${formatEmailDate(d.currentDue)} to ${formatEmailDate(d.newDate)}.`, `Their reason: ${d.reason}`, d.round === 2 ? "This is their second and last request. If the work is still late after this date, you'll be refunded in full." : "You can accept it, accept it and waive the late fee, or decline it."],
+      notice: { tone: "info", text: "A late fee is taken automatically and returned to you if the work arrives after the original date. Waiving it is up to you." },
+      button: { label: "Respond", url: appUrl("/venue/bookings") },
+    },
+  }),
+
+  extensionDecision: (d: { title: string; accepted: boolean; newDate: Date; waived: boolean }): BuiltEmail => ({
+    sender: "noreply",
+    subject: d.accepted ? `More time approved for "${d.title}"` : `More time declined for "${d.title}"`,
+    content: {
+      eyebrow: "Projects",
+      heading: d.accepted ? "Extra time approved" : "Extra time declined",
+      paragraphs: d.accepted
+        ? [`The client approved your new date of ${formatEmailDate(d.newDate)} for **${d.title}**.`, d.waived ? "They also waived the late fee for this period." : "A late fee still applies if you deliver after the original date, unless the client waives it. If you're still late after the new date, the fee doubles."]
+        : [`The client declined your request for more time on **${d.title}**. The original deadline still stands.`],
+      button: { label: "View your bookings", url: appUrl("/musician/bookings") },
+    },
+  }),
+
+  strikeIssued: (d: { title: string; activeStrikes: number; paused: boolean }): BuiltEmail => ({
+    sender: "noreply",
+    subject: "A strike was added to your account",
+    content: {
+      eyebrow: "Account",
+      heading: "A strike was added to your account",
+      paragraphs: [`You didn't deliver **${d.title}** by the final date, so the booking was cancelled, the client was refunded in full and a strike was recorded.`, `You have ${d.activeStrikes} active ${d.activeStrikes === 1 ? "strike" : "strikes"}. Strikes expire after 12 months.`, d.paused ? "With three active strikes, new bookings are paused until our team reviews your account." : "Three active strikes pause new bookings until our team reviews your account."],
+      notice: { tone: "warning", text: "If you think this was a mistake, contact support and we'll look at it." },
+      button: { label: "Contact support", url: appUrl("/contact") },
     },
   }),
 
@@ -424,6 +461,9 @@ export const sendBookingRequestEmail = (to: Recipient, d: { venueName: string; e
 export const sendBookingAcceptedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingAccepted>[0]) => deliver(to, emailBuilders.bookingAccepted(d));
 export const sendWorkDeliveredEmail = (to: Recipient, d: Parameters<typeof emailBuilders.workDelivered>[0]) => deliver(to, emailBuilders.workDelivered(d));
 export const sendDeliveryApprovedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.deliveryApproved>[0]) => deliver(to, emailBuilders.deliveryApproved(d));
+export const sendExtensionRequestEmail = (to: Recipient, d: Parameters<typeof emailBuilders.extensionRequest>[0]) => deliver(to, emailBuilders.extensionRequest(d));
+export const sendExtensionDecisionEmail = (to: Recipient, d: Parameters<typeof emailBuilders.extensionDecision>[0]) => deliver(to, emailBuilders.extensionDecision(d));
+export const sendStrikeIssuedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.strikeIssued>[0]) => deliver(to, emailBuilders.strikeIssued(d));
 export const sendBankPaymentReminderEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bankPaymentReminder>[0]) => deliver(to, emailBuilders.bankPaymentReminder(d));
 export const sendBankPaymentExpiredEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bankPaymentExpired>[0]) => deliver(to, emailBuilders.bankPaymentExpired(d));
 export const sendBookingDeclinedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingDeclined>[0]) => deliver(to, emailBuilders.bookingDeclined(d));

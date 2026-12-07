@@ -1,7 +1,7 @@
 import { LINK_FIELDS, LINK_KEYS, normalizeLink, portfolioKindsFor, sectionsFor } from "@/lib/portfolio-links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, MapPin, Clock, Calendar, AudioLines, Award, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, MapPin, Clock, Calendar, AudioLines, Award, SlidersHorizontal, Star, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import { ProfileArtwork } from "@/components/artists/profile-artwork";
 import type { SocialLinks } from "@/types";
 import { formatMoney } from "@/lib/marketplace-fees";
 import { MediaPlayer } from "@/components/artists/media-player";
+import { getReliability } from "@/lib/reliability";
 import { PortfolioRelease } from "@/components/artists/portfolio-release";
 
 export default async function ArtistProfilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -43,6 +44,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
   if (!profile) notFound();
 
   const artist = serializeMusicianProfile(profile);
+  const reliability = await getReliability(profile.id);
   const session = await auth();
   const viewer = session?.user ? { role: session.user.role, isOwner: session.user.id === artist.userId } : null;
 
@@ -90,6 +92,12 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
                     {artist.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{artist.location}</span>}
                     <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />{artist.experienceYears > 0 ? `${artist.experienceYears} years of experience` : "Building their creative journey"}</span>
                     <span className="inline-flex items-center gap-1.5"><Star className="h-4 w-4" />{artist.reviewCount > 0 ? `${artist.weightedRating}/10 weighted · ${artist.reviewCount} reviews` : "New here · discover their work"}</span>
+                    {reliability !== null && (
+                      <span className="inline-flex flex-col leading-tight">
+                        <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" />Reliability {reliability}/100</span>
+                        <Link href="/reliability" className="text-xs text-muted underline underline-offset-2 hover:text-ink">How is this calculated?</Link>
+                      </span>
+                    )}
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2">
                     {artist.mainGenreGroup && <Badge variant="secondary" className="px-3 py-1">{artist.mainGenreGroup.name}</Badge>}

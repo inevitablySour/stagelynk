@@ -73,7 +73,10 @@ enum PaymentStructure {
 }
 
 enum MilestoneStatus {
+  // Not funded yet: the client has to prepay it before the creative starts.
   pending
+  // Prepaid and being worked on.
+  funded
   submitted
   approved
   paid
@@ -282,6 +285,9 @@ model VerificationToken {
 }
 
 model MusicianProfile {
+  // Set when a creative has three active strikes: new bookings are paused until an administrator reviews the account.
+  strikePausedAt DateTime?
+  strikes        CreatorStrike[]
   id              String  @id @default(cuid())
   userId          String  @unique
   stageName       String
@@ -463,6 +469,11 @@ model Booking {
   deliveredAt        DateTime?
   deliveryNote       String?       @db.Text
   deliveryApprovedAt DateTime?
+  // Lateness of a single-payment project: whole days late and the share refunded to the client.
+  lateDays           Int           @default(0)
+  lateFeePercent     Float         @default(0)
+  // When the creative answered a direct request (accepted, declined or countered). Feeds the reliability score.
+  creatorRespondedAt DateTime?
   paymentMethodKind  String        @default("card")
   paymentDueAt       DateTime?
   paymentReminderSentAt DateTime?
@@ -510,6 +521,9 @@ model Booking {
   transactions   MarketplaceTransaction[]
   milestones     BookingMilestone[]
   disputes       BookingDispute[]
+  extensions     BookingExtension[]
+  waivers        LateFeeWaiver[]
+  strikes        CreatorStrike[]
   review         Review?
 
   createdAt DateTime @default(now())
@@ -719,6 +733,8 @@ model ProjectApplication {
   proposedFee  Float?
   selectedPaymentStructure PaymentStructure @default(full_sum)
   proposedMilestones Json?
+  // Required when the listing has no deadline: the date the creative commits to deliver by.
+  proposedDeliveryDate DateTime?
   status       JobApplicationStatus @default(submitted)
 
   projectListing ProjectListing  @relation(fields: [projectListingId], references: [id], onDelete: Cascade)
@@ -1389,14 +1405,89 @@ model BookingMilestone {
   order     Int             @default(0)
   status    MilestoneStatus @default(pending)
   stripePaymentIntentId String?
+  // When this milestone is due, and the clock for funding it.
+  dueDate       DateTime?
+  fundingDueAt  DateTime?
+  fundedAt      DateTime?
   submittedAt DateTime?
   approvedAt  DateTime?
   paidAt      DateTime?
+  // Payout to the creator once the client approves, after the trust-based hold.
+  payoutStatus     PayoutStatus @default(pending)
+  payoutReleaseAt  DateTime?
+  payoutHoldDays   Int?
+  // Late fee taken off (refunded to the client) when the milestone was approved.
+  lateDays         Int          @default(0)
+  lateFeePercent   Float        @default(0)
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  extensions BookingExtension[]
+  waivers    LateFeeWaiver[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([bookingId])
+}
+
+enum ExtensionStatus {
+  pending
+  accepted
+  declined
+}
+
+/** A creative's request for more time on a project or on one milestone. At most two can be accepted per target. */
+model BookingExtension {
+  id          String          @id @default(cuid())
+  bookingId   String
+  milestoneId String?
+  round       Int
+  newDate     DateTime
+  reason      String          @db.Text
+  status      ExtensionStatus @default(pending)
+  decidedAt   DateTime?
+
+  booking   Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  milestone BookingMilestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([milestoneId])
+}
+
+/** The client waives the late fee for one stage of lateness (1 = past the original date, 2 = past the first extension). */
+model LateFeeWaiver {
+  id          String   @id @default(cuid())
+  bookingId   String
+  milestoneId String?
+  stage       Int
+
+  booking   Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  milestone BookingMilestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([bookingId, milestoneId, stage])
+  @@index([bookingId])
+}
+
+/** A mark against a creative who stayed late past their final date. Expires after 12 months. */
+model CreatorStrike {
+  id          String   @id @default(cuid())
+  musicianId  String
+  bookingId   String
+  milestoneId String?
+  reason      String
+  expiresAt   DateTime
+  removedAt   DateTime?
+  removedByUserId String?
+
+  musician MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([musicianId])
   @@index([bookingId])
 }

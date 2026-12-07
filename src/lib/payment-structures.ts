@@ -18,7 +18,7 @@ export const PAYMENT_STRUCTURES = ["full_sum", "deposit_balance", "milestone"] a
 export const DEFAULT_DEPOSIT_PERCENT = 30;
 export const BALANCE_LEAD_MS = 48 * 60 * 60 * 1000;
 
-export type MilestoneInput = { label: string; amount: number };
+export type MilestoneInput = { label: string; amount: number; /** ISO date (yyyy-mm-dd) */ dueDate?: string };
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -26,6 +26,19 @@ const round = (value: number) => Math.round(value * 100) / 100;
 export function splitDeposit(fee: number, depositPercent: number) {
   const deposit = round(fee * (depositPercent / 100));
   return { deposit, balance: round(fee - deposit) };
+}
+
+/** Every milestone needs a due date in the future, each after the one before. Returns a message when something is wrong. */
+export function milestoneDateProblem(milestones: MilestoneInput[], now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  let previous = today;
+  for (const [index, m] of milestones.entries()) {
+    if (!m.dueDate) return `Give milestone ${index + 1} a due date.`;
+    if (m.dueDate <= today) return `Milestone ${index + 1} must be due after today.`;
+    if (m.dueDate < previous) return `Milestone ${index + 1} can't be due before the one above it.`;
+    previous = m.dueDate;
+  }
+  return null;
 }
 
 /** True when the milestone amounts add up to the agreed fee (to the cent). */
@@ -77,5 +90,7 @@ export function validateApplicationPayment(
   if (structure !== "milestone") return { ok: true, structure, milestones: null };
   if (!input.milestones?.length) return { ok: false, message: "Add your milestones: this listing pays by milestone." };
   if (!milestonesMatchFee(input.milestones, fee)) return { ok: false, message: "Milestone amounts must add up to your agreed fee." };
+  const dateProblem = milestoneDateProblem(input.milestones);
+  if (dateProblem) return { ok: false, message: dateProblem };
   return { ok: true, structure, milestones: input.milestones };
 }

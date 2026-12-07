@@ -17,7 +17,7 @@ export default async function MusicianBookingsPage() {
 
   const bookings = await prisma.booking.findMany({
     where: { musicianId: musician.id },
-    include: { venue: { select: { venueName: true } }, milestones: { orderBy: { order: "asc" } } },
+    include: { venue: { select: { venueName: true } }, milestones: { orderBy: { order: "asc" }, include: { extensions: { orderBy: { round: "asc" } }, waivers: true } }, extensions: { where: { milestoneId: null }, orderBy: { round: "asc" } }, waivers: { where: { milestoneId: null } } },
     orderBy: { eventDate: "desc" },
   });
 

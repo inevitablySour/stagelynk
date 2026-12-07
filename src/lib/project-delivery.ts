@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { isTimedProject } from "@/lib/cancellation-policy";
+import { isTimedProject, refundForRatio, refundableBase } from "@/lib/cancellation-policy";
+import { refundCharge } from "@/lib/booking-escrow";
+import { loadLateContext, lateFeeForProject } from "@/lib/lateness";
 import { planBookingPayout } from "@/lib/trust-data";
 import { chargeBookingBalance } from "@/lib/balance-charges";
 import { writeAuditLog } from "@/lib/audit-log";
@@ -54,6 +56,7 @@ export async function deliverWork(bookingId: string, actorUserId: string, note: 
   const booking = await load(bookingId);
   assertWorkable(booking);
   if (await hasOpenDispute(bookingId)) throw new DeliveryError("This booking has an open dispute.", 409);
+  if ((await loadLateContext(booking)).stageAt(now) === 3) throw new DeliveryError("The final date for this project has passed. The booking is being closed and the client refunded.", 409);
   const updated = await prisma.booking.update({
     where: { id: bookingId },
     data: { deliveredAt: now, deliveryNote: note, workStartedAt: booking.workStartedAt ?? now },
@@ -82,12 +85,30 @@ export async function approveDelivery(bookingId: string, by: "client" | "auto", 
     if (!charged.charged) throw new DeliveryError("The remaining balance couldn't be collected yet. Please check the saved card and try again.", 402);
   }
 
+  // A late fee goes back to the client, measured to when the work was delivered rather than when it was approved.
+  const fee = lateFeeForProject(await loadLateContext(booking), booking.deliveredAt);
+  if (fee.percent > 0) {
+    const charges = await prisma.marketplaceTransaction.findMany({ where: { bookingId, providerPaymentId: { not: null }, status: { in: ["paid", "partially_refunded"] } }, orderBy: { createdAt: "asc" } });
+    let total = 0;
+    for (const charge of charges) {
+      const amount = Math.round(Math.max(0, refundForRatio(charge, fee.percent) - charge.refundedAmount) * 100) / 100;
+      if (amount <= 0) continue;
+      await refundCharge(charge.providerPaymentId!, amount, `latefee-${bookingId}-${charge.id}`);
+      const refunded = Math.round((charge.refundedAmount + amount) * 100) / 100;
+      await prisma.marketplaceTransaction.update({ where: { id: charge.id }, data: { refundedAmount: refunded, refundedAt: now, status: refunded >= refundableBase(charge) - 0.005 ? "refunded" : "partially_refunded" } });
+      total += amount;
+    }
+    if (total > 0) await prisma.booking.update({ where: { id: bookingId }, data: { refundedAmount: { increment: Math.round(total * 100) / 100 } } });
+  }
+
   const plan = await planBookingPayout(booking, now);
   const updated = await prisma.booking.update({
     where: { id: bookingId },
     data: {
       status: "completed",
       deliveryApprovedAt: now,
+      lateDays: fee.lateDays,
+      lateFeePercent: fee.percent,
       payoutReleaseAt: plan.releaseAt,
       payoutHoldDays: plan.holdDays,
       payoutReserveAmount: plan.reserveShare > 0 ? Math.round(booking.fee * plan.reserveShare * 100) / 100 : 0,
@@ -96,7 +117,7 @@ export async function approveDelivery(bookingId: string, by: "client" | "auto", 
   });
   await writeAuditLog({ event: by === "auto" ? "project_delivery_auto_approved" : "project_delivery_approved", category: "booking", level: "info", actorUserId, targetType: "Booking", targetId: bookingId });
   if (booking.musician.user.email) {
-    sendDeliveryApprovedEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, { projectTitle: booking.title, auto: by === "auto", payoutAt: plan.releaseAt })
+    sendDeliveryApprovedEmail({ email: booking.musician.user.email, name: booking.musician.stageName }, { projectTitle: booking.title, auto: by === "auto", payoutAt: plan.releaseAt, lateFeePercent: fee.percent })
       .catch((err) => log.error({ err }, "Failed to send delivery approved email"));
   }
   return updated;

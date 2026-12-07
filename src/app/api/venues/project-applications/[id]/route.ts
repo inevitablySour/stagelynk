@@ -1,3 +1,4 @@
+import { FIRST_FUNDING_WINDOW_MS } from "@/lib/milestones";
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import type Stripe from "stripe";
@@ -107,7 +108,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
-    const deadlineDate = application.projectListing.deadline ?? new Date(Date.now() + 30 * 86400000);
+    // Every project has a firm date: the client's deadline, the creative's committed delivery date, or the last milestone's date.
+    const lastMilestoneDue = milestones[milestones.length - 1]?.dueDate;
+    const deadlineDate = application.projectListing.deadline ?? application.proposedDeliveryDate ?? (lastMilestoneDue ? new Date(`${lastMilestoneDue}T12:00:00Z`) : null);
+    if (!deadlineDate) {
+      return NextResponse.json({ success: false, message: "This application has no delivery date. Ask the creative to apply again with one." }, { status: 400 });
+    }
+    const now = new Date();
 
     const result = await prisma.$transaction(async (tx) => {
       const booking = await tx.booking.create({
@@ -143,7 +150,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await tx.projectApplication.update({ where: { id: application.id }, data: { status: "accepted" } });
       await tx.projectListing.update({ where: { id: application.projectListingId }, data: { status: "filled" } });
       if (structure === "milestone") {
-        await tx.bookingMilestone.createMany({ data: milestones.map((m, order) => ({ bookingId: booking.id, label: m.label, amount: m.amount, order })) });
+        // Nothing is charged yet: the client funds the first milestone within 72 hours, and each later one after the one before is approved.
+        await tx.bookingMilestone.createMany({
+          data: milestones.map((m, order) => ({
+            bookingId: booking.id, label: m.label, amount: m.amount, order,
+            dueDate: m.dueDate ? new Date(`${m.dueDate}T12:00:00Z`) : new Date(now.getTime() + ((order + 1) * (deadlineDate.getTime() - now.getTime())) / milestones.length),
+            fundingDueAt: order === 0 ? new Date(now.getTime() + FIRST_FUNDING_WINDOW_MS) : null,
+          })),
+        });
       }
       if (paymentIntent) await tx.marketplaceTransaction.create({
         data: {

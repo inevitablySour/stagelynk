@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
+import { releaseDueMilestonePayouts } from "@/lib/milestones";
 import { releasePayoutForBooking, releaseReserveForBooking, PayoutReleaseError } from "@/lib/payout-release";
 
 const log = getLogger("cron-payout-release");
@@ -24,6 +25,8 @@ export async function GET(request: Request) {
     where: {
       OR: [{ status: "completed" }, { status: "cancelled", cancellationSettledAt: { not: null } }],
       payoutStatus: "pending",
+      // Milestone bookings are paid out milestone by milestone, below.
+      paymentStructure: { not: "milestone" },
       payoutsFrozenAt: null,
       payoutReleaseAt: { lte: new Date() },
     },
@@ -72,5 +75,7 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ success: true, releasedCount, skippedForDisputeCount, reservesReleased });
+  const milestonesReleased = await releaseDueMilestonePayouts();
+
+  return NextResponse.json({ success: true, releasedCount, skippedForDisputeCount, reservesReleased, milestonesReleased });
 }

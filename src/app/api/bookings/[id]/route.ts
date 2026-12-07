@@ -15,6 +15,8 @@ import { cancelBooking, SettlementError } from "@/lib/booking-settlement";
 import { isTimedProject } from "@/lib/cancellation-policy";
 import { startWork, deliverWork, approveDelivery, DeliveryError } from "@/lib/project-delivery";
 import { fileBookingDispute, DisputeError } from "@/lib/booking-disputes";
+import { AccountPausedError, assertNotPaused } from "@/lib/strikes";
+import { decideExtension, LatenessError, requestExtension, waiveLateFee } from "@/lib/lateness";
 import { bankPaymentDeadline, bankPaymentsEnabled } from "@/lib/bank-payments";
 import { payoutScheduleOnCompletion } from "@/lib/trust-data";
 import {
@@ -27,10 +29,17 @@ const log = getLogger("api-bookings-patch");
 const NEGOTIATION_RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 const updateBookingSchema = z.object({
-  action: z.enum(["accept", "decline", "cancel", "complete", "counter", "accept-counter", "decline-counter", "start-work", "deliver", "approve-delivery"]),
+  action: z.enum(["accept", "decline", "cancel", "complete", "counter", "accept-counter", "decline-counter", "start-work", "deliver", "approve-delivery", "request-extension", "decide-extension", "waive"]),
   // Why a creative is cancelling a paid booking. "client_issue" holds the payment and opens a dispute instead of cancelling.
   cancelReason: z.enum(["unavailable", "client_issue"]).optional(),
   cancelNote: z.string().trim().max(3000).optional(),
+  // More time on a project: the creative's request, the client's answer, and a waived late fee.
+  newDate: z.iso.datetime({ offset: true }).or(z.iso.date()).optional(),
+  reason: z.string().trim().min(5, "Say why you need more time").max(1000).optional(),
+  extensionId: z.string().optional(),
+  decision: z.enum(["accept", "decline"]).optional(),
+  waiveFee: z.boolean().optional(),
+  stage: z.union([z.literal(1), z.literal(2)]).optional(),
   deliveryNote: z.string().trim().min(5, "Say where the work can be found (at least 5 characters)").max(2000).optional(),
   counterFee: z.number().min(0).optional(),
   // Second step of re-authorising a higher agreed price.
@@ -91,6 +100,30 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     } catch (error) {
       if (error instanceof DeliveryError) return NextResponse.json({ success: false, message: error.message }, { status: error.status });
       log.error({ err: error, bookingId: id }, "Project delivery action failed");
+      return NextResponse.json({ success: false, message: "That didn't go through. Please try again." }, { status: 500 });
+    }
+  }
+
+  if (action === "request-extension" || action === "decide-extension" || action === "waive") {
+    const creativeOnly = action === "request-extension";
+    if (creativeOnly ? !isMusician : isMusician) {
+      return NextResponse.json({ success: false, message: creativeOnly ? "Only the creative can ask for more time." : "Only the client can do this." }, { status: 403 });
+    }
+    try {
+      if (action === "request-extension") {
+        if (!parsed.data.newDate || !parsed.data.reason) return NextResponse.json({ success: false, message: "Give a new date and a reason." }, { status: 400 });
+        await requestExtension({ bookingId: id, newDate: new Date(parsed.data.newDate), reason: parsed.data.reason });
+      } else if (action === "decide-extension") {
+        if (!parsed.data.extensionId || !parsed.data.decision) return NextResponse.json({ success: false, message: "Choose accept or decline." }, { status: 400 });
+        await decideExtension({ extensionId: parsed.data.extensionId, clientUserId: session.user.id, decision: parsed.data.decision, waiveFee: parsed.data.waiveFee });
+      } else {
+        if (!parsed.data.stage) return NextResponse.json({ success: false, message: "Choose which late fee to waive." }, { status: 400 });
+        await waiveLateFee({ bookingId: id, stage: parsed.data.stage, clientUserId: session.user.id });
+      }
+      return NextResponse.json({ success: true });
+    } catch (error) {
+      if (error instanceof LatenessError) return NextResponse.json({ success: false, message: error.message }, { status: error.status });
+      log.error({ err: error, bookingId: id }, "Extension action failed");
       return NextResponse.json({ success: false, message: "That didn't go through. Please try again." }, { status: 500 });
     }
   }
@@ -257,6 +290,11 @@ async function handleNegotiatedAction({
     if (!isMusician || booking.negotiationStatus !== "pending_response") {
       return NextResponse.json({ success: false, message: "This booking is not awaiting your response." }, { status: 400 });
     }
+    try { await assertNotPaused(booking.musicianId); } catch (error) {
+      if (error instanceof AccountPausedError) return NextResponse.json({ success: false, message: error.message }, { status: 403 });
+      throw error;
+    }
+    await prisma.booking.updateMany({ where: { id, creatorRespondedAt: null }, data: { creatorRespondedAt: new Date() } });
     return captureAndConfirm(booking, requestMetadata, session, id, "accept");
   }
 
@@ -267,7 +305,7 @@ async function handleNegotiatedAction({
     if (booking.stripePaymentIntentId) await releaseHold(booking.stripePaymentIntentId);
     await prisma.booking.update({
       where: { id },
-      data: { status: "declined", negotiationStatus: "none", paymentStatus: "cancelled" },
+      data: { status: "declined", negotiationStatus: "none", paymentStatus: "cancelled", creatorRespondedAt: booking.creatorRespondedAt ?? new Date() },
     });
     if (booking.venue.user.email) {
       sendBookingDeclinedEmail(
@@ -289,6 +327,7 @@ async function handleNegotiatedAction({
       where: { id },
       data: {
         negotiationStatus: "counter_pending",
+        creatorRespondedAt: booking.creatorRespondedAt ?? new Date(),
         proposedFee: counterFee,
         proposedByUserId: session.user.id,
         responseDeadline: new Date(Date.now() + NEGOTIATION_RESPONSE_WINDOW_MS),

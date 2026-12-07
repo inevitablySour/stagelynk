@@ -2,6 +2,7 @@
 
 import { getStripeClient } from "@/lib/stripe-client";
 import { CancelBookingButton } from "@/components/dashboard/cancel-booking-button";
+import { LateControls } from "@/components/dashboard/late-controls";
 import { BookingPaymentPanel } from "@/components/dashboard/booking-payment-panel";
 import type { BookingPaymentPlan } from "@/lib/booking-payment-plan";
 import { useState } from "react";
@@ -205,6 +206,7 @@ export function VenueBookingsManager({ bookings }: { bookings: VenueBookingRow[]
                     <Button size="sm" onClick={() => approveWork(b.id)} disabled={busyId === b.id}>{busyId === b.id ? "Approving..." : "Approve work"}</Button>
                   </div>
                 )}
+                {b.status === "accepted" && b.project?.late && <div className="mt-3"><LateControls bookingId={b.id} late={b.project.late} role="venue" /></div>}
                 {b.status === "accepted" && b.project?.timed && b.project.startedAt && !b.project.deliveredAt && (
                   <p className="mt-3 text-xs text-stone-500">{b.artist} started on {new Date(b.project.startedAt).toLocaleDateString()}.</p>
                 )}

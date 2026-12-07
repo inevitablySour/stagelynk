@@ -62,7 +62,7 @@ export default function TermsPage() {
                 When a Client&apos;s booking request is accepted by a Creative, the Client&apos;s payment
                 method is charged according to the payment structure agreed for that booking: the full
                 amount at acceptance; a deposit at acceptance with the balance charged about 48 hours before
-                the event; or milestone payments, each charged when the Client approves that milestone. The
+                the event; or milestone payments, where the Client pays for each milestone before the Creative starts it and it is released to the Creative when the Client approves the work. The
                 platform fee is calculated on, and charged with, each payment. Card payments
                 are authenticated with the Client&apos;s bank (3D Secure) when the booking is requested.
                 Funds are held by {APP_NAME} and released to the Creative after a clearance period
@@ -134,8 +134,23 @@ export default function TermsPage() {
                   delivery is approved automatically and the Creative is paid, unless a dispute is open.
                 </li>
                 <li>
-                  Milestone projects are paid milestone by milestone, and approved milestones are not
-                  refunded.
+                  Milestone projects are paid milestone by milestone. The Client funds each milestone before
+                  the Creative starts it, and the next one only after the one before is approved. The money
+                  is held by {APP_NAME} until the Client approves the work. Approved milestones are not
+                  refunded. If a Client does not fund the next milestone in time (3 days for the first,
+                  7 days for later ones) the booking ends.
+                </li>
+                <li>
+                  Late work: every project and milestone has a delivery date. If the Creative delivers
+                  after it, a late fee of up to 20% of the amount is returned to the Client, growing by the
+                  day over a late period set by the length of the work. After that period a second fee of
+                  the same size applies, and after a further period the booking is cancelled, the Client is
+                  refunded in full for work not yet approved (payment processing fees excepted) and a
+                  strike is added to the Creative&apos;s account. A Creative can ask the Client for more
+                  time up to twice; the late fee still counts from the original date unless the Client
+                  waives it. A Client can waive a late fee at any time, and a waiver cannot be undone.
+                  Three active strikes pause new bookings until {APP_NAME} reviews the account. Strikes
+                  expire after 12 months.
                 </li>
               </ul>
               <p className="mt-2">

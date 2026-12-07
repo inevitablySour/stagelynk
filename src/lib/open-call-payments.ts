@@ -254,7 +254,15 @@ export async function confirmMilestoneCall(bookingId: string) {
     });
     if (reserved.count !== 1) throw new Error("The slot reservation is missing.");
     await tx.jobApplication.update({ where: { id: application.id }, data: { status: "accepted" } });
-    await tx.bookingMilestone.createMany({ data: milestones.map((m, order) => ({ bookingId, label: m.label, amount: m.amount, order })) });
+    const now = new Date();
+    const end = booking.dueDate ?? booking.eventDate;
+    await tx.bookingMilestone.createMany({
+      data: milestones.map((m, order) => ({
+        bookingId, label: m.label, amount: m.amount, order,
+        dueDate: m.dueDate ? new Date(`${m.dueDate}T12:00:00Z`) : new Date(now.getTime() + ((order + 1) * Math.max(end.getTime() - now.getTime(), 0)) / milestones.length),
+        fundingDueAt: order === 0 ? new Date(now.getTime() + 3 * 86400000) : null,
+      })),
+    });
     const updated = await tx.booking.update({ where: { id: bookingId }, data: { status: "accepted", paymentStatus: "authorized", responseDeadline: null } });
     if (await tx.jobListingSlot.count({ where: { jobListingId: application.jobListingId, filled: false } }) === 0) {
       await tx.jobListing.update({ where: { id: application.jobListingId }, data: { status: "filled" } });

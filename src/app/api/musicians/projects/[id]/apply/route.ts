@@ -17,6 +17,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!musician) {
     return NextResponse.json({ success: false, message: "Profile not found" }, { status: 404 });
   }
+  if (musician.strikePausedAt) {
+    return NextResponse.json({ success: false, message: "New applications are paused on your account while our team reviews it. Contact support to find out more." }, { status: 403 });
+  }
 
   const { id } = await params;
   const listing = await prisma.projectListing.findUnique({ where: { id }, include: { venue: { select: { venueName: true } } } });
@@ -40,8 +43,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const payment = validateApplicationPayment(listing.offeredPaymentStructures, parsed.data, agreedFee);
   if (!payment.ok) return NextResponse.json({ success: false, message: payment.message }, { status: 400 });
 
+  // Every project needs a firm date to deliver by. If the client didn't set a deadline, the creative commits to one.
+  const today = new Date().toISOString().slice(0, 10);
+  const lastMilestoneDate = payment.milestones?.[payment.milestones.length - 1]?.dueDate;
+  const deliveryDate = listing.deadline ? null : parsed.data.proposedDeliveryDate ?? lastMilestoneDate ?? null;
+  if (!listing.deadline && (!deliveryDate || deliveryDate <= today)) {
+    return NextResponse.json({ success: false, message: "This project has no deadline, so say what date you'll deliver by (it must be in the future)." }, { status: 400 });
+  }
+
   const application = await prisma.projectApplication.create({
     data: {
+      proposedDeliveryDate: deliveryDate ? new Date(`${deliveryDate}T12:00:00Z`) : null,
       projectListingId: id,
       musicianId: musician.id,
       coverMessage: parsed.data.coverMessage ?? "",

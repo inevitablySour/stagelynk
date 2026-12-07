@@ -1,6 +1,7 @@
 "use client";
 
 import { CancelBookingButton } from "@/components/dashboard/cancel-booking-button";
+import { LateControls } from "@/components/dashboard/late-controls";
 import { BookingPaymentPanel } from "@/components/dashboard/booking-payment-panel";
 import type { BookingPaymentPlan } from "@/lib/booking-payment-plan";
 import { useState } from "react";
@@ -330,6 +331,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
 
                   {booking.status === "accepted" && booking.project?.timed && (
                     <div className="mt-5 space-y-3 border-t border-line pt-4">
+                      {booking.project.late && <LateControls bookingId={booking.id} late={booking.project.late} role="musician" />}
                       {booking.project.deliveredAt ? (
                         <p className="rounded-lg border border-line bg-sand-100 px-3 py-2 text-sm text-stone-600">
                           You delivered this work on {new Date(booking.project.deliveredAt).toLocaleDateString()}. The client can approve it or report a problem.

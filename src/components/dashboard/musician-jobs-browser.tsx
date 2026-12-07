@@ -55,7 +55,7 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
       return;
     }
     if (structure === "milestone") {
-      const parsedMilestones = milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount) }));
+      const parsedMilestones = milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount), dueDate: m.dueDate }));
       const sum = Math.round(parsedMilestones.reduce((total, m) => total + m.amount, 0) * 100) / 100;
       if (parsedMilestones.some((m) => !m.label || !(m.amount > 0)) || Math.abs(sum - Number(proposedFee)) > 0.005) {
         setError("Name every milestone and make the amounts add up to your fee.");
@@ -74,7 +74,7 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
           slotId: slotId || undefined,
           availabilityConfirmed,
           selectedPaymentStructure: structure,
-          milestones: structure === "milestone" ? milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount) })) : undefined,
+          milestones: structure === "milestone" ? milestones.map((m) => ({ label: m.label.trim(), amount: Number(m.amount), dueDate: m.dueDate })) : undefined,
         }),
       });
       const json = await res.json();
