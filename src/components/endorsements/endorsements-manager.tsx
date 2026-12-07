@@ -66,7 +66,7 @@ export function EndorsementsManager({ invites, endorsements }: { invites: Invite
           <div className="grid gap-2 sm:grid-cols-2">
             {([["members", "IndieCentral members only", "They log in first. Their endorsement shows as verified."], ["anyone", "Anyone with the link", "No account needed. Their endorsement shows with an asterisk as unconfirmed and off-site."]] as const).map(([value, title, hint]) => (
               <label key={value} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm ${audience === value ? "border-brand bg-brand-soft/40" : "border-line"}`}>
-                <input type="radio" name="audience" className="mt-0.5" checked={audience === value} onChange={() => setAudience(value)} />
+                <input type="radio" name="audience" className="mt-0.5 h-5 w-5 shrink-0" checked={audience === value} onChange={() => setAudience(value)} />
                 <span><span className="block font-medium text-ink">{title}</span><span className="text-xs text-muted">{hint}</span></span>
               </label>
             ))}

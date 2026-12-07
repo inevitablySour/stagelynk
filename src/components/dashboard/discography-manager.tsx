@@ -213,13 +213,13 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
               )}
             </div>
             <div className="rounded-lg border border-stone-200 p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-stone-100 text-stone-900"><Apple className="h-5 w-5" /></div>
-                <div className="flex-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-900"><Apple className="h-5 w-5" /></div>
+                <div className="min-w-0 flex-1 basis-40">
                   <h4 className="font-medium">Apple Music</h4>
                   <p className="text-sm text-stone-500">Pull releases, artwork, tracklists, and Apple Music catalog links.</p>
                 </div>
-                <Button variant="outline" disabled>Coming soon</Button>
+                <Button variant="outline" className="shrink-0" disabled>Coming soon</Button>
               </div>
             </div>
           </CardContent>

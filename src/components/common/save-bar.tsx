@@ -103,7 +103,7 @@ export function SaveBarProvider({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-3">
               <p className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                 {hasChanges ? (
-                  <><span className="h-2 w-2 shrink-0 rounded-full bg-accent" /><span className="truncate text-ink">You have unsaved changes</span></>
+                  <><span className="h-2 w-2 shrink-0 rounded-full bg-accent" /><span className="truncate text-ink"><span className="sm:hidden">Unsaved changes</span><span className="hidden sm:inline">You have unsaved changes</span></span></>
                 ) : (
                   <><CircleCheck className="h-4 w-4 shrink-0 text-emerald-500" /><span className="text-ink">All changes saved</span></>
                 )}

@@ -65,7 +65,7 @@ export function OpenCallFeed({ initial, canMatch = false, excludedIds = [], onAp
           childLabel="Subgenre"
         />
       </div>
-      {canMatch && <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={technicalFit} onChange={(event) => setTechnicalFit(event.target.checked)} />Only show events covering my technical rider</label>}
+      {canMatch && <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="h-5 w-5 shrink-0" checked={technicalFit} onChange={(event) => setTechnicalFit(event.target.checked)} />Only show events covering my technical rider</label>}
       <p role="status" className="text-xs text-muted">{loading ? "Refreshing open calls…" : `${visible.length} open opportunities`}</p>
     </div>
     {error && <p role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{error} Previous results may be out of date.</p>}
