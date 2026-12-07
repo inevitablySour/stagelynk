@@ -12,6 +12,8 @@ import { getRequestMetadata } from "@/lib/request-context";
 import { getLogger } from "@/lib/logger";
 import { recordVenueCard } from "@/lib/p2p-policy";
 import { planPayment, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-structures";
+import { bankPaymentOffer } from "@/lib/bank-payments";
+import { combineEventDateAndStartTime } from "@/lib/event-datetime";
 
 const log = getLogger("api-bookings-post");
 const NEGOTIATION_RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -60,18 +62,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: "Venue profile not found" }, { status: 404 });
   }
 
-  if (!venue.stripeCustomerId) {
-    return NextResponse.json(
-      { success: false, message: "Unable to verify payment method. Please try again." },
-      { status: 400 }
-    );
-  }
-
   const body = await request.json();
   const parsed = bookingRequestSchema.safeParse(body);
 
   if (!parsed.success) {
     return NextResponse.json({ success: false, message: "Invalid booking request", errors: parsed.error.flatten() }, { status: 400 });
+  }
+  const payByBank = parsed.data.paymentMethodKind === "bank";
+
+  if (!payByBank && (!venue.stripeCustomerId || !parsed.data.paymentMethodId)) {
+    return NextResponse.json(
+      { success: false, message: "Unable to verify payment method. Please try again." },
+      { status: 400 }
+    );
   }
 
   const musician = await prisma.musicianProfile.findUnique({
@@ -85,19 +88,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: "You cannot book your own profile." }, { status: 400 });
   }
 
-  const paymentMethod = await stripe.paymentMethods.retrieve(parsed.data.paymentMethodId);
-  if (paymentMethod.customer !== venue.stripeCustomerId) {
-    return NextResponse.json(
-      { success: false, message: "That payment method is not valid for your account." },
-      { status: 400 }
-    );
-  }
-
   // Direct hires default to the full sum; the venue may propose a deposit with
   // the balance charged about 48 hours before the event.
   const paymentStructure = parsed.data.paymentStructure ?? "full_sum";
-  const plan = planPayment({ structure: paymentStructure, fee: parsed.data.fee, currency: parsed.data.currency ?? "EUR", depositPercent: parsed.data.depositPercent ?? DEFAULT_DEPOSIT_PERCENT, platformFeeRate: await platformFeeRateForVenue(venue.id) });
-  const fees = plan.first ?? calculateMarketplaceFees(parsed.data.fee, { currency: parsed.data.currency });
+  const plan = planPayment({ structure: paymentStructure, fee: parsed.data.fee, currency: parsed.data.currency ?? "EUR", depositPercent: parsed.data.depositPercent ?? DEFAULT_DEPOSIT_PERCENT, platformFeeRate: await platformFeeRateForVenue(venue.id), method: payByBank ? "bank" : "card" });
+  const fees = plan.first ?? calculateMarketplaceFees(parsed.data.fee, { currency: parsed.data.currency, method: payByBank ? "bank" : "card" });
+
+  if (payByBank) {
+    const offer = bankPaymentOffer({ fee: parsed.data.fee, currency: parsed.data.currency ?? "EUR", structure: paymentStructure, eventStart: combineEventDateAndStartTime(new Date(parsed.data.eventDate), parsed.data.startTime) });
+    if (!offer.available) {
+      const messages = {
+        disabled: "Paying by bank isn't available yet.",
+        currency: "Paying by bank is only available for bookings in euros.",
+        structure: "Paying by bank is only available when the whole amount is paid at once.",
+        amount: "Paying by bank isn't available for a booking this small.",
+        too_soon: "Paying by bank needs at least three days before the event. Please pay by card instead.",
+      } as const;
+      return NextResponse.json({ success: false, message: messages[offer.reason] }, { status: 400 });
+    }
+  } else {
+    const paymentMethod = await stripe.paymentMethods.retrieve(parsed.data.paymentMethodId!);
+    if (paymentMethod.customer !== venue.stripeCustomerId) {
+      return NextResponse.json(
+        { success: false, message: "That payment method is not valid for your account." },
+        { status: 400 }
+      );
+    }
+  }
 
   // Direct Hires place a manual-capture pre-authorization hold at request
   // time (not a charge). The client authenticates it with their bank (3D
@@ -109,15 +126,16 @@ export async function POST(request: Request) {
   // booking. See .claude/skills/stripe-connect/SKILL.md.
   const currency = (parsed.data.currency ?? "EUR").toLowerCase();
   const expectedAmount = toMinorUnits(fees.totalChargeAmount);
-  let paymentIntent: Stripe.PaymentIntent;
-  try {
+  let paymentIntent: Stripe.PaymentIntent | null = null;
+  // Paying by bank takes no hold: nothing is charged until the creator accepts and the client pays.
+  if (!payByBank) try {
     if (!parsed.data.paymentIntentId) {
-      void recordVenueCard(venue.id, parsed.data.paymentMethodId);
+      void recordVenueCard(venue.id, parsed.data.paymentMethodId!);
       const hold = await stripe.paymentIntents.create({
         amount: expectedAmount,
         currency,
         customer: venue.stripeCustomerId!,
-        payment_method: parsed.data.paymentMethodId,
+        payment_method: parsed.data.paymentMethodId!,
         capture_method: "manual",
         // Lets later charges on this booking (a deposit's balance) go through without asking the bank again.
         setup_future_usage: "off_session",
@@ -177,10 +195,11 @@ export async function POST(request: Request) {
       netPayoutAmount: fees.artistPayoutAmount,
       source: "direct_request",
       status: "pending",
-      paymentStatus: "authorized",
+      paymentStatus: payByBank ? "pending" : "authorized",
+      paymentMethodKind: payByBank ? "bank" : "card",
       stripeCustomerId: venue.stripeCustomerId,
-      stripePaymentMethodId: parsed.data.paymentMethodId,
-      stripePaymentIntentId: paymentIntent.id,
+      stripePaymentMethodId: payByBank ? null : parsed.data.paymentMethodId,
+      stripePaymentIntentId: paymentIntent?.id ?? null,
       negotiationStatus: "pending_response",
       proposedFee: parsed.data.fee,
       responseDeadline: new Date(Date.now() + NEGOTIATION_RESPONSE_WINDOW_MS),

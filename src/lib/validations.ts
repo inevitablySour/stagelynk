@@ -180,9 +180,14 @@ export const bookingRequestSchema = z.object({
   depositAmount: z.number().min(0).optional(),
   paymentStructure: z.enum(["full_sum", "deposit_balance"]).optional(),
   depositPercent: depositPercent.optional(),
-  paymentMethodId: z.string().min(1, "A saved payment method is required"),
+  // "bank" pays with iDEAL or Bancontact after the creator accepts; no card is needed.
+  paymentMethodKind: z.enum(["card", "bank"]).optional(),
+  paymentMethodId: z.string().min(1, "A saved payment method is required").optional(),
   // Set on the second step, once the client has authenticated the hold with their bank.
   paymentIntentId: z.string().optional(),
+}).refine((value) => value.paymentMethodKind === "bank" || Boolean(value.paymentMethodId), {
+  message: "A saved payment method is required",
+  path: ["paymentMethodId"],
 });
 
 export const reviewSchema = z.object({

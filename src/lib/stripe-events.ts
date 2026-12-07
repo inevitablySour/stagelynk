@@ -49,6 +49,8 @@ export async function handleChargeRefunded(charge: Stripe.Charge) {
   }
 
   const all = await prisma.marketplaceTransaction.findMany({ where: { bookingId, providerPaymentId: { not: null } } });
+  // A payment we never recorded (such as a late bank payment sent straight back) leaves the booking as it is.
+  if (all.length === 0) return;
   const everyChargeRefunded = all.length > 0 && all.every((t) => t.refundedAmount >= refundableBase(t) - 0.005);
   const booking = await prisma.booking.update({
     where: { id: bookingId },

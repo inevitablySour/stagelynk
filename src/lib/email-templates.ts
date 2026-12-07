@@ -148,20 +148,55 @@ export const emailBuilders = {
     },
   }),
 
-  bookingAccepted: (d: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; balanceDueAt?: Date | null }): BuiltEmail => ({
+  bookingAccepted: (d: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; balanceDueAt?: Date | null; /** Set when the client still has to pay by bank. */ payBy?: Date | null }): BuiltEmail => ({
     sender: "noreply",
-    subject: `${d.artistName} accepted your booking`,
+    subject: d.payBy ? `${d.artistName} accepted: pay to confirm your booking` : `${d.artistName} accepted your booking`,
     content: {
       eyebrow: "Bookings",
-      heading: "Your booking is confirmed",
-      paragraphs: [`**${d.artistName}** accepted your booking request.${d.balanceDueAt ? ` The remaining balance will be charged on ${formatEmailDate(d.balanceDueAt)}.` : ""}`],
+      heading: d.payBy ? "Pay to confirm your booking" : "Your booking is confirmed",
+      paragraphs: d.payBy
+        ? [`**${d.artistName}** accepted your booking request. Pay by bank before ${formatEmailDate(d.payBy)} to confirm it.`]
+        : [`**${d.artistName}** accepted your booking request.${d.balanceDueAt ? ` The remaining balance will be charged on ${formatEmailDate(d.balanceDueAt)}.` : ""}`],
       facts: [
         { label: "Creative", value: d.artistName },
         { label: "Date", value: formatEmailDate(d.eventDate) },
-        { label: "Charged to your card", value: formatMoney(d.totalChargeAmount, d.currency) },
+        { label: d.payBy ? "Amount to pay" : "Charged to your card", value: formatMoney(d.totalChargeAmount, d.currency) },
+        ...(d.payBy ? [{ label: "Pay before", value: formatEmailDate(d.payBy) }] : []),
         ...(d.balanceDueAt ? [{ label: "Balance charged on", value: formatEmailDate(d.balanceDueAt) }] : []),
       ],
-      button: { label: "View booking", url: appUrl("/venue/bookings") },
+      ...(d.payBy ? { notice: { tone: "warning" as const, text: "If the payment isn't completed in time, the booking is cancelled and nothing is charged." } } : {}),
+      button: { label: d.payBy ? "Pay now" : "View booking", url: appUrl("/venue/bookings") },
+    },
+  }),
+
+  bankPaymentReminder: (d: { artistName: string; eventDate: Date; totalChargeAmount: number; currency: string; payBy: Date }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `Reminder: pay for your booking with ${d.artistName}`,
+    content: {
+      eyebrow: "Bookings",
+      heading: "Your booking still needs payment",
+      paragraphs: [`Your booking with **${d.artistName}** isn't confirmed until you pay. The payment window closes on ${formatEmailDate(d.payBy)}.`],
+      facts: [
+        { label: "Creative", value: d.artistName },
+        { label: "Date", value: formatEmailDate(d.eventDate) },
+        { label: "Amount to pay", value: formatMoney(d.totalChargeAmount, d.currency) },
+        { label: "Pay before", value: formatEmailDate(d.payBy) },
+      ],
+      notice: { tone: "warning", text: "If you don't pay in time, the booking is cancelled and the creative is released." },
+      button: { label: "Pay now", url: appUrl("/venue/bookings") },
+    },
+  }),
+
+  bankPaymentExpired: (d: { artistName: string; eventDate: Date; recipientRole: "client" | "creator" }): BuiltEmail => ({
+    sender: "noreply",
+    subject: d.recipientRole === "client" ? `Your booking with ${d.artistName} was cancelled` : `A booking was cancelled because it wasn't paid`,
+    content: {
+      eyebrow: "Bookings",
+      heading: "Booking cancelled: not paid in time",
+      paragraphs: d.recipientRole === "client"
+        ? [`The payment for your booking with **${d.artistName}** on ${formatEmailDate(d.eventDate)} wasn't completed in time, so the booking was cancelled. Nothing was charged.`]
+        : [`The client didn't pay for your booking on ${formatEmailDate(d.eventDate)} in time, so it was cancelled and the date is free again.`],
+      button: { label: d.recipientRole === "client" ? "Find more creatives" : "View your bookings", url: appUrl(d.recipientRole === "client" ? "/artists" : "/musician/bookings") },
     },
   }),
 
@@ -364,6 +399,8 @@ export const sendWelcomeEmail = (to: Recipient, role?: "musician" | "venue") => 
 export const sendAccountDeletionEmail = (to: Recipient) => deliver(to, emailBuilders.accountClosed());
 export const sendBookingRequestEmail = (to: Recipient, d: { venueName: string; eventDate: Date; fee: number; currency: string; bookingId: string }) => deliver(to, emailBuilders.bookingRequest(d));
 export const sendBookingAcceptedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingAccepted>[0]) => deliver(to, emailBuilders.bookingAccepted(d));
+export const sendBankPaymentReminderEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bankPaymentReminder>[0]) => deliver(to, emailBuilders.bankPaymentReminder(d));
+export const sendBankPaymentExpiredEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bankPaymentExpired>[0]) => deliver(to, emailBuilders.bankPaymentExpired(d));
 export const sendBookingDeclinedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingDeclined>[0]) => deliver(to, emailBuilders.bookingDeclined(d));
 export const sendBookingCancelledEmail = (to: Recipient, d: Parameters<typeof emailBuilders.bookingCancelled>[0]) => deliver(to, emailBuilders.bookingCancelled(d));
 export const sendPaymentFailedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.paymentFailed>[0]) => deliver(to, emailBuilders.paymentFailed(d));

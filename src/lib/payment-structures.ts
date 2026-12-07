@@ -42,8 +42,8 @@ export function milestonesMatchFee(milestones: MilestoneInput[], fee: number) {
  * calculateMarketplaceFees, so a split booking pays the processor's fixed fee
  * once per charge.
  */
-export function planPayment(params: { structure: PaymentStructure; fee: number; currency: string; depositPercent?: number; platformFeeRate?: number }) {
-  const options = { currency: params.currency, platformFeeRate: params.platformFeeRate };
+export function planPayment(params: { structure: PaymentStructure; fee: number; currency: string; depositPercent?: number; platformFeeRate?: number; method?: "card" | "bank" }) {
+  const options = { currency: params.currency, platformFeeRate: params.platformFeeRate, method: params.method };
   if (params.structure === "deposit_balance") {
     const { deposit, balance } = splitDeposit(params.fee, params.depositPercent ?? DEFAULT_DEPOSIT_PERCENT);
     return { firstChargeFee: deposit, balanceFee: balance, first: calculateMarketplaceFees(deposit, options), balance: balance > 0 ? calculateMarketplaceFees(balance, options) : null };

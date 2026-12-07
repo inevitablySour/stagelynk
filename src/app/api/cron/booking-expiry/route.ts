@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
 import { releaseHold } from "@/lib/booking-escrow";
 import { writeAuditLog } from "@/lib/audit-log";
-import { sendBookingCancelledEmail } from "@/lib/email-templates";
+import { sendBookingCancelledEmail, sendBankPaymentReminderEmail, sendBankPaymentExpiredEmail } from "@/lib/email-templates";
+import { sweepBankPayments } from "@/lib/bank-payments";
 
 const log = getLogger("cron-booking-expiry");
 
@@ -67,5 +68,20 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ success: true, expiredCount });
+  // Bank-paid bookings: remind clients near their payment deadline, cancel the ones that ran out.
+  const bank = await sweepBankPayments({
+    onExpired: async ({ id }) => {
+      const b = await prisma.booking.findUnique({ where: { id }, include: { musician: { select: { stageName: true, user: { select: { email: true } } } }, venue: { select: { venueName: true, user: { select: { email: true } } } } } });
+      if (!b) return;
+      if (b.venue.user.email) sendBankPaymentExpiredEmail({ email: b.venue.user.email, name: b.venue.venueName }, { artistName: b.musician.stageName, eventDate: b.eventDate, recipientRole: "client" }).catch((err) => log.error({ err }, "Failed to send bank payment expiry email"));
+      if (b.musician.user.email) sendBankPaymentExpiredEmail({ email: b.musician.user.email, name: b.musician.stageName }, { artistName: b.venue.venueName, eventDate: b.eventDate, recipientRole: "creator" }).catch((err) => log.error({ err }, "Failed to send bank payment expiry email"));
+    },
+    onReminder: async ({ id }) => {
+      const b = await prisma.booking.findUnique({ where: { id }, include: { musician: { select: { stageName: true } }, venue: { select: { venueName: true, user: { select: { email: true } } } } } });
+      if (!b?.venue.user.email || !b.paymentDueAt) return;
+      sendBankPaymentReminderEmail({ email: b.venue.user.email, name: b.venue.venueName }, { artistName: b.musician.stageName, eventDate: b.eventDate, totalChargeAmount: b.totalChargeAmount, currency: b.currency, payBy: b.paymentDueAt }).catch((err) => log.error({ err }, "Failed to send bank payment reminder email"));
+    },
+  });
+
+  return NextResponse.json({ success: true, expiredCount, bank: { expired: bank.expired.length, reminded: bank.reminded.length, paidLate: bank.paidLate.length } });
 }

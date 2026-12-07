@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
 import { writeAuditLog } from "@/lib/audit-log";
 import { confirmOpenCallPayment } from "@/lib/open-call-payments";
+import { confirmBankPayment } from "@/lib/bank-payments";
 import { handleChargeRefunded, handleChargebackCreated, handleChargebackClosed } from "@/lib/stripe-events";
 
 const log = getLogger("stripe-webhook");
@@ -77,6 +78,10 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     await confirmOpenCallPayment(bookingId, paymentIntent);
     return;
   }
+  if (paymentIntent.metadata.kind === "booking_bank") {
+    await confirmBankPayment(paymentIntent);
+    return;
+  }
 
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
   if (!booking) return;
@@ -107,6 +112,11 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   const bookingId = paymentIntent.metadata?.bookingId;
   if (!bookingId) return;
   if (paymentIntent.metadata.source === "open_call") return;
+  if (paymentIntent.metadata.kind === "booking_bank") {
+    // A failed or abandoned bank payment can simply be tried again until the deadline, so the booking stays payable.
+    await writeAuditLog({ event: "bank_payment_failed", category: "payment", level: "warn", targetType: "Booking", targetId: bookingId, metadata: { paymentIntentId: paymentIntent.id, reason: paymentIntent.last_payment_error?.code } });
+    return;
+  }
 
   await prisma.$transaction(async (tx) => {
     await tx.booking.update({

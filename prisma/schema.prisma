@@ -455,6 +455,12 @@ model Booking {
   balanceChargedAt   DateTime?
   balanceFailedAt    DateTime?
   balancePaymentIntentId String?
+  // How the client pays: "card" (authorised at request, captured on acceptance)
+  // or "bank" (iDEAL / Bancontact: paid by the client after the creator accepts,
+  // before paymentDueAt, otherwise the booking is cancelled).
+  paymentMethodKind  String        @default("card")
+  paymentDueAt       DateTime?
+  paymentReminderSentAt DateTime?
   platformFeeRate    Float         @default(0.05)
   platformFeeAmount  Float         @default(0)
   processorFeeEstimate Float       @default(0)
@@ -511,6 +517,7 @@ model Booking {
   @@index([source])
   @@index([paymentStatus])
   @@index([payoutStatus])
+  @@index([paymentMethodKind, paymentDueAt])
 }
 
 model BookingDispute {

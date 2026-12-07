@@ -12,6 +12,7 @@ import { stripe, toMinorUnits } from "@/lib/stripe";
 import { combineEventDateAndEndTime, combineEventDateAndStartTime } from "@/lib/event-datetime";
 import { planPayment, balanceDueAt } from "@/lib/payment-structures";
 import { cancelBooking, SettlementError } from "@/lib/booking-settlement";
+import { bankPaymentDeadline, bankPaymentsEnabled } from "@/lib/bank-payments";
 import { payoutScheduleOnCompletion } from "@/lib/trust-data";
 import {
   sendBookingAcceptedEmail,
@@ -82,6 +83,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   if (action === "complete" && booking.paymentStructure === "deposit_balance" && !booking.balanceChargedAt) {
     return NextResponse.json({ success: false, message: "The balance payment hasn't gone through yet, so this booking can't be completed." }, { status: 409 });
+  }
+
+  if (action === "complete" && booking.paymentMethodKind === "bank" && booking.paymentStatus !== "paid") {
+    return NextResponse.json({ success: false, message: "The client hasn't paid for this booking yet, so it can't be completed." }, { status: 409 });
   }
 
   if (action === "cancel") return handleCancel(booking, isMusician, session, id);
@@ -292,6 +297,8 @@ async function captureAndConfirm(
   action: string,
   newPaymentIntentId?: string
 ) {
+  if (booking.paymentMethodKind === "bank") return acceptForBankPayment(booking, requestMetadata, session, id, action);
+
   if (!booking.stripeCustomerId || !booking.stripePaymentMethodId) {
     return NextResponse.json(
       { success: false, message: "This booking has no payment method on file and cannot be accepted." },
@@ -439,5 +446,75 @@ async function captureAndConfirm(
     metadata: { agreedFee },
   });
 
+  return NextResponse.json({ success: true, data: updated });
+}
+
+/**
+ * Accepting a booking the client will pay by bank (iDEAL / Bancontact): there is
+ * no hold to capture. The agreed amount is fixed here and the client gets a
+ * deadline to pay; the booking only counts as paid when the bank payment
+ * succeeds (see confirmBankPayment). If they don't pay in time it is cancelled.
+ */
+async function acceptForBankPayment(
+  booking: NonNullable<Awaited<ReturnType<typeof prisma.booking.findUnique>>> & {
+    musician: { stageName: string; user: { email: string | null } };
+    venue: { venueName: string; user: { email: string | null } };
+  },
+  requestMetadata: Awaited<ReturnType<typeof getRequestMetadata>>,
+  session: Session,
+  id: string,
+  action: string
+) {
+  if (!bankPaymentsEnabled()) {
+    return NextResponse.json({ success: false, message: "Paying by bank isn't available right now, so this booking can't be accepted yet." }, { status: 409 });
+  }
+  const now = new Date();
+  const agreedFee = booking.proposedFee ?? booking.fee;
+  const plan = planPayment({ structure: "full_sum", fee: agreedFee, currency: booking.currency, platformFeeRate: booking.platformFeeRate, method: "bank" });
+  const fees = plan.first!;
+  const dueAt = bankPaymentDeadline(now, combineEventDateAndStartTime(booking.eventDate, booking.startTime));
+  if (dueAt.getTime() - now.getTime() < 12 * 60 * 60 * 1000) {
+    return NextResponse.json({ success: false, message: "The event is too close for the client to pay by bank. Ask them to send a new request with a card." }, { status: 409 });
+  }
+
+  await prisma.booking.update({
+    where: { id },
+    data: {
+      status: "accepted",
+      negotiationStatus: "none",
+      proposedByUserId: null,
+      fee: agreedFee,
+      platformFeeRate: fees.platformFeeRate,
+      platformFeeAmount: fees.platformFeeAmount,
+      processorFeeEstimate: fees.processorFeeEstimate,
+      totalChargeAmount: fees.totalChargeAmount,
+      netPayoutAmount: fees.artistPayoutAmount,
+      paymentStatus: "pending",
+      paymentDueAt: dueAt,
+      paymentReminderSentAt: null,
+    },
+  });
+  const updated = await prisma.booking.findUniqueOrThrow({ where: { id } });
+
+  if (booking.venue.user.email) {
+    sendBookingAcceptedEmail(
+      { email: booking.venue.user.email, name: booking.venue.venueName },
+      { artistName: booking.musician.stageName, eventDate: booking.eventDate, totalChargeAmount: updated.totalChargeAmount, currency: updated.currency, payBy: dueAt }
+    ).catch((err) => log.error({ err }, "Failed to send booking accepted email"));
+  }
+
+  await writeAuditLog({
+    event: `booking_${action}`,
+    category: "booking",
+    level: "info",
+    actorUserId: session.user.id,
+    actorEmail: session.user.email ?? undefined,
+    ipAddress: requestMetadata.ipAddress,
+    userAgent: requestMetadata.userAgent,
+    requestId: requestMetadata.requestId,
+    targetType: "Booking",
+    targetId: id,
+    metadata: { agreedFee, paymentMethodKind: "bank", paymentDueAt: dueAt.toISOString() },
+  });
   return NextResponse.json({ success: true, data: updated });
 }
