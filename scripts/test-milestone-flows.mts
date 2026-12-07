@@ -117,7 +117,6 @@ try {
   check("  an unconfirmed payment can't be used to fund", (await mp(booking.id, m1.id, P.vUser, { action: "fund", paymentIntentId: first.json.paymentIntentId })).status === 400);
   await authenticate(first.json.clientSecret);
   const f1 = await mp(booking.id, m1.id, P.vUser, { action: "fund", paymentIntentId: first.json.paymentIntentId });
-  { const pi = await stripe.paymentIntents.retrieve(first.json.paymentIntentId); void ("DEBUG", f1.status, JSON.stringify(f1.json), pi.status, pi.payment_method, P.pmVisa.id, pi.last_payment_error?.message); }
   const tx1 = await prisma.marketplaceTransaction.findMany({ where: { bookingId: booking.id } });
   check("milestone 1 funded: status funded, one transaction of the right size", f1.status === 200 && (await ms(m1.id)).status === "funded" && tx1.length === 1 && tx1[0].transactionType === "milestone" && near(tx1[0].performanceFee, 60) && (await ms(m1.id)).stripePaymentIntentId === first.json.paymentIntentId);
   check("  the same payment can't fund twice", (await mp(booking.id, m2.id, P.vUser, { action: "fund", paymentIntentId: first.json.paymentIntentId })).status >= 400);
@@ -160,7 +159,6 @@ try {
     const stripeRefund = await refundedCents(t.providerPaymentId!);
     const lm = await ms(L.ms[0].id);
     check("a milestone 4 days late (5-day window) gets a 16% fee refunded to the client", r.status === 200 && near(lm.lateFeePercent, 0.16, 0.001) && lm.lateDays === 4 && stripeRefund > 0 && near(t.refundedAmount, stripeRefund / 100), `${lm.lateFeePercent} ${lm.lateDays}d refund ${stripeRefund}c`);
-    console.log("DEBUG late", JSON.stringify({ lm, t: { pf: t.performanceFee, pl: t.platformFeeAmount, tot: t.totalChargeAmount, ref: t.refundedAmount }, stripeRefund }));
     const expected = Math.round(0.16 * 105 * 100) / 100;
     check("  the refund is 16% of what the client paid (105.00 -> 16.80)", near(stripeRefund / 100, expected, 0.02), `${stripeRefund}c`);
 
@@ -176,7 +174,6 @@ try {
     await mp(W.booking.id, W.ms[0].id, P.mUser, { action: "submit" });
     await mp(W.booking.id, W.ms[0].id, P.vUser, { action: "approve" });
     const wm = await ms(W.ms[0].id);
-    console.log("DEBUG waived", JSON.stringify(wm));
     check("  a waived milestone has no fee (still recorded as 4 days late)", wm.lateFeePercent === 0 && wm.lateDays === 4);
   }
 
@@ -188,7 +185,6 @@ try {
     check("client can't ask for extra time", (await mp(E.booking.id, m.id, P.vUser, { action: "request-extension", newDate: new Date(Date.now() + 5 * DAY).toISOString(), reason: "Need more time please" })).status === 403);
     const askDate = new Date(Date.now() + 5 * DAY);
     const rq = await mp(E.booking.id, m.id, P.mUser, { action: "request-extension", newDate: askDate.toISOString(), reason: "Waiting on the stems" });
-    if (rq.status !== 200) console.log("DEBUG ext", rq.status, JSON.stringify(rq.json));
     check("creator asks for more time", rq.status === 200 && (await prisma.bookingExtension.count({ where: { bookingId: E.booking.id, status: "pending" } })) === 1);
     check("  can't have two requests open", (await mp(E.booking.id, m.id, P.mUser, { action: "request-extension", newDate: new Date(Date.now() + 6 * DAY).toISOString(), reason: "Another request" })).status === 400);
     const ext = await prisma.bookingExtension.findFirstOrThrow({ where: { bookingId: E.booking.id } });
