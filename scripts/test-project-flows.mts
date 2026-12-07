@@ -140,7 +140,7 @@ try {
     const dsp = await prisma.bookingDispute.findFirstOrThrow({ where: { bookingId: booking.id } });
     const r = await api("PATCH", `/api/bookings/${booking.id}/disputes/${dsp.id}`, admin, { action: "resolve", resolution: "resolved_refund_full", resolutionNotes: "The creator didn't show a problem with the client." });
     const after = await get(booking.id);
-    check("admin rules for the client: full refund, booking cancelled, nothing paid out", r.status === 200 && after.status === "cancelled" && after.payoutStatus === "cancelled" && (await refundedCents(pi.id)) === 10500, `${await refundedCents(pi.id)}c ${after.status}/${after.payoutStatus}`);
+    check("admin rules for the client: full refund of everything paid (106.85), booking cancelled, nothing paid out", r.status === 200 && after.status === "cancelled" && after.payoutStatus === "cancelled" && (await refundedCents(pi.id)) === 10685, `${await refundedCents(pi.id)}c ${after.status}/${after.payoutStatus}`);
   }
 } catch (error) {
   console.log("HARNESS ERROR:", error);
