@@ -26,12 +26,14 @@ export default async function VenueProfilePage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="venue" navItems={DASHBOARD_NAV_VENUE} />
       <SaveBarProvider><main className="flex-1 px-4 py-8 pb-32 sm:px-6 lg:px-8">
-        <div className="max-w-5xl">
+        <div>
           <h1 className="text-2xl font-bold text-ink">Profile</h1>
           <p className="mt-1 text-muted">What creatives see about you when you book them or post an open call.</p>
 
           {completion && <div className="mt-6"><ProfileCompletionCard summary={completion} compact /></div>}
 
+          {/* Side by side once there is room for two readable form columns. */}
+          <div className="min-[100rem]:grid min-[100rem]:grid-cols-2 min-[100rem]:items-start min-[100rem]:gap-6 min-[100rem]:[&>*]:mt-0">
           <VenueProfileForm
             initial={{
               venueName: profile.venueName,
@@ -52,6 +54,7 @@ export default async function VenueProfilePage() {
             endpoint="/api/venues/me/equipment"
             initial={profile.equipmentOfferings.map((o) => ({ equipmentId: o.equipmentId, quantity: o.quantity, notes: o.notes }))}
           />
+          </div>
         </div>
       </main></SaveBarProvider>
     </div>

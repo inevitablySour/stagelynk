@@ -51,7 +51,7 @@ export default async function MusicianProfilePage() {
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
       <SaveBarProvider><main className="flex-1 px-4 py-8 pb-32 sm:px-6 lg:px-8">
         <ProfilePreviewProvider saved={serializeMusicianProfile(profile)}>
-        <div className="min-[88rem]:grid min-[88rem]:grid-cols-[minmax(0,64rem)_22rem] min-[88rem]:gap-8">
+        <div className="min-[88rem]:grid min-[88rem]:grid-cols-[minmax(0,1fr)_22rem] wide:grid-cols-[minmax(0,1fr)_24rem] min-[88rem]:gap-8">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-ink">Profile</h1>
           <p className="mt-1 text-muted">Manage how clients see you in search and on your public profile.</p>
