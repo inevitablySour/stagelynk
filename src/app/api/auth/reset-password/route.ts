@@ -3,11 +3,16 @@ import { consumePasswordReset, passwordResetSchema } from "@/lib/password-recove
 import { sendPasswordAddedEmail, sendPasswordChangedEmail } from "@/lib/email-templates";
 import { getLogger } from "@/lib/logger";
 import { writeAuditLog } from "@/lib/audit-log";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/breached-password";
 
 const log = getLogger("password-reset");
 export async function POST(request: Request) {
   const parsed = passwordResetSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ success: false, message: "Use a valid reset link and a password between 8 and 128 characters." }, { status: 400 });
+  // Checked before the link is used up, so they can try another password with the same link.
+  if (await isBreachedPassword(parsed.data.password)) {
+    return NextResponse.json({ success: false, message: BREACHED_PASSWORD_MESSAGE }, { status: 400 });
+  }
   try {
     const user = await consumePasswordReset(parsed.data.token, parsed.data.password);
     if (!user) return NextResponse.json({ success: false, message: "This link is invalid, expired or already used. Request a new one." }, { status: 400 });

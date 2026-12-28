@@ -6,6 +6,7 @@ import { getLogger } from "@/lib/logger";
 import { getRequestMetadataFromHeaders } from "@/lib/request-context";
 import { writeAuditLog } from "@/lib/audit-log";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/breached-password";
 import { sendPasswordChangedEmail } from "@/lib/email-templates";
 
 const log = getLogger("api-settings-security");
@@ -35,6 +36,9 @@ export async function PATCH(request: NextRequest) {
   }
   if (!(await verifyPassword(user.passwordHash, currentPassword))) {
     return NextResponse.json({ success: false, message: "Current password is incorrect." }, { status: 400 });
+  }
+  if (await isBreachedPassword(newPassword)) {
+    return NextResponse.json({ success: false, message: BREACHED_PASSWORD_MESSAGE }, { status: 400 });
   }
 
   await prisma.user.update({

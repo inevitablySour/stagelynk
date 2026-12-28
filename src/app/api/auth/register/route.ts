@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getLogger } from "@/lib/logger";
 import { hashPassword } from "@/lib/password";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/breached-password";
 import { registerSchema } from "@/lib/validations";
 import { getRequestMetadataFromHeaders } from "@/lib/request-context";
 import { writeAuditLog } from "@/lib/audit-log";
@@ -61,6 +62,10 @@ export async function POST(request: NextRequest) {
         { success: false, message: "An account with this email already exists. Try signing in instead." },
         { status: 400 }
       );
+    }
+
+    if (await isBreachedPassword(parsed.data.password)) {
+      return NextResponse.json({ success: false, message: BREACHED_PASSWORD_MESSAGE }, { status: 400 });
     }
 
     const passwordHash = await hashPassword(parsed.data.password);
