@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 import { calendarDate, normalizeTags } from "@/lib/discovery-utils";
 import { PAYMENT_STRUCTURES } from "@/lib/payment-structures";
 import { LINK_FIELDS, LINK_KEYS, normalizeLink, type LinkKey } from "@/lib/portfolio-links";
-import { MAX_FEATURED_MEDIA, parseMediaUrl } from "@/lib/media-embed";
+import { MAX_FEATURED_MEDIA, MAX_MEDIA_INPUT, mediaLinkProblem, parseMediaUrl } from "@/lib/media-embed";
 
 const money = z.number().finite().min(0).max(1000000).multipleOf(0.01);
 const tags = z.array(z.string().trim().min(1).max(80)).max(20).transform(normalizeTags);
@@ -122,8 +122,8 @@ const genreSubtypePickSchema = z.object({
 });
 
 export const featuredMediaSchema = z.array(z.object({
-  url: z.string().max(300).superRefine((value, ctx) => {
-    if (!parseMediaUrl(value)) ctx.addIssue({ code: "custom", message: "Use a link from YouTube, Vimeo, SoundCloud, Mixcloud, Apple Music or Audiomack." });
+  url: z.string().max(MAX_MEDIA_INPUT).superRefine((value, ctx) => {
+    if (!parseMediaUrl(value)) ctx.addIssue({ code: "custom", message: mediaLinkProblem(value) });
   }).transform((value) => parseMediaUrl(value)?.url ?? value),
   title: z.string().trim().max(100).optional(),
 })).max(MAX_FEATURED_MEDIA);

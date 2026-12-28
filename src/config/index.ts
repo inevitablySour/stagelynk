@@ -8,39 +8,43 @@ export const APP_DESCRIPTION =
 
 // ── Navigation ──────────────────────────────────────────────
 export const NAV_LINKS = [
-  { label: "Discover Talent", href: "/artists" },
-  { label: "Open Projects", href: "/jobs" },
+  { label: "Browse talent", href: "/artists" },
+  { label: "Open calls", href: "/jobs" },
   { label: "Pricing", href: "/pricing" },
 ] as const;
 
+/**
+ * Dashboard menus. Items with the same `group` sit under one heading, in this order.
+ * Settings and Help live in the sidebar footer, not here.
+ */
 export const DASHBOARD_NAV_MUSICIAN = [
   { label: "Overview", href: "/musician", icon: "LayoutDashboard" },
-  { label: "Profile", href: "/musician/profile", icon: "User" },
-  { label: "Portfolio", href: "/musician/discography", icon: "Music" },
-  { label: "Bookings", href: "/musician/bookings", icon: "Calendar" },
-  { label: "Open Calls", href: "/musician/jobs", icon: "Briefcase" },
-  { label: "Post Open Call", href: "/musician/post-call", icon: "Megaphone" },
-  { label: "Deliverable Projects", href: "/musician/projects", icon: "FileText" },
-  { label: "Applications", href: "/musician/applications", icon: "FileText" },
-  { label: "Collaborate", href: "/musician/p2p/discover", icon: "Users" },
-  { label: "Messages", href: "/musician/p2p/messages", icon: "MessageCircle" },
-  { label: "Payouts", href: "/musician/payouts", icon: "Wallet" },
-  { label: "Reviews", href: "/musician/reviews", icon: "Star" },
-  { label: "Endorsements", href: "/musician/endorsements", icon: "Award" },
-  { label: "Settings", href: "/settings", icon: "Settings" },
+  { label: "Bookings", href: "/musician/bookings", icon: "Calendar", group: "Work" },
+  { label: "Open calls", href: "/musician/jobs", icon: "Briefcase", group: "Work" },
+  { label: "Projects", href: "/musician/projects", icon: "FolderOpen", group: "Work" },
+  { label: "Applications", href: "/musician/applications", icon: "Send", group: "Work" },
+  { label: "Post an open call", href: "/musician/post-call", icon: "Megaphone", group: "Work" },
+  { label: "Messages", href: "/musician/p2p/messages", icon: "MessageCircle", group: "Network" },
+  { label: "Collaborate", href: "/musician/p2p/discover", icon: "Users", group: "Network" },
+  { label: "Payouts", href: "/musician/payouts", icon: "Wallet", group: "Money" },
+  { label: "Payment methods", href: "/musician/payment-methods", icon: "CreditCard", group: "Money" },
+  { label: "Profile", href: "/musician/profile", icon: "User", group: "Profile" },
+  { label: "Portfolio", href: "/musician/discography", icon: "Music", group: "Profile" },
+  { label: "Reviews", href: "/musician/reviews", icon: "Star", group: "Profile" },
+  { label: "Endorsements", href: "/musician/endorsements", icon: "Award", group: "Profile" },
 ] as const;
 
 export const DASHBOARD_NAV_VENUE = [
   { label: "Overview", href: "/venue", icon: "LayoutDashboard" },
-  { label: "Profile", href: "/venue/profile", icon: "User" },
-  { label: "Find Talent", href: "/venue/search", icon: "Search" },
-  { label: "Bookings", href: "/venue/bookings", icon: "Calendar" },
-  { label: "Job Listings", href: "/venue/jobs", icon: "Briefcase" },
-  { label: "Project Listings", href: "/venue/projects", icon: "FileText" },
-  { label: "Payment Methods", href: "/venue/payment-methods", icon: "Wallet" },
-  { label: "Promotions", href: "/venue/promotions", icon: "Megaphone" },
-  { label: "Reviews", href: "/venue/reviews", icon: "Star" },
-  { label: "Settings", href: "/settings", icon: "Settings" },
+  { label: "Find talent", href: "/venue/search", icon: "Search", group: "Hiring" },
+  { label: "Bookings", href: "/venue/bookings", icon: "Calendar", group: "Hiring" },
+  { label: "Open calls", href: "/venue/jobs", icon: "Briefcase", group: "Hiring" },
+  { label: "Projects", href: "/venue/projects", icon: "FolderOpen", group: "Hiring" },
+  { label: "Messages", href: "/venue/messages", icon: "MessageCircle", group: "Hiring" },
+  { label: "Payment methods", href: "/venue/payment-methods", icon: "CreditCard", group: "Money" },
+  { label: "Billing and fees", href: "/venue/membership", icon: "Receipt", group: "Money" },
+  { label: "Profile", href: "/venue/profile", icon: "User", group: "Profile" },
+  { label: "Reviews", href: "/venue/reviews", icon: "Star", group: "Profile" },
 ] as const;
 
 // ── Creative Category Hierarchy ──────────────────────────────

@@ -163,7 +163,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
     <>
       <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
           <Input
             placeholder="Search by name, instrument, or location..."
             aria-label="Search creatives by name, instrument, or location"
@@ -185,31 +185,31 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
           onClick={() => setBlindScout((v) => !v)}
           aria-pressed={blindScout}
           className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
-            blindScout ? "border-olive-500 bg-olive-600 text-white" : "border-stone-200 bg-surface text-stone-600 hover:border-stone-300"
+            blindScout ? "border-brand bg-brand-fill text-on-brand" : "border-line bg-surface text-muted hover:border-line-strong"
           }`}
         >
           <Shuffle className="h-3.5 w-3.5" />
-          Blind Scout mode
+          Hide ratings
         </button>
         <div className="flex items-start gap-2 text-xs leading-5 text-muted">
           <Info className="h-3.5 w-3.5 shrink-0" />
-          Lead with the work, not the numbers. Blind Scout ranks by genre fit and portfolio, with a daily rotation instead of review-based sorting.
+          Judge the work, not the numbers. Ratings and review counts are hidden, and results are ordered by how well each creative fits, shuffled daily so newer people get seen.
         </div>
       </div>
 
       {showFilters && (
         <div id="artist-filters" className="mb-8 space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-stone-700">Filters</span>
+            <span className="text-sm font-medium text-ink">Filters</span>
             {activeFilterCount > 0 && (
-              <button className="text-xs text-olive-600 hover:underline" onClick={clearAll}>
+              <button className="text-xs text-wine-600 hover:underline" onClick={clearAll}>
                 Clear all
               </button>
             )}
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium text-stone-500">Genre</p>
+            <p className="mb-2 text-xs font-medium text-muted">Genre</p>
             <HierarchicalPicker
               groups={GENRE_PICKER_GROUPS}
               selectedGroupIds={selectedGenreGroups}
@@ -223,12 +223,12 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium text-stone-500">Film &amp; video format</p>
+            <p className="mb-2 text-xs font-medium text-muted">Film &amp; video format</p>
             <div className="flex flex-wrap gap-2">
               {FILM_FORMATS.map((f) => (
                 <button key={f.slug} type="button" aria-pressed={selectedFormats.includes(f.slug)}
                   onClick={() => setSelectedFormats((prev) => (prev.includes(f.slug) ? prev.filter((x) => x !== f.slug) : [...prev, f.slug]))}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${selectedFormats.includes(f.slug) ? "border-brand bg-brand text-surface" : "border-line text-muted hover:text-ink"}`}>
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${selectedFormats.includes(f.slug) ? "border-brand bg-brand-fill text-on-brand" : "border-line text-muted hover:text-ink"}`}>
                   {f.label}
                 </button>
               ))}
@@ -236,7 +236,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium text-stone-500">Category / Role</p>
+            <p className="mb-2 text-xs font-medium text-muted">Category / Role</p>
             <HierarchicalPicker
               groups={CATEGORY_PICKER_GROUPS}
               selectedGroupIds={selectedCategoryGroups}
@@ -262,7 +262,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
                 min={0}
                 max={10}
                 step={0.5}
-                placeholder={blindScout ? "Disabled in Blind Scout mode" : "e.g. 7"}
+                placeholder={blindScout ? "Off while ratings are hidden" : "e.g. 7"}
                 value={minRating}
                 onChange={(e) => setMinRating(e.target.value)}
                 disabled={blindScout}
@@ -289,16 +289,16 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
             <div><label htmlFor="artist-instrument" className="mb-2 block text-xs font-medium text-muted">Instrument</label><Input id="artist-instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} placeholder="e.g. guitar" /></div>
             <div><label htmlFor="artist-max-fee" className="mb-2 block text-xs font-medium text-muted">Max rate (EUR)</label><Input id="artist-max-fee" type="number" min={0} value={maxFee} onChange={(event) => setMaxFee(event.target.value)} placeholder="e.g. 500" /></div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-stone-600">
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input
               type="checkbox"
               checked={hasCredentials}
               onChange={(e) => setHasCredentials(e.target.checked)}
-              className="rounded border-stone-300"
+              className="rounded border-field"
             />
             Has listed credentials (degree, certificate, or license)
           </label>
-          <div><label htmlFor="artist-credential-type" className="mb-2 block text-xs font-medium text-muted">Specific credential</label><select id="artist-credential-type" value={credentialType} onChange={(event) => setCredentialType(event.target.value)} className="h-10 rounded-lg border border-line bg-surface px-3 text-sm"><option value="">Any credential type</option><option value="degree">Degree</option><option value="certificate">Certificate</option><option value="license">License</option><option value="award">Award</option></select></div>
+          <div><label htmlFor="artist-credential-type" className="mb-2 block text-xs font-medium text-muted">Specific credential</label><select id="artist-credential-type" value={credentialType} onChange={(event) => setCredentialType(event.target.value)} className="h-10 rounded-lg border border-field bg-surface px-3 text-sm"><option value="">Any credential type</option><option value="degree">Degree</option><option value="certificate">Certificate</option><option value="license">License</option><option value="award">Award</option></select></div>
         </div>
       )}
 
@@ -307,12 +307,12 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
           {isLoading ? "Finding your creative fit…" : `${artists.length} creative ${artists.length === 1 ? "connection" : "connections"} to explore`}
         </p>
         {(activeFilterCount > 0 || query) && <button type="button" onClick={() => { clearAll(); setQuery(""); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"><X className="h-3.5 w-3.5" />Clear search & filters</button>}
-        {!blindScout && <label className="flex items-center gap-2 text-xs text-muted">Sort by<select aria-label="Sort creatives" value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="rounded-lg border border-line bg-surface px-3 py-2"><option value="random">Random</option><option value="rating">Weighted rating</option><option value="experience">Experience</option><option value="newest">Newest</option><option value="name">Name</option></select></label>}
+        {!blindScout && <label className="flex items-center gap-2 text-xs text-muted">Sort by<select aria-label="Sort creatives" value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="rounded-lg border border-field bg-surface px-3 py-2"><option value="random">Shuffled daily</option><option value="rating">Highest rated</option><option value="experience">Experience</option><option value="newest">Newest</option><option value="name">Name</option></select></label>}
       </div>
       {searchError && <p role="alert" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Search couldn&apos;t refresh. The results below may be out of date. Try changing a filter or refreshing the page.</p>}
 
       {artists.length > 0 ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 wide:grid-cols-4">
           {artists.map((artist) => (
             <ArtistCard key={artist.id} artist={artist} blindScout={blindScout} />
           ))}
@@ -320,7 +320,7 @@ export function ArtistDirectory({ artists: initialArtists, seed: initialSeed }: 
       ) : (
         <div className="empty-state py-16">
           <Search className="mx-auto h-10 w-10 text-brand/60" />
-          <h3 className="mt-4 text-lg font-semibold text-ink">Your next connection is still out there</h3>
+          <h2 className="mt-4 text-lg font-semibold text-ink">Your next connection is still out there</h2>
           <p className="mt-2 text-sm text-muted">Try a broader genre, a nearby location, or fewer filters.</p>
           <Button variant="outline" className="mt-5" onClick={() => { clearAll(); setQuery(""); }}>Reset search</Button>
         </div>

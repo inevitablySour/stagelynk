@@ -18,9 +18,14 @@ import type { SocialLinks } from "@/types";
 import { formatMoney } from "@/lib/marketplace-fees";
 import type { Metadata } from "next";
 import { ShareButton } from "@/components/common/share-button";
+import { profileSharePath } from "@/lib/share-links";
 import { siteUrl } from "@/lib/site-url";
 import { APP_NAME } from "@/config";
 import { PortfolioWorkCard } from "@/components/artists/portfolio-work-card";
+import { WorkKindFilter, WorkKindItem } from "@/components/artists/work-kind-filter";
+import { PrivateFilesSection } from "@/components/artists/private-files-section";
+import { privateFileAccess } from "@/lib/private-files";
+import { parseMediaUrl } from "@/lib/media-embed";
 import { sortWorks } from "@/lib/portfolio";
 import { publicEndorsements } from "@/lib/endorsements";
 import { EndorsementList } from "@/components/endorsements/endorsement-list";
@@ -67,12 +72,18 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
 
   const artist = serializeMusicianProfile(profile);
   const reliability = await getReliability(profile.id);
-  const works = sortWorks(profile.portfolioWorks);
+  const works = sortWorks(profile.portfolioWorks).map((work) => ({ ...work, kind: parseMediaUrl(work.url)?.kind ?? "video" }));
   const endorsements = await publicEndorsements(profile.id);
   const tagSlugs = [...new Set([...works.flatMap((w) => w.genreSlugs), ...profile.albums.flatMap((a) => a.genreSlugs)])];
   const genreNames = Object.fromEntries((await prisma.genreSubtype.findMany({ where: { slug: { in: tagSlugs } }, select: { slug: true, name: true } })).map((g) => [g.slug, g.name]));
   const session = await auth();
   const viewer = session?.user ? { role: session.user.role, isOwner: session.user.id === artist.userId } : null;
+  // Private file links are loaded only for a viewer allowed to see them; everyone else gets the count.
+  const privateAccess = await privateFileAccess(session?.user ? { id: session.user.id, role: session.user.role } : null, { id: profile.id, userId: profile.userId });
+  const privateFiles = privateAccess
+    ? await prisma.privateFile.findMany({ where: { musicianId: profile.id }, orderBy: { position: "asc" }, select: { id: true, title: true, description: true, url: true } })
+    : [];
+  const privateCount = privateAccess ? privateFiles.length : await prisma.privateFile.count({ where: { musicianId: profile.id } });
 
   const reviews = await prisma.review.findMany({
     where: { musicianId: id },
@@ -100,14 +111,14 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
             <Link href="/artists" className="inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-brand">
               <ArrowLeft className="h-4 w-4" /> Back to discovery
             </Link>
-            <ShareButton path={`/artists/${artist.id}`} title={artist.stageName} text={`${artist.stageName} on ${APP_NAME}`} label="Share profile" />
+            <ShareButton path={profileSharePath(profile)} title={artist.stageName} text={`${artist.stageName} on ${APP_NAME}`} label="Share profile" />
           </div>
 
           <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_20px_70px_-45px_rgba(47,59,29,0.4)]" aria-label="Artist introduction">
-            <ProfileArtwork src={artist.bannerImage} alt={`${artist.stageName}'s cover`} sizes="(max-width: 1280px) 100vw, 1280px" className="h-44 bg-olive-900 sm:h-64">
-              <div className="absolute -right-10 -top-36 h-96 w-96 rounded-full border-[60px] border-olive-700/60" />
+            <ProfileArtwork src={artist.bannerImage} alt={`${artist.stageName}'s cover`} sizes="(max-width: 1280px) 100vw, 1280px" className="h-44 bg-wine-900 sm:h-64">
+              <div className="absolute -right-10 -top-36 h-96 w-96 rounded-full border-[60px] border-wine-700/60" />
               <div className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full border-[50px] border-copper-500/30" />
-              <div className="absolute inset-0 bg-gradient-to-r from-olive-900/20 to-copper-500/20" />
+              <div className="absolute inset-0 bg-gradient-to-r from-wine-900/20 to-copper-500/20" />
             </ProfileArtwork>
             <div className="relative px-5 pb-7 sm:px-8 sm:pb-8">
               <ProfileArtwork src={artist.profileImage} alt={artist.stageName} sizes="144px" className="-mt-14 flex h-28 w-28 items-center justify-center rounded-3xl border-[5px] border-surface bg-brand-soft text-3xl font-bold text-brand shadow-lg sm:-mt-16 sm:h-36 sm:w-36 sm:text-4xl">
@@ -167,7 +178,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
           <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
             <div className="min-w-0 space-y-6">
               <Card id="about" className="profile-section">
-                <CardHeader><p className="eyebrow">The creative behind the work</p><CardTitle className="text-xl leading-tight sm:text-2xl">Meet {artist.stageName}</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-xl leading-tight sm:text-2xl">Meet {artist.stageName}</CardTitle></CardHeader>
                 <CardContent>
                   <p className="whitespace-pre-line break-words text-sm leading-7 text-muted sm:text-base">{artist.bio || "Every creative story starts somewhere. This artist hasn't added their introduction yet. Explore their work below."}</p>
                   {artist.instruments.length > 0 && (
@@ -182,7 +193,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
 
               <Card id="work" className="profile-section overflow-hidden">
                 <CardHeader className="gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="eyebrow mb-2">Let the work speak</p><CardTitle className="text-xl leading-tight sm:text-2xl">Selected work</CardTitle></div>
+                  <div><CardTitle className="text-xl leading-tight sm:text-2xl">Selected work</CardTitle></div>
                   <Badge variant="outline">{works.length} {works.length === 1 ? "work" : "works"} · {artist.discography.length} {artist.discography.length === 1 ? "release" : "releases"}</Badge>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -193,28 +204,34 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
                       <p className="mt-2 text-sm leading-6 text-muted">Work samples haven&apos;t been added yet. Explore their links for more of their creative world.</p>
                     </div>
                   )}
-                  {works.map((work) => <PortfolioWorkCard key={work.id} work={work} genreNames={genreNames} />)}
+                  <WorkKindFilter counts={{ audio: works.filter((w) => w.kind === "audio").length + artist.discography.length, video: works.filter((w) => w.kind === "video").length }}>
+                  {works.map((work) => <WorkKindItem key={work.id} kind={work.kind}><PortfolioWorkCard work={work} genreNames={genreNames} endorsementCount={endorsements.filter((e) => e.workId === work.id).length} /></WorkKindItem>)}
                   {artist.discography.map((album) => {
                     const tags = profile.albums.find((a) => a.id === album.id)?.genreSlugs ?? [];
                     return (
-                      <div key={album.id} className="space-y-2">
+                      <WorkKindItem key={album.id} kind="audio">
+                      <div className="space-y-2">
                         <PortfolioRelease album={album} />
-                        {tags.length > 0 && <div className="flex flex-wrap gap-1.5 px-1">{tags.map((slug) => <Badge key={slug} variant="outline" className="text-[10px]">{genreNames[slug] ?? slug}</Badge>)}</div>}
+                        {tags.length > 0 && <div className="flex flex-wrap gap-1.5 px-1">{tags.map((slug) => <Badge key={slug} variant="outline" className="text-xs">{genreNames[slug] ?? slug}</Badge>)}</div>}
                       </div>
+                      </WorkKindItem>
                     );
                   })}
+                  </WorkKindFilter>
                 </CardContent>
               </Card>
 
+              <PrivateFilesSection access={privateAccess} files={privateFiles} count={privateCount} name={artist.stageName} />
+
               {endorsements.length > 0 && (
                 <Card id="endorsements" className="profile-section">
-                  <CardHeader><p className="eyebrow">In their words</p><CardTitle className="text-xl leading-tight sm:text-2xl">Endorsements <span className="text-base font-normal text-muted">({endorsements.length})</span></CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-xl leading-tight sm:text-2xl">Endorsements <span className="text-base font-normal text-muted">({endorsements.length})</span></CardTitle></CardHeader>
                   <CardContent><EndorsementList items={endorsements} /></CardContent>
                 </Card>
               )}
 
               <Card id="rider" className="profile-section">
-                <CardHeader><p className="eyebrow">Before the booking</p><CardTitle className="flex items-center gap-2 text-xl leading-tight sm:text-2xl"><SlidersHorizontal className="h-5 w-5 text-brand" />Technical rider</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="flex items-center gap-2 text-xl leading-tight sm:text-2xl"><SlidersHorizontal className="h-5 w-5 text-brand" />Technical rider</CardTitle></CardHeader>
                 <CardContent>
                   <p className="mb-5 text-sm leading-6 text-muted">Equipment or space this artist asks the venue or client to provide. Compatibility is checked when you start a booking.</p>
                   {profile.equipmentNeeds.length > 0 ? (
@@ -228,7 +245,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
 
               {artist.credentials.length > 0 && (
                 <Card>
-                  <CardHeader><p className="eyebrow">Background & craft</p><CardTitle className="text-xl leading-tight sm:text-2xl">Credentials</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-xl leading-tight sm:text-2xl">Credentials</CardTitle></CardHeader>
                   <CardContent className="grid gap-3 sm:grid-cols-2">
                     {artist.credentials.map((credential) => <div key={credential.id} className="flex items-start gap-3 rounded-xl border border-line p-4"><Award className="mt-0.5 h-5 w-5 shrink-0 text-brand" /><div className="min-w-0"><p className="break-words text-sm font-semibold text-ink">{credential.title}</p><p className="mt-1 text-xs leading-5 text-muted">{[credential.issuer, credential.year].filter(Boolean).join(" · ")}</p><p className="mt-1 text-xs capitalize text-muted">{credential.type}</p></div></div>)}
                   </CardContent>
@@ -236,7 +253,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
               )}
 
               <Card id="reviews" className="profile-section">
-                <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="eyebrow mb-2">From the people they work with</p><CardTitle className="text-xl leading-tight sm:text-2xl">Client reviews</CardTitle></div><Badge variant="outline">{reviews.length} {reviews.length === 1 ? "review" : "reviews"}</Badge></CardHeader>
+                <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-xl leading-tight sm:text-2xl">Client reviews</CardTitle></div><Badge variant="outline">{reviews.length} {reviews.length === 1 ? "review" : "reviews"}</Badge></CardHeader>
                 <CardContent className="space-y-6">
                   {reviews.length === 0 && <div className="empty-state"><Star className="mx-auto mb-4 h-8 w-8 text-brand" /><h3 className="font-semibold text-ink">New connections start here</h3><p className="mt-2 text-sm leading-6 text-muted">No reviews yet. Get to know their work, not just their review count.</p></div>}
                   {reviews.map((review) => (

@@ -152,7 +152,7 @@ function PickerBody({
       >
         <Icon className="h-4 w-4 shrink-0" />
         <span className="flex-1 whitespace-nowrap md:whitespace-normal">{label}</span>
-        {picked > 0 ? <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-surface">{picked}</span> : <span className="hidden text-xs tabular-nums text-muted md:inline">{count}</span>}
+        {picked > 0 ? <span className="rounded-full bg-brand-fill px-1.5 text-xs font-semibold tabular-nums text-on-brand">{picked}</span> : <span className="hidden text-xs tabular-nums text-muted md:inline">{count}</span>}
       </button>
     );
   };
@@ -181,7 +181,7 @@ function PickerBody({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${offered.length} items: mixers, XLR cables, Ableton…`}
-            className="h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-10 text-sm shadow-sm placeholder:text-muted/70 focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="h-11 w-full rounded-xl border border-field bg-surface pl-10 pr-10 text-sm shadow-sm placeholder:text-muted focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           />
           {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted hover:bg-surface-strong hover:text-ink"><X className="h-4 w-4" /></button>}
         </label>
@@ -209,7 +209,7 @@ function PickerBody({
             <div className="space-y-5">
               {sections.map(([heading, items]) => (
                 <section key={heading}>
-                  <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{heading}</h4>
+                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{heading}</h4>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {items.map((item) => {
                       const quantity = selected.get(item.id);
@@ -217,12 +217,12 @@ function PickerBody({
                       return (
                         <div key={item.id} className={cn("flex items-center gap-2 rounded-xl border p-1.5 pl-2 transition-colors", isSelected ? "border-brand bg-brand-soft/60" : "border-line bg-surface hover:border-line-strong hover:bg-surface-strong/50")}>
                           <button type="button" onClick={() => toggle(item.id)} aria-pressed={isSelected} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors", isSelected ? "border-brand bg-brand text-surface" : "border-line-strong bg-surface")}>
+                            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors", isSelected ? "border-brand bg-brand-fill text-on-brand" : "border-line-strong bg-surface")}>
                               {isSelected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                             </span>
                             <span className="min-w-0">
                               <span className="line-clamp-2 block break-words text-sm font-medium leading-snug text-ink">{item.name}</span>
-                              {item.status !== "active" && <span className="block text-[11px] text-amber-700">No longer listed · kept on your profile</span>}
+                              {item.status !== "active" && <span className="block text-xs text-amber-700">No longer listed · kept on your profile</span>}
                             </span>
                           </button>
                           {isSelected && item.kind === "hardware" && (

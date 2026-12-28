@@ -4,6 +4,9 @@ import { DASHBOARD_NAV_MUSICIAN } from "@/config";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { MusicianProjectsBrowser } from "@/components/dashboard/musician-projects-browser";
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
+
+export const metadata = { title: "Projects" };
 
 export default async function MusicianProjectsPage() {
   const session = await auth();
@@ -24,10 +27,11 @@ export default async function MusicianProjectsPage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
+        <div className="w-full">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-stone-900">Projects</h1>
-            <p className="mt-1 text-stone-500">Deliverable-based work such as soundtracks, edits, mixes and more.</p>
+            <h1 className="text-2xl font-bold text-ink">Projects</h1>
+            <p className="mt-1 text-muted">Deliverable-based work such as soundtracks, edits, mixes and more.</p>
+            <PaymentsTestNotice className="mt-4" />
           </div>
           <MusicianProjectsBrowser
             projects={available.map((l) => ({

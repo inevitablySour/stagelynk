@@ -64,7 +64,7 @@ export function CatalogBrowser({ refreshKey, onChanged }: { refreshKey: number; 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <label className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search name or category" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search name or category" className="h-10 w-full rounded-lg border border-field bg-surface pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
         </label>
         <select aria-label="Status" value={status} onChange={(e) => filterChange(setStatus)(e.target.value as ItemStatus | "")} className={selectClass()}>
           <option value="">All statuses</option>
@@ -87,7 +87,7 @@ export function CatalogBrowser({ refreshKey, onChanged }: { refreshKey: number; 
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-        <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_90px_80px_60px_96px] gap-3 border-b border-line bg-surface-strong/60 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted md:grid">
+        <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_90px_80px_60px_96px] gap-3 border-b border-line bg-surface-strong/60 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted md:grid">
           <span>Item</span><span>Group · category</span><span>Source</span><span>Status</span><span title="Profiles and venues listing this item">In use</span><span />
         </div>
         {data === null ? (
@@ -102,7 +102,7 @@ export function CatalogBrowser({ refreshKey, onChanged }: { refreshKey: number; 
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-sm font-medium text-ink">{item.name}</span>
                     {item.adminLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Edited by an admin; syncs won't overwrite" />}
-                    {item.kind === "software" && <span className="rounded bg-brand-soft px-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand">SW</span>}
+                    {item.kind === "software" && <span className="rounded bg-brand-soft px-1.5 text-xs font-semibold uppercase tracking-wide text-brand">SW</span>}
                   </div>
                   <span className="truncate text-xs text-muted">{equipmentGroupLabel(item.group)} · {item.category}</span>
                   <span><SourceBadge source={item.source} externalId={item.externalId} /></span>

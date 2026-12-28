@@ -20,8 +20,8 @@ function describe(p: Preview): string[] {
   switch (p.reason) {
     case "creator_cancelled": return [`The client is refunded in full: ${money(p.refundAmount)}.`, fees];
     case "more_than_14_days": return [`More than 14 days before the event, so the client is refunded in full: ${money(p.refundAmount)}.`, fees];
-    case "between_7_and_14_days": return [`Between 7 and 14 days before the event, so the client is refunded 50%: ${money(p.refundAmount)}.`, `The creator still earns ${money(p.creatorEarns)}.`, fees];
-    case "under_7_days": return ["Less than 7 days before the event, so no refund is due.", `The creator still earns ${money(p.creatorEarns)}.`];
+    case "between_7_and_14_days": return [`Between 7 and 14 days before the event, so the client is refunded 50%: ${money(p.refundAmount)}.`, `The creative still earns ${money(p.creatorEarns)}.`, fees];
+    case "under_7_days": return ["Less than 7 days before the event, so no refund is due.", `The creative still earns ${money(p.creatorEarns)}.`];
     case "project_free_window": return [`This project was accepted less than 48 hours ago and work hasn't started, so you're refunded in full: ${money(p.refundAmount)}.`, fees];
     case "project_share_kept": return [`The creative has had part of the project's time, so they keep ${Math.round((p.keptShare ?? 0) * 100)}% of the payment.`, p.refundAmount > 0 ? `You're refunded ${money(p.refundAmount)}.` : "No refund is due.", `The creative earns ${money(p.creatorEarns)}.`, ...(p.refundAmount > 0 ? [fees] : [])];
     case "milestone_work_kept": return ["Milestones that were already approved and paid are not refunded. Nothing further will be charged."];
@@ -76,7 +76,7 @@ export function CancelBookingButton({ bookingId, label = "Cancel booking", onCan
                   <legend className="mb-1 font-medium">Why are you cancelling?</legend>
                   <label className="flex items-start gap-2"><input type="radio" name="why" checked={why === "unavailable"} onChange={() => setWhy("unavailable")} className="mt-1" /><span>I can&apos;t do this booking <span className="block text-xs text-muted">The client is refunded in full.</span></span></label>
                   <label className="flex items-start gap-2"><input type="radio" name="why" checked={why === "client_issue"} onChange={() => setWhy("client_issue")} className="mt-1" /><span>There&apos;s a problem with the client <span className="block text-xs text-muted">The payment is held and our team reviews it before anything is refunded or paid out.</span></span></label>
-                  {clientIssue && <textarea aria-label="What went wrong" rows={3} maxLength={3000} placeholder="Tell us what happened (at least 10 characters)" className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" value={note} onChange={(e) => setNote(e.target.value)} />}
+                  {clientIssue && <textarea aria-label="What went wrong" rows={3} maxLength={3000} placeholder="Tell us what happened (at least 10 characters)" className="w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm text-ink" value={note} onChange={(e) => setNote(e.target.value)} />}
                 </fieldset>
               )}
               {preview && !preview.blocked && !clientIssue && describe(preview).map((line) => <p key={line}>{line}</p>)}

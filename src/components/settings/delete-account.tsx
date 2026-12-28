@@ -53,12 +53,13 @@ export function DeleteAccount() {
           {error}
         </p>
       )}
-      <p className="text-sm text-stone-700">
+      <p className="text-sm text-ink">
         This will permanently remove your personal information and sign you out everywhere. Bookings and
         reviews tied to your account stay on record for the other party, but will no longer be linked to
         your name. Type <span className="font-semibold">{CONFIRM_PHRASE}</span> to confirm.
       </p>
       <Input
+        aria-label={`Type ${CONFIRM_PHRASE} to confirm`}
         value={confirmText}
         onChange={(e) => setConfirmText(e.target.value)}
         placeholder={CONFIRM_PHRASE}

@@ -28,18 +28,18 @@ export function StarRating({
               sizeMap[size],
               i < Math.round(rating)
                 ? "fill-amber-400 text-amber-400"
-                : "fill-stone-200 text-stone-200"
+                : "fill-line text-line-strong"
             )}
           />
         ))}
       </div>
       {showValue && (
-        <span className="text-sm font-medium text-stone-700">
+        <span className="text-sm font-medium text-ink">
           {rating.toFixed(1)}
         </span>
       )}
       {reviewCount !== undefined && (
-        <span className="text-xs text-stone-400">({reviewCount})</span>
+        <span className="text-xs text-muted">({reviewCount})</span>
       )}
     </div>
   );

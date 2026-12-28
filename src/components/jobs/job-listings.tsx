@@ -13,9 +13,13 @@ import { ShareButton } from "@/components/common/share-button";
 import { TechnicalGapAlert } from "@/components/equipment/technical-gap-alert";
 import type { TechnicalGap } from "@/types";
 import type { ApplicationFitScore } from "@/lib/application-fit";
+import { formatDate } from "@/lib/utils";
 
 export interface PublicJobListing {
   id: string;
+  /** Short link (/c/<code>) when the call has one. */
+  sharePath?: string;
+  shareUrl?: string;
   title: string;
   venueName: string;
   venueImage?: string | null;
@@ -82,7 +86,7 @@ export function JobListings({ jobs, ctaLabel, ctaHref, onApply, hideSearch = fal
       </div>}
 
       <div className="space-y-4">
-        {filtered.length === 0 && <div className="empty-state py-16"><Briefcase className="mx-auto mb-4 h-9 w-9 text-brand" /><h3 className="text-lg font-semibold text-ink">{query ? "No matching open calls" : "The next opportunity is on its way"}</h3><p className="mt-2 text-sm text-muted">{query ? "Try a different title or a nearby location." : "Check back soon for new gigs and creative projects."}</p>{query && <Button variant="outline" className="mt-5" onClick={() => setQuery("")}>Clear search</Button>}</div>}
+        {filtered.length === 0 && <div className="empty-state py-16"><Briefcase className="mx-auto mb-4 h-9 w-9 text-brand" /><h2 className="text-lg font-semibold text-ink">{query ? "No matching open calls" : "The next opportunity is on its way"}</h2><p className="mt-2 text-sm text-muted">{query ? "Try a different title or a nearby location." : "Check back soon for new gigs and creative projects."}</p>{query && <Button variant="outline" className="mt-5" onClick={() => setQuery("")}>Clear search</Button>}</div>}
         {filtered.map((job) => (
           <Card key={job.id} className={`rounded-2xl transition-colors hover:border-brand/40 ${job.isPromoted ? "ring-1 ring-accent/40" : ""}`}>
             <CardContent className="p-5 sm:p-6">
@@ -91,13 +95,13 @@ export function JobListings({ jobs, ctaLabel, ctaHref, onApply, hideSearch = fal
                 <div className="flex-1 min-w-0">
                   <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {job.venueImage && <img src={job.venueImage} alt="" className="h-6 w-6 rounded-full object-cover" />}
+                    {job.venueImage && <img src={job.venueImage} alt="" loading="lazy" decoding="async" className="h-6 w-6 rounded-full object-cover" />}
                     {job.venueName}
                   </p>
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h3 className="break-words text-lg font-semibold tracking-tight text-ink">{job.title}</h3>
+                    <h2 className="break-words text-lg font-semibold tracking-tight text-ink">{job.title}</h2>
                     {job.isPromoted && (
-                      <Badge className="bg-accent/10 text-accent border-accent/30 text-[10px]">
+                      <Badge className="bg-accent/10 text-accent-ink border-accent/30 text-xs">
                         <Sparkles className="mr-0.5 h-3 w-3" />Promoted
                       </Badge>
                     )}
@@ -105,20 +109,20 @@ export function JobListings({ jobs, ctaLabel, ctaHref, onApply, hideSearch = fal
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
                     {job.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{job.location}</span>}
                     {job.eventDate && (
-                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(job.eventDate).toLocaleDateString()}</span>
+                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{formatDate(job.eventDate)}</span>
                     )}
                     <span className="flex items-center gap-1"><Users className="h-3 w-3" />{job.applicantCount} applicants</span>
                   </div>
                   {job.genres.length > 0 && (
                     <div className="mt-4 flex flex-wrap gap-1.5">
-                      {job.genres.map((g) => <Badge key={g} variant="secondary" className="text-[10px]">{g.replaceAll("-", " ")}</Badge>)}
+                      {job.genres.map((g) => <Badge key={g} variant="secondary" className="text-xs">{g.replaceAll("-", " ")}</Badge>)}
                     </div>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-col gap-3 border-t border-line pt-4 sm:items-end sm:border-0 sm:pt-0">
-                  <div className="sm:text-right"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Project budget</p><p className="mt-1 text-base font-semibold text-brand">{job.hideBudget ? "Discuss with client" : job.budgetMin > 0 || job.budgetMax > 0 ? `${formatMoney(job.budgetMin, job.currency)} – ${formatMoney(job.budgetMax, job.currency)}` : "Discuss with client"}</p></div>
+                  <div className="sm:text-right"><p className="text-xs font-semibold uppercase tracking-wider text-muted">Project budget</p><p className="mt-1 text-base font-semibold text-brand">{job.hideBudget ? "Discuss with client" : job.budgetMin > 0 || job.budgetMax > 0 ? `${formatMoney(job.budgetMin, job.currency)} – ${formatMoney(job.budgetMax, job.currency)}` : "Discuss with client"}</p></div>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <ShareButton path={`/jobs/${job.id}`} title={job.title} text={`${job.title} on IndieCentral`} variant="ghost" />
+                    <ShareButton path={job.shareUrl ?? job.sharePath ?? `/jobs/${job.id}`} title={job.title} text={`${job.title} on IndieCentral`} variant="ghost" />
                     {onApply ? (
                       <Button size="sm" disabled={Boolean(job.slots?.length) && !job.slots?.some((slot) => !slot.filled && !slot.reserved)} onClick={() => onApply(job.id, job)}>{ctaLabel}<ArrowUpRight className="ml-2 h-4 w-4" /></Button>
                     ) : (
@@ -133,7 +137,7 @@ export function JobListings({ jobs, ctaLabel, ctaHref, onApply, hideSearch = fal
                   <p className="whitespace-pre-line break-words leading-7 text-muted">{job.description || "No additional brief provided."}</p>
                   <p className="text-muted">{job.externalVenueName || job.venueName} · {job.venueAddress || job.location}<br />{job.eventDate} · {job.startTime || "TBD"}–{job.endTime || "TBD"} {job.timeZone}</p>
                   {job.applicationDeadline && <p className="text-xs text-muted">Apply before {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: job.timeZone ?? "UTC" }).format(new Date(job.applicationDeadline))} ({job.timeZone ?? "UTC"})</p>}
-                  <div><h4 className="mb-2 font-semibold">Stage & technical setup</h4><p className="whitespace-pre-line leading-6 text-muted">{job.stageSpecs || "Confirm stage specifications with the client."}</p><p className="mt-2 text-xs text-muted">{job.useVenueEquipment ? "Technical matching uses the venue's current in-house equipment." : "Technical matching uses this event's equipment list."}</p>{job.equipmentProvided && job.equipmentProvided.length > 0 && <p className="mt-2 text-xs text-muted">{job.equipmentProvided.join(" · ")}</p>}</div>
+                  <div><h3 className="mb-2 font-semibold">Stage & technical setup</h3><p className="whitespace-pre-line leading-6 text-muted">{job.stageSpecs || "Confirm stage specifications with the client."}</p><p className="mt-2 text-xs text-muted">{job.useVenueEquipment ? "Technical matching uses the venue's current in-house equipment." : "Technical matching uses this event's equipment list."}</p>{job.equipmentProvided && job.equipmentProvided.length > 0 && <p className="mt-2 text-xs text-muted">{job.equipmentProvided.join(" · ")}</p>}</div>
                   {job.requiredServices && job.requiredServices.length > 0 && <p className="text-muted">Required services: {job.requiredServices.join(", ")}</p>}
                   {job.slots && <ul className="space-y-2">{job.slots.map((slot) => <li key={slot.id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-line p-3"><span>{slot.label}{slot.startTime && slot.endTime ? ` · ${slot.startTime}–${slot.endTime}` : ""} · {slot.filled ? "Booked" : slot.reserved ? "Payment pending" : "Open"}</span><span className="font-medium text-brand">{job.hideBudget ? "Discuss with client" : `${formatMoney(slot.budgetMin ?? job.budgetMin, job.currency)}–${formatMoney(slot.budgetMax ?? job.budgetMax, job.currency)}`}</span></li>)}</ul>}
                   {job.fit && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([["Overall", job.fit.overall], ["Genre", job.fit.genreFit], ["Technical", job.fit.technicalFit], ["Financial", job.fit.financialFit]] as const).map(([label, score]) => <p key={label} className="rounded-lg bg-brand-soft/60 p-3 text-xs">{label} fit <strong className="mt-1 block text-base text-brand">{Math.round(score * 100)}%</strong></p>)}</div>}

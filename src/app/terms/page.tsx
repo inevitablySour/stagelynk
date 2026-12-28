@@ -8,12 +8,12 @@ export default function TermsPage() {
   return (
     <>
       <Navbar />
-      <main className="flex-1 bg-page">
+      <main className="display-headings flex-1 bg-page">
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold text-stone-900">Terms of Service</h1>
-          <p className="mt-2 text-sm text-stone-500">Last updated: November 2026</p>
+          <h1 className="text-3xl font-bold text-ink">Terms of Service</h1>
+          <p className="mt-2 text-sm text-muted">Last updated: November 2026</p>
 
-          <div className="mt-6 space-y-6 text-stone-600 text-sm leading-relaxed">
+          <div className="mt-6 space-y-6 text-muted text-sm leading-relaxed">
             <p>
               These Terms of Service (&quot;Terms&quot;) govern your access to and use of {APP_NAME}. By
               creating an account or using the platform, you agree to be bound by these Terms. If you do not
@@ -21,7 +21,7 @@ export default function TermsPage() {
             </p>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">1. What {APP_NAME} is</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">1. What {APP_NAME} is</h2>
               <p>
                 {APP_NAME} is a marketplace that connects independent creative professionals
                 (&quot;Creatives&quot;) with venues, clients, and organisations seeking to book them
@@ -40,7 +40,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">2. Accounts</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">2. Accounts</h2>
               <p>
                 You must be at least 18 years old. You must provide accurate information when creating an account and are responsible for
                 maintaining the security of your credentials. Accounts must represent a real individual or
@@ -51,7 +51,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">3. Fees and payments</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">3. Fees and payments</h2>
               <p>
                 {APP_NAME} charges a platform fee (currently 5%) on bookings, applied to the
                 Client&apos;s payment. Payment processing fees charged by our payment processor may also
@@ -87,7 +87,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">4. Cancellations and refunds</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">4. Cancellations and refunds</h2>
               <p>
                 Bookings may be cancelled by either party before the scheduled event start, subject to the
                 following policy, which is applied automatically when a booking is cancelled in
@@ -172,7 +172,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">5. Chargebacks</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">5. Chargebacks</h2>
               <p>
                 If a Client disputes a charge directly with their bank or card issuer (a
                 &quot;chargeback&quot;) rather than through {APP_NAME}, and the chargeback is upheld,
@@ -187,7 +187,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">6. Content</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">6. Content</h2>
               <p>
                 You retain ownership of content you upload. By uploading content, you grant {APP_NAME} a
                 licence to display it on the platform for the purpose of your profile, search results, and
@@ -204,7 +204,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">7. Taxes and payout accounts</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">7. Taxes and payout accounts</h2>
               <p>
                 Creatives are responsible for their own taxes, insurance, licences and any registrations
                 needed to provide their services, and for reporting income received through {APP_NAME}.
@@ -216,7 +216,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">8. Limitation of liability</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">8. Limitation of liability</h2>
               <p>
                 To the fullest extent permitted by law, {APP_NAME}&apos;s total liability to you for any
                 claim arising out of or relating to these Terms or your use of the platform will not exceed
@@ -228,7 +228,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">9. Dispute resolution</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">9. Dispute resolution</h2>
               <p>
                 Most concerns can be resolved informally by contacting {APP_NAME} support. Any dispute that
                 cannot be resolved informally will be resolved by binding individual arbitration rather than
@@ -241,7 +241,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">10. Governing law</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">10. Governing law</h2>
               <p>
                 These Terms are governed by the laws of the Netherlands, without regard to conflict of
                 laws principles, except where mandatory local consumer protection law provides otherwise.
@@ -251,7 +251,7 @@ export default function TermsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold text-stone-900 pt-2">11. Changes to these Terms</h2>
+              <h2 className="text-lg font-semibold text-ink pt-2">11. Changes to these Terms</h2>
               <p>
                 {APP_NAME} may update these Terms from time to time. Material changes will be notified
                 through the platform or by email before taking effect. Continued use of {APP_NAME} after

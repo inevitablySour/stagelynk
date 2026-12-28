@@ -142,24 +142,24 @@ export function DisputeBanner({
       )}
 
       {showForm && (
-        <div className="space-y-2 rounded-lg border border-stone-200 p-3">
+        <div className="space-y-2 rounded-lg border border-line p-3">
           <div className="grid grid-cols-2 gap-2">
-            <select className="rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <select aria-label="Dispute type" className="rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
               <option value="refund_request">Refund request</option>
               <option value="cancellation">Cancellation</option>
             </select>
-            <select className="rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm" value={timing} onChange={(e) => setTiming(e.target.value as typeof timing)}>
+            <select aria-label="When did it happen" className="rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm" value={timing} onChange={(e) => setTiming(e.target.value as typeof timing)}>
               <option value="pre_event">Before the event</option>
               <option value="post_event">After the event</option>
             </select>
           </div>
-          <textarea
-            className="min-h-20 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+          <textarea aria-label="What happened? (10+ characters)"
+            className="min-h-20 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
             placeholder="What happened? (10+ characters)"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <Input
+          <Input aria-label="Requested refund amount (optional)"
             type="number"
             placeholder="Requested refund amount (optional)"
             value={requestedRefundAmount}

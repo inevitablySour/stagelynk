@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { uniqueJobShareCode } from "@/lib/share-links";
 import { invalidEquipmentSelection } from "@/lib/equipment-catalog/selectable";
 import { jobListingSchema } from "@/lib/validations";
 import { writeAuditLog } from "@/lib/audit-log";
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
       ...rest,
       ...instants,
       venueId: venue.id,
+      shareCode: await uniqueJobShareCode(),
       eventDate: eventDate ? new Date(eventDate) : undefined,
       applicationDeadline: applicationDeadline ? new Date(applicationDeadline) : undefined,
       genres: genres ?? [],

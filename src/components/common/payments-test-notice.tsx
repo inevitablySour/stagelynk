@@ -12,8 +12,8 @@ export function PaymentsTestNotice({ className }: { className?: string }) {
   if (!paymentsInTestMode()) return null;
   return (
     <div role="note" className={cn("flex items-start gap-3 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm text-ink", className)}>
-      <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-      <p><strong className="font-semibold">Payments are in test mode.</strong> We&apos;re still setting up live payments, so no real money moves yet. Bookings and payouts you see here use Stripe test cards and are for trying things out.</p>
+      <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" />
+      <p><strong className="font-semibold">Payments are in test mode.</strong> We&apos;re still setting up live payments, so no real money moves yet. To try a payment, use the test card <span className="whitespace-nowrap font-mono tabular-nums">4242 4242 4242 4242</span> with any future expiry date and any CVC.</p>
     </div>
   );
 }

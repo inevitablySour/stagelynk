@@ -10,8 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CATEGORY_GROUPS, GENRE_GROUPS } from "@/config";
 import type { ArtistCallRow } from "@/lib/artist-calls";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
-const selectClass = "h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+const selectClass = "h-10 w-full rounded-lg border border-field bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 export function ArtistCallsBoard({ initial, appliedIds }: { initial: ArtistCallRow[]; appliedIds: string[] }) {
   const router = useRouter();
@@ -69,13 +70,13 @@ export function ArtistCallsBoard({ initial, appliedIds }: { initial: ArtistCallR
       </div>
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {calls.length === 0 ? (
-        <div className="empty-state"><p className="text-sm text-muted">No artist open calls match right now.</p></div>
+        <EmptyState title="No calls from other creatives right now" action={{ href: "/musician/post-call", label: "Post your own call" }}>When another creative is looking for a collaborator, like a vocalist or an editor, their call appears here.</EmptyState>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 wide:grid-cols-3">
           {calls.map((call) => (
             <Card key={call.id}>
               <CardContent className="flex h-full flex-col p-5">
-                <p className="eyebrow mb-2">Artist call</p>
+                <p className="eyebrow mb-2">From a creative</p>
                 <h3 className="text-lg font-semibold leading-snug text-ink">{call.title}</h3>
                 <p className="mt-1 text-sm text-muted">
                   Posted by <Link href={`/artists/${call.poster.id}`} className="font-medium text-brand hover:underline">{call.poster.stageName}</Link>
@@ -87,6 +88,7 @@ export function ArtistCallsBoard({ initial, appliedIds }: { initial: ArtistCallR
                   <Badge variant="outline">{call.dealLabel}</Badge>
                 </div>
                 <p className="mt-3 flex items-center gap-1.5 text-sm text-ink"><CalendarClock className="h-4 w-4 text-brand" />{call.timeline}</p>
+                {call.budgetLabel && <p className="mt-1 text-sm font-semibold text-brand">Budget: {call.budgetLabel}</p>}
                 {call.dealDetails && <p className="mt-1 text-sm text-muted">{call.dealDetails}</p>}
                 <p className="mt-3 flex-1 text-sm leading-6 text-muted">{call.description}</p>
                 <div className="mt-4">

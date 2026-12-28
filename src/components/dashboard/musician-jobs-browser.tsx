@@ -18,17 +18,20 @@ interface MusicianJobsBrowserProps {
   quotedFee?: number | null;
   artistCalls?: ArtistCallRow[];
   appliedArtistCallIds?: string[];
+  /** Open the application form for this call straight away (from a shared link, after sign-up). */
+  initialApplyId?: string;
 }
 
 type Source = "venue" | "artist";
 
-export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCalls = [], appliedArtistCallIds = [] }: MusicianJobsBrowserProps) {
+export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCalls = [], appliedArtistCallIds = [], initialApplyId }: MusicianJobsBrowserProps) {
   const [source, setSourceState] = useState<Source>("venue");
   // Remember which kind of call the artist was last looking at.
   useEffect(() => {
     const saved = window.localStorage.getItem("open-call-source");
-    if (saved === "artist") setSourceState("artist");
-  }, []);
+    // A shared client call always opens on the client tab.
+    if (saved === "artist" && !initialApplyId) setSourceState("artist");
+  }, [initialApplyId]);
   const setSource = (next: Source) => { setSourceState(next); window.localStorage.setItem("open-call-source", next); };
   const router = useRouter();
   const [applyTarget, setApplyTarget] = useState<string | null>(null);
@@ -43,13 +46,36 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
   const [structure, setStructure] = useState<PaymentStructure>("full_sum");
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(emptyMilestones());
 
+  function openApply(id: string, job?: PublicJobListing) {
+    const call = job ?? jobs.find((entry) => entry.id === id);
+    setSelectedJob(call ?? null); setApplyTarget(id); setError(""); setCoverMessage(""); setAvailabilityConfirmed(false);
+    setStructure(call?.offeredPaymentStructures?.[0] ?? "full_sum"); setMilestones(emptyMilestones());
+    const available = call?.slots?.filter((slot) => !slot.filled && !slot.reserved) ?? [];
+    setSlotId(available.length === 1 ? available[0].id : "");
+    // A hidden budget arrives as 0, which is no use as a starting fee.
+    setProposedFee(String(quotedFee ?? (available[0]?.budgetMin || call?.budgetMin || "")));
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  // Arriving from a shared open call: open its form once, if it's still open and not applied to.
+  const [arrivalNotice, setArrivalNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!initialApplyId) return;
+    const call = jobs.find((entry) => entry.id === initialApplyId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off, driven by the address the page was opened with
+    if (appliedJobIds.includes(initialApplyId)) setArrivalNotice("You've already applied to this open call. You'll find it under Applications.");
+    else if (call) openApply(initialApplyId, call);
+    else setArrivalNotice("That open call isn't taking applications any more. Here are the ones that are.");
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on arrival
+  }, []);
+
   const targetJob = selectedJob ?? jobs.find((j) => j.id === applyTarget);
   const openSlots = targetJob?.slots?.filter((s) => !s.filled && !s.reserved) ?? [];
 
   const handleSubmit = async () => {
     if (!applyTarget) return;
     if (!proposedFee || !Number.isFinite(Number(proposedFee)) || Number(proposedFee) <= 0) {
-      setError("Review and enter a positive artist fee before applying.");
+      setError("Enter your fee (more than €0) before applying.");
       return;
     }
     if (!availabilityConfirmed || openSlots.length === 0) {
@@ -101,14 +127,15 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
     }
   };
 
-  const tabs: [Source, string][] = [["venue", "Venue & client calls"], ["artist", "Artist calls"]];
+  const tabs: [Source, string][] = [["venue", "From clients"], ["artist", "From other creatives"]];
 
   return (
     <>
+      {arrivalNotice && <p role="status" className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">{arrivalNotice}</p>}
       <div role="tablist" aria-label="Open call source" className="mb-5 inline-flex rounded-xl border border-line bg-surface p-1">
         {tabs.map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={source === value} onClick={() => setSource(value)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${source === value ? "bg-brand text-surface" : "text-muted hover:text-ink"}`}>
+            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors pointer-coarse:py-2.5 ${source === value ? "bg-brand-fill text-on-brand" : "text-muted hover:text-ink"}`}>
             {label}{value === "artist" && artistCalls.length > 0 ? ` (${artistCalls.length})` : ""}
           </button>
         ))}
@@ -116,21 +143,21 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
       {source === "artist" && <ArtistCallsBoard initial={artistCalls} appliedIds={appliedArtistCallIds} />}
       {source === "venue" && <>
       {applyTarget && (
-        <Card className="mb-6 border-olive-200">
+        <Card className="mb-6 border-wine-200">
           <CardContent className="p-5 space-y-3">
             <p className="text-lg font-semibold text-ink">Apply to {targetJob?.title}</p>
             <p className="text-sm leading-6 text-muted">Your current portfolio and technical rider are linked automatically. A cover message is optional.</p>
             {openSlots.length > 0 && (
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-stone-700">Which slot?</label>
-                <select
+                <label htmlFor="apply-slot" className="mb-1.5 block text-sm font-medium text-ink">Which slot?</label>
+                <select id="apply-slot"
                   value={slotId}
                   onChange={(e) => {
                     setSlotId(e.target.value);
                     const slot = openSlots.find((item) => item.id === e.target.value);
                     setProposedFee(String(quotedFee ?? slot?.budgetMin ?? targetJob?.budgetMin ?? ""));
                   }}
-                  className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm"
+                  className="h-9 w-full rounded-lg border border-field bg-surface px-2 text-sm"
                 >
                   <option value="">Select a slot...</option>
                   {openSlots.map((slot) => (
@@ -142,12 +169,13 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
               </div>
             )}
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Your agreed artist fee (EUR)</label>
+              <label htmlFor="apply-fee" className="mb-1.5 block text-sm font-medium text-ink">Your fee (€)</label>
               <Input
+                id="apply-fee"
                 type="number"
+                inputMode="decimal"
                 min={0.01}
                 step="0.01"
-                aria-label="Proposed artist fee in EUR"
                 placeholder="e.g. 300"
                 value={proposedFee}
                 onChange={(e) => setProposedFee(e.target.value)}
@@ -157,10 +185,11 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
               offered={targetJob?.offeredPaymentStructures ?? ["full_sum"]} selected={structure} onSelect={setStructure}
               fee={Number(proposedFee) || 0} milestones={milestones} onMilestones={setMilestones} depositPercent={targetJob?.depositPercent ?? 30}
             />
+            <label htmlFor="apply-message" className="-mb-2 block text-sm font-medium text-ink">Message to the client <span className="font-normal text-muted">(optional)</span></label>
             <textarea
-              className="min-h-24 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
-              aria-label="Optional cover message"
-              placeholder="Anything you'd like the client to know? (optional)"
+              id="apply-message"
+              className="min-h-24 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
+              placeholder="Anything you'd like the client to know?"
               value={coverMessage}
               onChange={(e) => setCoverMessage(e.target.value)}
             />
@@ -183,20 +212,12 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
         canMatch
         excludedIds={applied}
         ctaLabel="Apply Now"
-        onApply={(id, job) => {
-          const call = job ?? jobs.find((entry) => entry.id === id);
-          setSelectedJob(call ?? null); setApplyTarget(id); setError(""); setCoverMessage(""); setAvailabilityConfirmed(false);
-          setStructure(call?.offeredPaymentStructures?.[0] ?? "full_sum"); setMilestones(emptyMilestones());
-          const available = call?.slots?.filter((slot) => !slot.filled && !slot.reserved) ?? [];
-          setSlotId(available.length === 1 ? available[0].id : "");
-          setProposedFee(String(quotedFee ?? available[0]?.budgetMin ?? call?.budgetMin ?? ""));
-          window.scrollTo({ top: 0, behavior: "instant" });
-        }}
+        onApply={openApply}
       />
 
       {applied.length > 0 && jobs.some((j) => applied.includes(j.id)) && (
-        <p className="mt-6 text-xs text-stone-400 text-center">
-          You&apos;ve applied to {jobs.filter((j) => applied.includes(j.id)).length} of the listings above.
+        <p className="mt-6 text-xs text-muted text-center">
+          {(() => { const n = jobs.filter((j) => applied.includes(j.id)).length; return <>{n} open call{n === 1 ? "" : "s"} you&apos;ve applied to {n === 1 ? "is" : "are"} hidden here. <a href="/musician/applications" className="font-medium text-brand hover:underline">See your applications</a></>; })()}
         </p>
       )}
     </>}

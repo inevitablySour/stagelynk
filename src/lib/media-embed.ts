@@ -5,7 +5,7 @@
  * these players needs an API key; the artist hosts the media on their own
  * account and we only store the link.
  */
-export type MediaProvider = "youtube" | "vimeo" | "soundcloud" | "mixcloud" | "apple_music" | "audiomack";
+export type MediaProvider = "youtube" | "vimeo" | "soundcloud" | "mixcloud" | "bandcamp" | "apple_music" | "audiomack";
 
 export interface MediaEmbed {
   provider: MediaProvider;
@@ -18,16 +18,83 @@ export interface MediaEmbed {
 }
 
 export const MEDIA_PROVIDER_LABELS: Record<MediaProvider, string> = {
-  youtube: "YouTube", vimeo: "Vimeo", soundcloud: "SoundCloud", mixcloud: "Mixcloud", apple_music: "Apple Music", audiomack: "Audiomack",
+  youtube: "YouTube", vimeo: "Vimeo", soundcloud: "SoundCloud", mixcloud: "Mixcloud", bandcamp: "Bandcamp", apple_music: "Apple Music", audiomack: "Audiomack",
 };
 
 export const MAX_FEATURED_MEDIA = 12;
+
+/** For error messages and help text. */
+export const SUPPORTED_MEDIA_SITES = "YouTube, Vimeo, SoundCloud, Mixcloud, Bandcamp, Apple Music or Audiomack";
+/** Longest input accepted before it is turned into a link: Bandcamp embed code runs to a few hundred characters. */
+export const MAX_MEDIA_INPUT = 2000;
+
+const BANDCAMP_PAGE_HOST = /^[a-z0-9-]{1,63}\.bandcamp\.com$/;
+
+/**
+ * Bandcamp's player needs the release's numeric id, which isn't in the page
+ * address and which Bandcamp won't give a server. So we take it from what
+ * Bandcamp hands the artist: the embed code (Share / Embed) or its player
+ * link. We keep the release page link with the id after a #, which browsers
+ * never send, so "Open on Bandcamp" still goes to the page.
+ */
+function bandcampEmbed(type: "album" | "track", id: string, page: string | null): MediaEmbed {
+  return {
+    provider: "bandcamp", kind: "audio",
+    url: page ? `${page}#${type}=${id}` : `https://bandcamp.com/EmbeddedPlayer/${type}=${id}/`,
+    embedUrl: `https://bandcamp.com/EmbeddedPlayer/${type}=${id}/size=large/bgcol=333333/linkcol=ff8b3d/tracklist=false/artwork=small/transparent=true/`,
+    height: 120,
+  };
+}
+
+/** A track id wins over the album it sits in, so a track embed plays that track. */
+function bandcampIdFrom(segments: string[]): { type: "album" | "track"; id: string } | null {
+  let found: { type: "album" | "track"; id: string } | null = null;
+  for (const segment of segments) {
+    const match = /^(album|track)=(\d{1,12})$/.exec(segment);
+    if (match && (!found || match[1] === "track")) found = { type: match[1] as "album" | "track", id: match[2] };
+  }
+  return found;
+}
+
+function bandcampPage(href: string | undefined | null): string | null {
+  if (!href) return null;
+  try {
+    const url = new URL(href);
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (url.protocol !== "https:" || !BANDCAMP_PAGE_HOST.test(url.hostname.toLowerCase()) || parts.length !== 2 || !["album", "track"].includes(parts[0]) || !/^[\w-]{1,120}$/.test(parts[1])) return null;
+    return `https://${url.hostname.toLowerCase()}/${parts[0]}/${parts[1]}`;
+  } catch { return null; }
+}
+
+/** Pulls the player link and release page out of Bandcamp's embed code. */
+function fromBandcampEmbedCode(input: string): MediaEmbed | null {
+  const src = /https:\/\/bandcamp\.com\/EmbeddedPlayer\/([^"'\s<>]{1,400})/i.exec(input);
+  if (!src) return null;
+  const id = bandcampIdFrom(src[1].split("/"));
+  if (!id) return null;
+  const href = /href=["'](https:\/\/[^"'\s<>]{1,300})["']/i.exec(input)?.[1];
+  return bandcampEmbed(id.type, id.id, bandcampPage(href));
+}
+
+/** True for a plain Bandcamp release link, which can't be played without the embed code. */
+export function isBandcampPageWithoutId(input: string | undefined | null) {
+  const value = input?.trim() ?? "";
+  return Boolean(bandcampPage(value.split("#")[0])) && !parseMediaUrl(value);
+}
+
+/** What to tell someone whose link we can't play. */
+export function mediaLinkProblem(input: string): string {
+  if (isBandcampPageWithoutId(input)) return "For Bandcamp, paste the embed code: on the release page choose Share / Embed, then Embed this album (or track), and copy the code.";
+  return `Use a link from ${SUPPORTED_MEDIA_SITES}.`;
+}
 
 const hostOf = (url: URL) => url.hostname.toLowerCase().replace(/^(www|m)\./, "");
 const SOUNDCLOUD_RESERVED = new Set(["you", "discover", "stream", "upload", "search", "charts", "pages", "terms-of-use", "stations", "settings", "notifications", "messages", "tags", "people", "popular"]);
 
 export function parseMediaUrl(input: string | undefined | null): MediaEmbed | null {
   if (!input) return null;
+  if (input.length > MAX_MEDIA_INPUT) return null;
+  if (/<iframe/i.test(input)) return fromBandcampEmbedCode(input);
   let url: URL;
   try { url = new URL(input.trim()); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
@@ -68,6 +135,17 @@ export function parseMediaUrl(input: string | undefined | null): MediaEmbed | nu
     if (parts.length < 2 || !parts.every((p) => /^[\w.~%-]+$/.test(p))) return null;
     const feed = `/${parts.join("/")}/`;
     return { provider: "mixcloud", kind: "audio", url: `https://www.mixcloud.com${feed}`, embedUrl: `https://www.mixcloud.com/widget/iframe/?hide_cover=1&light=0&feed=${encodeURIComponent(feed)}`, height: 120 };
+  }
+
+  if (host === "bandcamp.com" && parts[0] === "EmbeddedPlayer") {
+    const id = bandcampIdFrom(parts.slice(1));
+    return id ? bandcampEmbed(id.type, id.id, null) : null;
+  }
+
+  if (BANDCAMP_PAGE_HOST.test(host)) {
+    const page = bandcampPage(`https://${host}${url.pathname}`);
+    const id = bandcampIdFrom([url.hash.slice(1)]);
+    return page && id ? bandcampEmbed(id.type, id.id, page) : null;
   }
 
   if (host === "music.apple.com") {

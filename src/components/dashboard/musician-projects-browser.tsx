@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, DollarSign } from "lucide-react";
+import { Calendar, Euro } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/marketplace-fees";
 import { ApplicantPaymentField, emptyMilestones, type MilestoneDraft } from "@/components/payments/payment-structure-fields";
 import type { PaymentStructure } from "@prisma/client";
+import { formatDate } from "@/lib/utils";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
 interface ProjectRow {
   id: string;
@@ -80,9 +82,9 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
 
   if (projects.length === 0) {
     return (
-      <div className="empty-state">
-        <p className="text-sm text-stone-500">No open projects right now.</p>
-      </div>
+      <EmptyState title="No open projects right now" action={{ href: "/musician/jobs", label: "Browse open calls" }}>
+        Projects are one-off jobs from clients, like a video edit, a mix or a cover design. New ones appear here as soon as they&apos;re posted.
+      </EmptyState>
     );
   }
 
@@ -93,19 +95,19 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
           <CardContent className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="font-semibold text-stone-900">{p.title}</h3>
-                <p className="mt-1 text-sm text-stone-500">{p.venueName}</p>
+                <h3 className="font-semibold text-ink">{p.title}</h3>
+                <p className="mt-1 text-sm text-muted">{p.venueName}</p>
               </div>
             </div>
-            <p className="mt-3 text-sm text-stone-600">{p.description}</p>
-            <div className="mt-3 flex flex-wrap gap-3 text-xs text-stone-500">
+            <p className="mt-3 text-sm text-muted">{p.description}</p>
+            <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
               {p.deadline && (
                 <span className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3" /> Due {new Date(p.deadline).toLocaleDateString()}
+                  <Calendar className="h-3 w-3" /> Due {formatDate(p.deadline)}
                 </span>
               )}
               <span className="flex items-center gap-1">
-                <DollarSign className="h-3 w-3" />
+                <Euro className="h-3 w-3" />
                 {p.hideBudget ? "Discuss with client" : p.budgetMin > 0 || p.budgetMax > 0 ? `${formatMoney(p.budgetMin, p.currency)} – ${formatMoney(p.budgetMax, p.currency)}` : "Discuss with client"}
               </span>
             </div>
@@ -123,17 +125,17 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
               <p className="mt-4 text-sm font-medium text-brand">Application submitted.</p>
             ) : applyingId === p.id ? (
               <div className="mt-4 space-y-2">
-                <textarea
-                  className="min-h-20 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+                <textarea aria-label="Cover message (optional)"
+                  className="min-h-20 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
                   placeholder="Cover message (optional)"
                   value={coverMessage}
                   onChange={(e) => setCoverMessage(e.target.value)}
                 />
-                <Input type="number" placeholder="Your proposed fee (optional)" value={proposedFee} onChange={(e) => setProposedFee(e.target.value)} />
+                <Input aria-label="Your proposed fee (optional)" type="number" placeholder="Your proposed fee (optional)" value={proposedFee} onChange={(e) => setProposedFee(e.target.value)} />
                 <ApplicantPaymentField offered={p.offeredPaymentStructures} selected={structure} onSelect={setStructure} fee={Number(proposedFee) || 0} milestones={milestones} onMilestones={setMilestones} depositPercent={p.depositPercent} />
                 {!p.deadline && structure !== "milestone" && (
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-stone-600" htmlFor={`delivery-${p.id}`}>The client didn&apos;t set a deadline. What date will you deliver by?</label>
+                    <label className="mb-1 block text-xs font-medium text-muted" htmlFor={`delivery-${p.id}`}>The client didn&apos;t set a deadline. What date will you deliver by?</label>
                     <Input id={`delivery-${p.id}`} type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
                     <p className="mt-1 text-xs text-muted">The client sees this date before choosing you. A late fee applies if you deliver after it.</p>
                   </div>

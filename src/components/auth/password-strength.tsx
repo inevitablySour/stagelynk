@@ -12,7 +12,7 @@ function scorePassword(password: string) {
 }
 
 const LABELS = ["Too short", "Weak", "Fair", "Good", "Strong"];
-const COLORS = ["bg-stone-200", "bg-red-400", "bg-amber-400", "bg-olive-400", "bg-emerald-500"];
+const COLORS = ["bg-line", "bg-red-400", "bg-amber-400", "bg-emerald-400", "bg-emerald-500"];
 
 export function PasswordStrength({ password }: { password: string }) {
   if (!password) return null;
@@ -24,11 +24,11 @@ export function PasswordStrength({ password }: { password: string }) {
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className={cn("h-1 flex-1 rounded-full transition-colors", i < score ? COLORS[score] : "bg-stone-200")}
+            className={cn("h-1 flex-1 rounded-full transition-colors", i < score ? COLORS[score] : "bg-line")}
           />
         ))}
       </div>
-      <p className="mt-1 text-xs text-stone-400">{LABELS[score]}</p>
+      <p className="mt-1 text-xs text-muted">{LABELS[score]}</p>
     </div>
   );
 }

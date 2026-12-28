@@ -12,10 +12,10 @@ import { RolePicker } from "@/components/auth/role-picker";
 import { TermsCheckbox } from "@/components/auth/terms-checkbox";
 import type { UserRole } from "@/types";
 
-export function OnboardingRoleForm() {
+export function OnboardingRoleForm({ initialRole = null, next = null }: { initialRole?: UserRole | null; /** Safe path to continue to afterwards. */ next?: string | null }) {
   const router = useRouter();
   const { update } = useSession();
-  const [role, setRole] = useState<UserRole | null>(null);
+  const [role, setRole] = useState<UserRole | null>(initialRole);
   const [venueName, setVenueName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +49,7 @@ export function OnboardingRoleForm() {
       }
 
       await update();
-      router.push(result.redirectTo ?? (role === "venue" ? "/venue" : "/musician"));
+      router.push(next ?? result.redirectTo ?? (role === "venue" ? "/venue" : "/musician"));
       router.refresh();
     } catch {
       setError("Unable to complete setup right now.");
@@ -62,7 +62,7 @@ export function OnboardingRoleForm() {
     <AuthLayout>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle>One last step</CardTitle>
+          <CardTitle as="h1">One last step</CardTitle>
           <CardDescription>How will you use the platform?</CardDescription>
         </CardHeader>
 
@@ -79,11 +79,11 @@ export function OnboardingRoleForm() {
             <form onSubmit={handleSubmit} className="space-y-4 pt-2">
               {role === "venue" && (
                 <div>
-                  <label htmlFor="venueName" className="block text-sm font-medium text-stone-700 mb-1.5">
+                  <label htmlFor="venueName" className="block text-sm font-medium text-ink mb-1.5">
                     Organisation name
                   </label>
                   <div className="relative">
-                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                     <Input
                       id="venueName"
                       value={venueName}
@@ -108,11 +108,11 @@ export function OnboardingRoleForm() {
             </form>
           )}
 
-          <p className="pt-2 text-center text-sm text-stone-500">
+          <p className="pt-2 text-center text-sm text-muted">
             Wrong account?{" "}
             <button
               type="button"
-              className="font-medium text-olive-600 hover:underline"
+              className="font-medium text-wine-600 hover:underline"
               onClick={() => signOut({ callbackUrl: "/login" })}
             >
               Sign out

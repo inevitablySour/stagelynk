@@ -3,13 +3,14 @@
 import { ShareButton } from "@/components/common/share-button";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Calendar, Users, DollarSign, MapPin, Eye, Sparkles, Star, Clock, CheckCircle2, XCircle, Trash2 } from "lucide-react";
+import { Plus, Calendar, Users, Euro, MapPin, Eye, Sparkles, Star, Clock, CheckCircle2, XCircle, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/marketplace-fees";
 import type { JobListingStatus, JobApplicationStatus } from "@/types";
+import { formatDate } from "@/lib/utils";
 
 interface SlotRow {
   label: string;
@@ -213,8 +214,8 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
     <>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">Job Listings</h1>
-          <p className="text-stone-500 mt-1">Post opportunities and review applications from creatives.</p>
+          <h1 className="text-2xl font-bold text-ink">Open calls</h1>
+          <p className="text-muted mt-1">Post opportunities and review applications from creatives.</p>
         </div>
         <Button size="sm" onClick={() => setShowForm((v) => !v)}>
           <Plus className="mr-1 h-4 w-4" /> New Listing
@@ -224,53 +225,53 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
       {showForm && (
         <Card className="mb-6">
           <CardContent className="p-5 space-y-3">
-            <Input placeholder="Title (e.g. DJ – Friday Residency)" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <Input placeholder="Event type (e.g. Club Night)" value={eventType} onChange={(e) => setEventType(e.target.value)} />
-            <Input placeholder="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
+            <Input aria-label="Title" placeholder="Title (e.g. DJ – Friday Residency)" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input aria-label="Event type" placeholder="Event type (e.g. Club Night)" value={eventType} onChange={(e) => setEventType(e.target.value)} />
+            <Input aria-label="Location" placeholder="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
-              <Input type="number" placeholder="Budget min" value={budgetMin} onChange={(e) => setBudgetMin(e.target.value)} />
-              <Input type="number" placeholder="Budget max" value={budgetMax} onChange={(e) => setBudgetMax(e.target.value)} />
+              <Input aria-label="Budget min" type="number" placeholder="Budget min" value={budgetMin} onChange={(e) => setBudgetMin(e.target.value)} />
+              <Input aria-label="Budget max" type="number" placeholder="Budget max" value={budgetMax} onChange={(e) => setBudgetMax(e.target.value)} />
             </div>
-            <label className="flex items-center gap-2 text-sm text-stone-600">
+            <label className="flex items-center gap-2 text-sm text-muted">
               <input
                 type="checkbox"
                 checked={hideBudget}
                 onChange={(e) => setHideBudget(e.target.checked)}
-                className="h-4 w-4 rounded border-stone-300 text-olive-600 focus:ring-olive-500"
+                className="h-4 w-4 rounded border-field text-wine-600 focus:ring-wine-500"
               />
               Hide this budget range from artists and show &quot;Discuss with client&quot; instead
             </label>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-stone-700">Lineup slots (optional)</p>
-              <p className="text-xs text-stone-400">
+              <p className="text-sm font-medium text-ink">Lineup slots (optional)</p>
+              <p className="text-xs text-muted">
                 Leave empty for a single-slot booking. Add a row per slot. A label is required; times and a budget override are optional.
               </p>
               {slotRows.map((row, i) => (
-                <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
-                  <Input
+                <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
+                  <Input aria-label="Slot label"
                     placeholder="Slot label (e.g. Opener)"
                     value={row.label}
                     onChange={(e) => setSlotRows((rows) => rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))}
                   />
-                  <Input
+                  <Input aria-label="Start"
                     type="time"
                     placeholder="Start"
                     value={row.startTime}
                     onChange={(e) => setSlotRows((rows) => rows.map((r, j) => (j === i ? { ...r, startTime: e.target.value } : r)))}
                   />
-                  <Input
+                  <Input aria-label="End"
                     type="time"
                     placeholder="End"
                     value={row.endTime}
                     onChange={(e) => setSlotRows((rows) => rows.map((r, j) => (j === i ? { ...r, endTime: e.target.value } : r)))}
                   />
-                  <Input
+                  <Input aria-label="Fee min"
                     type="number"
                     placeholder="Fee min"
                     value={row.budgetMin}
                     onChange={(e) => setSlotRows((rows) => rows.map((r, j) => (j === i ? { ...r, budgetMin: e.target.value } : r)))}
                   />
-                  <Input
+                  <Input aria-label="Fee max"
                     type="number"
                     placeholder="Fee max"
                     value={row.budgetMax}
@@ -285,8 +286,8 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
                 <Plus className="mr-1 h-3.5 w-3.5" /> Add slot
               </Button>
             </div>
-            <textarea
-              className="min-h-24 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+            <textarea aria-label="Describe the opportunity (20+ characters)"
+              className="min-h-24 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
               placeholder="Describe the opportunity (20+ characters)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -305,15 +306,15 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
       )}
 
       <div className="grid gap-3 sm:grid-cols-4 mb-6">
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-stone-900">{published}</p><p className="text-xs text-stone-500">Published</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-stone-900">{totalApplicants}</p><p className="text-xs text-stone-500">Total applicants</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-stone-900">{listings.length}</p><p className="text-xs text-stone-500">Total listings</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-stone-900">{promoted}</p><p className="text-xs text-stone-500">Promoted</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-ink">{published}</p><p className="text-xs text-muted">Published</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-ink">{totalApplicants}</p><p className="text-xs text-muted">Total applicants</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-ink">{listings.length}</p><p className="text-xs text-muted">Total listings</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-ink">{promoted}</p><p className="text-xs text-muted">Promoted</p></CardContent></Card>
       </div>
 
       <div className="space-y-4">
         {listings.length === 0 && (
-          <p className="text-sm text-stone-500 text-center py-10">No job listings yet. Create your first one above.</p>
+          <p className="text-sm text-muted text-center py-10">No job listings yet. Create your first one above.</p>
         )}
         {listings.map((listing) => (
           <Card key={listing.id}>
@@ -321,23 +322,23 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold text-stone-900">{listing.title}</h3>
+                    <h3 className="font-semibold text-ink">{listing.title}</h3>
                     <Badge variant={statusVariant(listing.status)}>{listing.status}</Badge>
                     {listing.isPromoted && (
-                      <Badge className="bg-accent/10 text-accent border-accent/30 text-[10px]">
+                      <Badge className="bg-accent/10 text-accent-ink border-accent/30 text-xs">
                         <Sparkles className="mr-0.5 h-3 w-3" />Promoted
                       </Badge>
                     )}
                     {listing.status === "published" && <ShareButton path={`/jobs/${listing.id}`} title={listing.title} text={`${listing.title} on IndieCentral`} label="Share open call" variant="ghost" />}
                   </div>
-                  <div className="flex flex-wrap gap-3 text-xs text-stone-500 mt-1">
+                  <div className="flex flex-wrap gap-3 text-xs text-muted mt-1">
                     {listing.eventDate && (
-                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(listing.eventDate).toLocaleDateString()}</span>
+                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{formatDate(listing.eventDate)}</span>
                     )}
                     {listing.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{listing.location}</span>}
                     {(listing.budgetMin > 0 || listing.budgetMax > 0) && (
                       <span className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />
+                        <Euro className="h-3 w-3" />
                         {formatMoney(listing.budgetMin, listing.currency)} – {formatMoney(listing.budgetMax, listing.currency)}
                       </span>
                     )}
@@ -360,30 +361,30 @@ export function VenueJobsManager({ listings }: { listings: JobListingRow[] }) {
               </div>
 
               {expandedJobId === listing.id && (
-                <div className="mt-4 border-t border-stone-100 pt-4 space-y-3">
+                <div className="mt-4 border-t border-line pt-4 space-y-3">
                   {actionError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
-                  {loadingApplicants && <p className="text-sm text-stone-500">Loading applicants...</p>}
-                  {!loadingApplicants && applicants.length === 0 && <p className="text-sm text-stone-500">No applicants yet.</p>}
+                  {loadingApplicants && <p className="text-sm text-muted">Loading applicants...</p>}
+                  {!loadingApplicants && applicants.length === 0 && <p className="text-sm text-muted">No applicants yet.</p>}
                   {!loadingApplicants &&
                     applicants.map((app) => (
-                      <div key={app.id} className="rounded-lg border border-stone-100 p-3">
+                      <div key={app.id} className="rounded-lg border border-line p-3">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-medium text-stone-900">{app.musician.stageName}</span>
-                              <Badge variant={applicantStatusVariant(app.status)} className="text-[10px]">{app.status}</Badge>
-                              {app.slot && <Badge variant="outline" className="text-[10px]">{app.slot.label}</Badge>}
-                              <Badge variant="secondary" className="text-[10px]">
+                              <span className="font-medium text-ink">{app.musician.stageName}</span>
+                              <Badge variant={applicantStatusVariant(app.status)} className="text-xs">{app.status}</Badge>
+                              {app.slot && <Badge variant="outline" className="text-xs">{app.slot.label}</Badge>}
+                              <Badge variant="secondary" className="text-xs">
                                 Fit: {Math.round(app.fit.overall * 100)}%
                               </Badge>
                             </div>
-                            <div className="mt-1 flex flex-wrap gap-3 text-xs text-stone-500">
+                            <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted">
                               {app.musician.location && <span>{app.musician.location}</span>}
                               <span className="flex items-center gap-1"><Star className="h-3 w-3" />{app.musician.rating.toFixed(1)} ({app.musician.reviewCount})</span>
                               <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{app.musician.experienceYears}yr</span>
-                              {app.proposedFee != null && <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />{formatMoney(app.proposedFee)}</span>}
+                              {app.proposedFee != null && <span className="flex items-center gap-1"><Euro className="h-3 w-3" />{formatMoney(app.proposedFee)}</span>}
                             </div>
-                            <p className="mt-2 text-sm text-stone-600">{app.coverMessage}</p>
+                            <p className="mt-2 text-sm text-muted">{app.coverMessage}</p>
                           </div>
                           {(app.status === "submitted" || app.status === "shortlisted") && (
                             <div className="flex gap-2 shrink-0">

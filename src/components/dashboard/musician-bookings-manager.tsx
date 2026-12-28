@@ -5,6 +5,7 @@ import { LateControls } from "@/components/dashboard/late-controls";
 import { BookingPaymentPanel } from "@/components/dashboard/booking-payment-panel";
 import type { BookingPaymentPlan } from "@/lib/booking-payment-plan";
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { Calendar, Clock, MapPin, Users, Phone, Mail, User, ChevronDown, ChevronUp, CheckCircle2, XCircle, Mic2, Handshake } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,10 +13,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney, calculateMarketplaceFees } from "@/lib/marketplace-fees";
+import { isAwaitingPayout, owedForBooking } from "@/lib/earnings";
+import { BOOKING_STATUS_LABEL } from "@/lib/booking-status";
+import { PaymentChip } from "@/components/dashboard/payment-chip";
 import { APP_NAME } from "@/config";
 import { DisputeBanner } from "@/components/dashboard/dispute-banner";
 import { DELIVERY_REVIEW_WINDOW_MS, type ProjectState } from "@/lib/project-status";
 import type { BookingStatus } from "@/types";
+import { formatDate } from "@/lib/utils";
+import { MessageBookingButton } from "@/components/messages/message-booking-button";
 
 export interface BookingRow {
   id: string;
@@ -59,15 +65,17 @@ const STATUS_TABS: { label: string; value: BookingStatus | "all" }[] = [
   { label: "Accepted", value: "accepted" },
   { label: "Completed", value: "completed" },
   { label: "Declined", value: "declined" },
+  { label: "Cancelled", value: "cancelled" },
 ];
 
 function statusVariant(s: BookingStatus) {
   if (s === "accepted" || s === "completed") return "success" as const;
   if (s === "pending") return "warning" as const;
-  return "destructive" as const;
+  return "secondary" as const;
 }
 
-export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }) {
+export function MusicianBookingsManager({ bookings, paidOut = 0 }: { bookings: BookingRow[]; paidOut?: number }) {
+  const [ask, askDialog] = useConfirm();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<BookingStatus | "all">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -140,20 +148,21 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
 
   return (
     <>
-      <div className="flex items-center gap-2 text-sm mb-4">
-        <span className="text-stone-500">Total earnings:</span>
-        <span className="font-bold text-stone-900">
-          {formatMoney(rows.filter((b) => b.status === "accepted" || b.status === "completed").reduce((s, b) => s + b.fee, 0))}
-        </span>
-      </div>
+      {askDialog}
+      <dl className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div className="flex gap-2"><dt className="text-muted">Paid out</dt><dd className="font-semibold tabular-nums text-ink">{formatMoney(paidOut)}</dd></div>
+        <div className="flex gap-2"><dt className="text-muted">Booked, not paid out yet</dt><dd className="font-semibold tabular-nums text-ink">{formatMoney(rows.filter(isAwaitingPayout).reduce((sum, b) => sum + owedForBooking(b), 0))}</dd></div>
+      </dl>
 
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Show bookings">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.value}
+            type="button"
+            aria-pressed={activeTab === tab.value}
             onClick={() => setActiveTab(tab.value)}
-            className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
-              activeTab === tab.value ? "border-olive-500 bg-olive-100 text-olive-700" : "border-stone-200 text-stone-500 hover:border-stone-300"
+            className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors pointer-coarse:py-2.5 pointer-coarse:text-sm ${
+              activeTab === tab.value ? "border-wine-500 bg-wine-100 text-wine-700" : "border-line text-muted hover:border-line-strong"
             }`}
           >
             {tab.label}
@@ -166,58 +175,63 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
           const fees = calculateMarketplaceFees(booking.fee, { currency: booking.currency });
           const open = expandedId === booking.id;
           return (
-            <Card key={booking.id}>
-              <button type="button" className="w-full text-left" onClick={() => setExpandedId(open ? null : booking.id)}>
+            <Card key={booking.id} id={booking.id} className="scroll-mt-20 target:ring-2 target:ring-brand/50">
+              <button type="button" className="w-full text-left" aria-expanded={open} aria-controls={`${booking.id}-details`} onClick={() => setExpandedId(open ? null : booking.id)}>
                 <CardContent className="p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-stone-900 truncate">{booking.title}</h3>
-                        <Badge variant={statusVariant(booking.status)}>{booking.status}</Badge>
-                        {booking.source === "job_application" && <Badge variant="secondary">Via application</Badge>}
+                      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                        <span className="min-w-0 font-semibold text-ink sm:truncate">{booking.title}</span>
+                        <Badge variant={statusVariant(booking.status)}>{BOOKING_STATUS_LABEL[booking.status]}</Badge>
+                        {booking.source === "job_application" && <Badge variant="secondary">From an open call</Badge>}
                       </div>
-                      <p className="text-sm text-stone-600">{booking.venueName}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-stone-500">
-                        <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(booking.eventDate).toLocaleDateString()}</span>
+                      <p className="text-sm text-muted">{booking.venueName}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-muted">
+                        <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{formatDate(booking.eventDate)}</span>
                         <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{booking.startTime} – {booking.endTime}</span>
                         {booking.venueAddress && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{booking.venueAddress}</span>}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-lg font-bold text-stone-900">{formatMoney(booking.fee, booking.currency)}</span>
-                      {open ? <ChevronUp className="h-4 w-4 text-stone-400" /> : <ChevronDown className="h-4 w-4 text-stone-400" />}
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
+                      <span className="flex flex-col items-start gap-1 sm:items-end">
+                        <span className="text-lg font-bold tabular-nums text-ink">{formatMoney(booking.fee, booking.currency)}</span>
+                        <PaymentChip booking={booking} viewer="creative" />
+                      </span>
+                      {open ? <ChevronUp className="h-4 w-4 text-muted" /> : <ChevronDown className="h-4 w-4 text-muted" />}
                     </div>
                   </div>
                 </CardContent>
               </button>
               {open && (
-                <CardContent className="border-t border-line px-5 pb-5 pt-4">
+                <CardContent id={`${booking.id}-details`} className="border-t border-line px-5 pb-5 pt-4">
+                  <div className="mb-4"><MessageBookingButton bookingId={booking.id} name={booking.venueName} messagesPath="/musician/p2p/messages" /></div>
                   <div className="grid gap-6 md:grid-cols-2">
                     <div>
-                      <h4 className="text-sm font-semibold text-stone-900 mb-3">Event Information</h4>
+                      <h4 className="text-sm font-semibold text-ink mb-3">Event Information</h4>
                       <dl className="space-y-2 text-sm">
-                        <div className="flex justify-between"><dt className="text-stone-500">Event type</dt><dd className="font-medium">{booking.eventType}</dd></div>
+                        <div className="flex justify-between"><dt className="text-muted">Event type</dt><dd className="font-medium">{booking.eventType}</dd></div>
                         {booking.audienceSize != null && (
-                          <div className="flex justify-between"><dt className="text-stone-500">Audience</dt><dd className="font-medium flex items-center gap-1"><Users className="h-3 w-3" />{booking.audienceSize}</dd></div>
+                          <div className="flex justify-between"><dt className="text-muted">Audience</dt><dd className="font-medium flex items-center gap-1"><Users className="h-3 w-3" />{booking.audienceSize}</dd></div>
                         )}
-                        {booking.loadInTime && <div className="flex justify-between"><dt className="text-stone-500">Load-in</dt><dd className="font-medium">{booking.loadInTime}</dd></div>}
-                        {booking.soundcheckTime && <div className="flex justify-between"><dt className="text-stone-500">Soundcheck</dt><dd className="font-medium">{booking.soundcheckTime}</dd></div>}
+                        {booking.loadInTime && <div className="flex justify-between"><dt className="text-muted">Load-in</dt><dd className="font-medium">{booking.loadInTime}</dd></div>}
+                        {booking.soundcheckTime && <div className="flex justify-between"><dt className="text-muted">Soundcheck</dt><dd className="font-medium">{booking.soundcheckTime}</dd></div>}
                       </dl>
-                      {booking.notes && <p className="mt-3 text-sm text-stone-600 bg-sand-100 rounded-lg p-3">{booking.notes}</p>}
+                      {booking.notes && <p className="mt-3 text-sm text-muted bg-sand-100 rounded-lg p-3">{booking.notes}</p>}
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-stone-900 mb-3">Payment Details</h4>
+                      <h4 className="text-sm font-semibold text-ink mb-3">Payment</h4>
                       <dl className="space-y-2 text-sm">
-                        <div className="flex justify-between"><dt className="text-stone-500">Performance fee</dt><dd className="font-medium">{formatMoney(fees.performanceFee, fees.currency)}</dd></div>
-                        <div className="flex justify-between"><dt className="text-stone-500">{APP_NAME} fee ({(fees.platformFeeRate * 100).toFixed(0)}%)</dt><dd className="text-stone-400">−{formatMoney(fees.platformFeeAmount, fees.currency)}</dd></div>
-                        <div className="flex justify-between"><dt className="text-stone-500">Processing est.</dt><dd className="text-stone-400">−{formatMoney(fees.processorFeeEstimate, fees.currency)}</dd></div>
-                        {booking.depositAmount > 0 && <div className="flex justify-between"><dt className="text-stone-500">Deposit</dt><dd className="font-medium">{formatMoney(booking.depositAmount, booking.currency)}</dd></div>}
+                        <div className="flex justify-between"><dt className="text-muted">Agreed fee</dt><dd className="font-medium tabular-nums">{formatMoney(fees.performanceFee, fees.currency)}</dd></div>
+                        {booking.depositAmount > 0 && <div className="flex justify-between"><dt className="text-muted">Of which deposit</dt><dd className="tabular-nums">{formatMoney(booking.depositAmount, booking.currency)}</dd></div>}
+                        {(booking.refundedAmount ?? 0) > 0 && <div className="flex justify-between"><dt className="text-muted">Refunded to the client</dt><dd className="tabular-nums">{formatMoney(booking.refundedAmount ?? 0, booking.currency)}</dd></div>}
                         <hr className="border-line" />
-                        <div className="flex justify-between"><dt className="font-semibold text-stone-900">Your payout</dt><dd className="font-bold text-brand">{formatMoney(fees.artistPayoutAmount, fees.currency)}</dd></div>
+                        <div className="flex justify-between"><dt className="font-semibold text-ink">You receive</dt><dd className="font-bold tabular-nums text-brand">{formatMoney(owedForBooking(booking), fees.currency)}</dd></div>
                       </dl>
+                      <p className="mt-2 text-xs text-muted">The client pays {formatMoney(fees.totalChargeAmount, fees.currency)}: your fee plus the {(fees.platformFeeRate * 100).toFixed(0)}% platform fee and card processing. Nothing is taken from your fee.</p>
+                      <div className="mt-2"><PaymentChip booking={booking} viewer="creative" showDetail /></div>
                       {booking.payoutStatus === "pending" && booking.payoutReleaseAt && (booking.status === "completed" || booking.status === "cancelled") && (
                         <p className="mt-3 text-xs text-muted">
-                          Payout expected {new Date(booking.payoutReleaseAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.
+                          Payout expected {formatDate(booking.payoutReleaseAt)}.
                           {(booking.payoutHoldDays ?? 1) > 1 && ` It is held ${booking.payoutHoldDays} days because you or the client are new to ${APP_NAME}. This gets faster as accounts complete bookings without issues.`}
                         </p>
                       )}
@@ -225,23 +239,23 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                     </div>
                     {booking.requiredServices.length > 0 && (
                       <div>
-                        <h4 className="text-sm font-semibold text-stone-900 mb-3">Required Services</h4>
+                        <h4 className="text-sm font-semibold text-ink mb-3">Required Services</h4>
                         <ul className="space-y-1.5">
                           {booking.requiredServices.map((svc) => (
                             <li key={svc.label} className="flex items-start gap-2 text-sm">
-                              {svc.included ? <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" /> : <XCircle className="h-4 w-4 text-stone-300 mt-0.5 shrink-0" />}
+                              {svc.included ? <CheckCircle2 className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" /> : <XCircle className="h-4 w-4 text-muted mt-0.5 shrink-0" />}
                               <div>
-                                <span className={svc.included ? "text-stone-700" : "text-stone-400"}>{svc.label}</span>
-                                {svc.notes && <span className="ml-1 text-xs text-stone-400">({svc.notes})</span>}
+                                <span className={svc.included ? "text-ink" : "text-muted"}>{svc.label}</span>
+                                {svc.notes && <span className="ml-1 text-xs text-muted">({svc.notes})</span>}
                               </div>
                             </li>
                           ))}
                         </ul>
                         {booking.equipmentProvided.length > 0 && (
                           <div className="mt-3">
-                            <span className="text-xs font-medium text-stone-500">Equipment provided:</span>
+                            <span className="text-xs font-medium text-muted">Equipment provided:</span>
                             <div className="flex flex-wrap gap-1.5 mt-1">
-                              {booking.equipmentProvided.map((e) => <Badge key={e} variant="secondary" className="text-[10px]">{e}</Badge>)}
+                              {booking.equipmentProvided.map((e) => <Badge key={e} variant="secondary" className="text-xs">{e}</Badge>)}
                             </div>
                           </div>
                         )}
@@ -249,11 +263,11 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                     )}
                     {(booking.contactName || booking.contactEmail || booking.contactPhone) && (
                       <div>
-                        <h4 className="text-sm font-semibold text-stone-900 mb-3">Venue Contact</h4>
+                        <h4 className="text-sm font-semibold text-ink mb-3">Client contact</h4>
                         <dl className="space-y-2 text-sm">
-                          {booking.contactName && <div className="flex items-center gap-2 text-stone-600"><User className="h-3.5 w-3.5" />{booking.contactName}</div>}
-                          {booking.contactEmail && <div className="flex items-center gap-2 text-stone-600"><Mail className="h-3.5 w-3.5" />{booking.contactEmail}</div>}
-                          {booking.contactPhone && <div className="flex items-center gap-2 text-stone-600"><Phone className="h-3.5 w-3.5" />{booking.contactPhone}</div>}
+                          {booking.contactName && <div className="flex items-center gap-2 text-muted"><User className="h-3.5 w-3.5" />{booking.contactName}</div>}
+                          {booking.contactEmail && <div className="flex items-center gap-2 text-muted"><Mail className="h-3.5 w-3.5" />{booking.contactEmail}</div>}
+                          {booking.contactPhone && <div className="flex items-center gap-2 text-muted"><Phone className="h-3.5 w-3.5" />{booking.contactPhone}</div>}
                         </dl>
                       </div>
                     )}
@@ -266,7 +280,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                   {booking.source === "direct_request" && booking.negotiationStatus === "counter_pending" && booking.proposedByUserId && (
                     <div className="mt-5 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                       <Handshake className="h-4 w-4 shrink-0" />
-                      You countered with {formatMoney(booking.proposedFee ?? booking.fee, booking.currency)}. Waiting on the venue&apos;s response.
+                      You countered with {formatMoney(booking.proposedFee ?? booking.fee, booking.currency)}. Waiting on the client&apos;s response.
                       {booking.responseDeadline && (
                         <span className="ml-auto text-xs text-amber-600">
                           Expires {new Date(booking.responseDeadline).toLocaleString()}
@@ -278,7 +292,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                   {booking.source === "direct_request" && booking.negotiationStatus === "pending_response" && (
                     <div className="mt-5 border-t border-line pt-4">
                       {booking.responseDeadline && (
-                        <p className="mb-3 text-xs text-stone-400">
+                        <p className="mb-3 text-xs text-muted">
                           Respond by {new Date(booking.responseDeadline).toLocaleString()} or this request expires automatically.
                         </p>
                       )}
@@ -303,6 +317,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                           <Input
                             type="number"
                             min={1}
+                            aria-label={`Your counter offer (${booking.currency})`}
                             placeholder={`Your counter (${booking.currency})`}
                             className="max-w-[200px]"
                             value={counterInputs[booking.id] ?? ""}
@@ -325,7 +340,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
 
                   {booking.source === "job_application" && booking.status === "pending" && booking.paymentStatus === "paid" && (
                     <div className="mt-5 flex gap-3 border-t border-line pt-4">
-                      <p className="text-sm text-muted">Payment has been received. This booking is awaiting reconciliation; it does not need a second acceptance.</p>
+                      <p className="text-sm text-muted">The client has paid. We&apos;re finishing the booking on our side; you don&apos;t need to accept it again.</p>
                     </div>
                   )}
 
@@ -333,15 +348,15 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                     <div className="mt-5 space-y-3 border-t border-line pt-4">
                       {booking.project.late && <LateControls bookingId={booking.id} late={booking.project.late} role="musician" />}
                       {booking.project.deliveredAt ? (
-                        <p className="rounded-lg border border-line bg-sand-100 px-3 py-2 text-sm text-stone-600">
-                          You delivered this work on {new Date(booking.project.deliveredAt).toLocaleDateString()}. The client can approve it or report a problem.
-                          {booking.project.reviewBy && ` If they don't respond by ${new Date(booking.project.reviewBy).toLocaleDateString()}, it's approved automatically and your payout is scheduled.`}
+                        <p className="rounded-lg border border-line bg-sand-100 px-3 py-2 text-sm text-muted">
+                          You delivered this work on {formatDate(booking.project.deliveredAt)}. The client can approve it or report a problem.
+                          {booking.project.reviewBy && ` If they don't respond by ${formatDate(booking.project.reviewBy)}, it's approved automatically and your payout is scheduled.`}
                         </p>
                       ) : (
                         <>
                           <div className="flex flex-wrap gap-3">
                             {!booking.project.startedAt && (
-                              <Button size="sm" variant="outline" disabled={busyId === booking.id} onClick={() => { if (window.confirm("Mark this project as started? The client can no longer cancel for a full refund once you have.")) projectAct(booking.id, "start-work"); }}>
+                              <Button size="sm" variant="outline" disabled={busyId === booking.id} onClick={async () => { if (await ask({ title: "Mark this project as started?", body: "From now on the client can no longer cancel for a full refund.", confirmLabel: "Mark as started", irreversible: true })) projectAct(booking.id, "start-work"); }}>
                                 Mark as started
                               </Button>
                             )}
@@ -350,11 +365,11 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                             </Button>
                             <CancelBookingButton bookingId={booking.id} label="Cancel booking" />
                           </div>
-                          {booking.project.startedAt && <p className="text-xs text-muted">Started on {new Date(booking.project.startedAt).toLocaleDateString()}.</p>}
+                          {booking.project.startedAt && <p className="text-xs text-muted">Started on {formatDate(booking.project.startedAt)}.</p>}
                           {deliverFor === booking.id && (
                             <div className="space-y-2">
-                              <label className="block text-xs font-medium text-stone-600" htmlFor={`delivery-${booking.id}`}>Where can the client find the finished work? Add a link and any notes.</label>
-                              <textarea id={`delivery-${booking.id}`} rows={3} maxLength={2000} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" value={deliveryNotes[booking.id] ?? ""} onChange={(e) => setDeliveryNotes((prev) => ({ ...prev, [booking.id]: e.target.value }))} />
+                              <label className="block text-xs font-medium text-muted" htmlFor={`delivery-${booking.id}`}>Where can the client find the finished work? Add a link and any notes.</label>
+                              <textarea id={`delivery-${booking.id}`} rows={3} maxLength={2000} className="w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm" value={deliveryNotes[booking.id] ?? ""} onChange={(e) => setDeliveryNotes((prev) => ({ ...prev, [booking.id]: e.target.value }))} />
                               <p className="text-xs text-muted">Once delivered, the client can&apos;t cancel. They approve it or report a problem; if they don&apos;t answer within 3 days it&apos;s approved automatically.</p>
                               <Button size="sm" disabled={busyId === booking.id || (deliveryNotes[booking.id] ?? "").trim().length < 5} onClick={() => projectAct(booking.id, "deliver", (deliveryNotes[booking.id] ?? "").trim())}>Send delivery</Button>
                             </div>
@@ -371,7 +386,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
                       <CancelBookingButton bookingId={booking.id} label="Cancel booking" />
                     </div>
                   )}
-                  {booking.plan && <BookingPaymentPanel bookingId={booking.id} fee={booking.fee} currency={booking.currency} plan={booking.plan} viewerRole="musician" active={booking.status === "accepted" || booking.status === "completed"} />}
+                  {booking.plan && <BookingPaymentPanel bookingId={booking.id} fee={booking.fee} currency={booking.currency} plan={booking.plan} viewerRole="musician" paymentStatus={booking.paymentStatus} active={booking.status === "accepted" || booking.status === "completed"} />}
                   {(booking.status === "accepted" || booking.status === "completed") && (booking.paymentStatus === "paid" || booking.plan?.paymentStructure === "milestone") && (
                     <DisputeBanner bookingId={booking.id} viewerRole="musician" canFile />
                   )}
@@ -381,7 +396,7 @@ export function MusicianBookingsManager({ bookings }: { bookings: BookingRow[] }
           );
         })}
         {filtered.length === 0 && (
-          <div className="text-center py-16 text-stone-400">
+          <div className="text-center py-16 text-muted">
             <Calendar className="mx-auto h-10 w-10 mb-3" />
             <p>No bookings matching this filter.</p>
           </div>

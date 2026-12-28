@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Check, Inbox, Pencil, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ItemEditor, SourceBadge, requestJson, type AdminItem, type AdminListResponse } from "@/components/admin/equipment/shared";
 
 export function ReviewQueue({ onChanged }: { onChanged: () => void }) {
+  const [ask, askDialog] = useConfirm();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [categories, setCategories] = useState<AdminListResponse["categories"]>([]);
   const [query, setQuery] = useState("");
@@ -53,6 +55,7 @@ export function ReviewQueue({ onChanged }: { onChanged: () => void }) {
   }
 
   async function act(ids: string[], action: "approve" | "reject") {
+    if (action === "reject" && !(await ask({ title: ids.length === 1 ? "Reject this item?" : `Reject ${ids.length} items?`, body: "Rejected items are hidden from pickers and never come back on future catalog syncs.", confirmLabel: ids.length === 1 ? "Reject item" : `Reject ${ids.length} items`, destructive: true, irreversible: true }))) return;
     setBusy(true);
     setError(null);
     try {
@@ -83,10 +86,11 @@ export function ReviewQueue({ onChanged }: { onChanged: () => void }) {
 
   return (
     <div className="space-y-4">
+      {askDialog}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="relative w-full sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Filter ${items.length} pending items`} className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Filter ${items.length} pending items`} className="h-10 w-full rounded-lg border border-field bg-surface pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
         </label>
         <p className="text-xs text-muted">Approved items appear in pickers immediately. Rejected items never come back on future syncs.</p>
       </div>
@@ -100,7 +104,7 @@ export function ReviewQueue({ onChanged }: { onChanged: () => void }) {
           <section key={category} className="overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-strong/60 px-4 py-2.5">
               <label className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-                <input type="checkbox" checked={allOn} onChange={() => toggleMany(ids)} className="h-4 w-4 rounded border-line-strong accent-[var(--color-brand)]" />
+                <input type="checkbox" checked={allOn} onChange={() => toggleMany(ids)} className="h-4 w-4 rounded border-field-strong accent-[var(--color-brand)]" />
                 {category}
                 <span className="font-normal text-muted">{rows.length}</span>
               </label>
@@ -120,7 +124,7 @@ export function ReviewQueue({ onChanged }: { onChanged: () => void }) {
                     />
                   ) : (
                     <div className="flex items-center gap-3">
-                      <input type="checkbox" checked={selected.has(item.id)} onChange={() => toggle(item.id)} aria-label={`Select ${item.name}`} className="h-4 w-4 shrink-0 rounded border-line-strong accent-[var(--color-brand)]" />
+                      <input type="checkbox" checked={selected.has(item.id)} onChange={() => toggle(item.id)} aria-label={`Select ${item.name}`} className="h-4 w-4 shrink-0 rounded border-field-strong accent-[var(--color-brand)]" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="truncate text-sm font-medium text-ink">{item.name}</span>
@@ -131,7 +135,7 @@ export function ReviewQueue({ onChanged }: { onChanged: () => void }) {
                       <div className="flex shrink-0 items-center gap-1">
                         <button type="button" onClick={() => setEditing(item.id)} aria-label={`Edit ${item.name}`} className="rounded-lg p-2 text-muted hover:bg-surface-strong hover:text-ink"><Pencil className="h-4 w-4" /></button>
                         <button type="button" disabled={busy} onClick={() => act([item.id], "reject")} aria-label={`Reject ${item.name}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"><X className="h-4 w-4" /></button>
-                        <button type="button" disabled={busy} onClick={() => act([item.id], "approve")} aria-label={`Approve ${item.name}`} className="rounded-lg bg-brand-soft p-2 text-brand hover:bg-brand hover:text-surface disabled:opacity-40"><Check className="h-4 w-4" /></button>
+                        <button type="button" disabled={busy} onClick={() => act([item.id], "approve")} aria-label={`Approve ${item.name}`} className="rounded-lg bg-brand-soft p-2 text-brand hover:bg-brand-fill hover:text-on-brand disabled:opacity-40"><Check className="h-4 w-4" /></button>
                       </div>
                     </div>
                   )}

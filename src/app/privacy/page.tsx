@@ -4,17 +4,17 @@ import { APP_NAME } from "@/config";
 
 export const metadata = { title: "Privacy Policy" };
 
-const h2 = "text-lg font-semibold text-stone-900 pt-2";
+const h2 = "text-lg font-semibold text-ink pt-2";
 
 export default function PrivacyPage() {
   return (
     <>
       <Navbar />
-      <main className="flex-1 bg-page">
+      <main className="display-headings flex-1 bg-page">
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold text-stone-900">Privacy Policy</h1>
-          <p className="mt-2 text-sm text-stone-500">Last updated: November 2026</p>
-          <div className="mt-6 space-y-4 text-stone-600 text-sm leading-relaxed">
+          <h1 className="text-3xl font-bold text-ink">Privacy Policy</h1>
+          <p className="mt-2 text-sm text-muted">Last updated: November 2026</p>
+          <div className="mt-6 space-y-4 text-muted text-sm leading-relaxed">
             <p>This policy explains what personal information {APP_NAME} collects, why, who it is shared with, and the choices you have. Questions about it can be sent to support@indiecentral.eu or through our contact page.</p>
 
             <h2 className={h2}>Information we collect</h2>
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
             <p>Some processors may handle data outside the European Economic Area. Where they do, we rely on safeguards such as the European Commission&apos;s standard contractual clauses.</p>
 
             <h2 className={h2}>Cookies and similar storage</h2>
-            <p>We use one essential cookie to keep you signed in and your browser&apos;s local storage to remember your light or dark theme choice. We do not use advertising or tracking cookies. If a profile shows an embedded video or music player (for example YouTube, Vimeo, SoundCloud, Mixcloud, Apple Music, Audiomack or Spotify), that provider may set its own cookies when the player loads, under its own privacy policy. YouTube videos are loaded in its privacy-enhanced mode.</p>
+            <p>We use one essential cookie to keep you signed in and your browser&apos;s local storage to remember your light or dark theme choice. We do not use advertising or tracking cookies. If a profile shows an embedded video or music player (for example YouTube, Vimeo, SoundCloud, Mixcloud, Bandcamp, Apple Music, Audiomack or Spotify), that provider may set its own cookies when the player loads, under its own privacy policy. YouTube videos are loaded in its privacy-enhanced mode.</p>
 
             <h2 className={h2}>How long we keep it</h2>
             <ul className="list-disc space-y-1 pl-5">

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EndorseForm } from "@/components/endorsements/endorse-form";
 import { auth } from "@/lib/auth";
 import { loadInvite } from "@/lib/endorsements";
+import { MediaPlayer } from "@/components/artists/media-player";
 
 export const metadata: Metadata = { title: "Endorse an artist", robots: { index: false } };
 
@@ -29,7 +30,20 @@ export default async function EndorsePage({ params }: { params: Promise<{ token:
             <>
               <p className="eyebrow mb-2">Endorsement</p>
               <h1 className="text-2xl font-bold text-ink sm:text-3xl">Endorse {loaded.invite.musician.stageName}</h1>
-              <p className="mt-3 text-muted">{loaded.invite.musician.stageName} asked you to share what it was like to work with them. Your words appear on their profile once they approve them.</p>
+              {loaded.invite.work ? (
+                <>
+                  <p className="mt-3 text-muted">{loaded.invite.musician.stageName} asked what you think of one piece of their work. Your words appear under it on their profile once they approve them.</p>
+                  <figure className="mt-6 space-y-3 rounded-2xl border border-line bg-surface p-4">
+                    <MediaPlayer item={{ url: loaded.invite.work.url, title: loaded.invite.work.title || undefined }} />
+                    <figcaption className="px-1">
+                      <span className="block font-semibold text-ink">{loaded.invite.work.title || "Untitled work"}</span>
+                      {(loaded.invite.work.year || loaded.invite.work.role) && <span className="text-sm text-muted">{[loaded.invite.work.year, loaded.invite.work.role].filter(Boolean).join(" · ")}</span>}
+                    </figcaption>
+                  </figure>
+                </>
+              ) : (
+                <p className="mt-3 text-muted">{loaded.invite.musician.stageName} asked you to share what it was like to work with them. Your words appear on their profile once they approve them.</p>
+              )}
               <div className="mt-6">
                 {loaded.invite.audience === "members" && !session?.user ? (
                   <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
@@ -40,7 +54,7 @@ export default async function EndorsePage({ params }: { params: Promise<{ token:
                     </div>
                   </div>
                 ) : (
-                  <EndorseForm token={token} artistName={loaded.invite.musician.stageName} signedIn={Boolean(session?.user)} signedInName={session?.user?.name ?? undefined} />
+                  <EndorseForm token={token} artistName={loaded.invite.musician.stageName} workTitle={loaded.invite.work ? loaded.invite.work.title || "this work" : undefined} signedIn={Boolean(session?.user)} signedInName={session?.user?.name ?? undefined} />
                 )}
               </div>
             </>

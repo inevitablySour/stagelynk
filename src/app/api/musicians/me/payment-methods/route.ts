@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { recordCardFingerprint } from "@/lib/p2p-policy";
+import { removeSavedCard } from "@/lib/saved-cards";
 
 export async function GET() {
   const session = await auth();
@@ -71,4 +72,31 @@ export async function PUT(request: Request) {
   });
 
   return NextResponse.json({ success: true });
+}
+
+/** Removes a saved card, unless a booking still needs it for a later charge. */
+export async function DELETE(request: Request) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "musician") {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
+  if (!musician?.stripeCustomerId) {
+    return NextResponse.json({ success: false, message: "No payment account found." }, { status: 400 });
+  }
+
+  const parsed = setDefaultSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ success: false, message: "Invalid request." }, { status: 400 });
+  }
+
+  try {
+    const problem = await removeSavedCard(musician.stripeCustomerId, parsed.data.paymentMethodId);
+    if (problem) return NextResponse.json({ success: false, message: problem }, { status: 409 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[payment-methods] remove failed", error);
+    return NextResponse.json({ success: false, message: "The card couldn't be removed right now. Try again in a moment." }, { status: 500 });
+  }
 }

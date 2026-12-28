@@ -25,7 +25,7 @@ export function DealsPanel({
       .finally(() => setLoading(false));
   }, [matchId]);
 
-  if (loading) return <p className="text-sm text-stone-500">Loading deals…</p>;
+  if (loading) return <p className="text-sm text-muted">Loading deals…</p>;
 
   return (
     <div className="space-y-3">

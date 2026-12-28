@@ -47,7 +47,7 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
   return (
     <Card id="venue-details" className="mt-6 scroll-mt-6">
       <CardHeader>
-        <CardTitle>Venue Details</CardTitle>
+        <CardTitle>Business details</CardTitle>
         <CardDescription>Keep your details current for the creatives you contact.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -72,17 +72,17 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-medium">Venue or business name</label>
-            <Input value={venueName} onChange={(e) => setVenueName(e.target.value)} />
+            <Input aria-label="Venue or business name" value={venueName} onChange={(e) => setVenueName(e.target.value)} />
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium">Location</label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} />
+            <Input aria-label="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-medium">Capacity (if you host events)</label>
-            <Input type="number" min={0} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} />
+            <Input aria-label="Capacity (if you host events)" type="number" min={0} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} />
           </div>
         </div>
         <div>
@@ -97,8 +97,8 @@ export function VenueProfileForm({ initial }: VenueProfileFormProps) {
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium">Description</label>
-          <textarea
-            className="min-h-32 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+          <textarea aria-label="Description"
+            className="min-h-32 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />

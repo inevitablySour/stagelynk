@@ -21,7 +21,7 @@ export function OfferedStructuresField({ value, onChange, depositPercent, onDepo
   return (
     <fieldset className="rounded-xl border border-line p-4">
       <legend className="px-1 text-sm font-medium">Payment structures you offer</legend>
-      <p className="mb-3 text-xs text-muted">Offer one or several. If you offer more than one, the artist picks when they apply. If you only offer one, that is what applies.</p>
+      <p className="mb-3 text-xs text-muted">Offer one or several. If you offer more than one, the creative picks when they apply. If you only offer one, that is what applies.</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {PAYMENT_STRUCTURES.map((structure) => (
           <label key={structure} className={cardClass(value.includes(structure))}>
@@ -32,7 +32,7 @@ export function OfferedStructuresField({ value, onChange, depositPercent, onDepo
       </div>
       {value.includes("deposit_balance") && (
         <label className="mt-3 flex items-center gap-3 text-sm">Deposit share
-          <select value={depositPercent} onChange={(e) => onDepositPercentChange(Number(e.target.value))} className="h-9 rounded-lg border border-line bg-surface px-2">
+          <select value={depositPercent} onChange={(e) => onDepositPercentChange(Number(e.target.value))} className="h-9 rounded-lg border border-field bg-surface px-2">
             {[20, 25, 30, 40, 50].map((p) => <option key={p} value={p}>{p}%</option>)}
           </select>
         </label>
@@ -55,7 +55,7 @@ export function ApplicantPaymentField({ offered, selected, onSelect, fee, milest
   const matches = fee > 0 && parsed.every((m) => m.label && m.amount > 0 && m.dueDate) && milestonesMatchFee(parsed, fee);
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-1.5 text-sm font-medium text-stone-700">How would you like to be paid?</legend>
+      <legend className="mb-1.5 text-sm font-medium text-ink">How would you like to be paid?</legend>
       {options.length === 1 ? (
         <p className="rounded-xl border border-line bg-surface-strong/40 p-3 text-sm"><span className="font-medium">{PAYMENT_STRUCTURE_LABELS[options[0]]}</span> <span className="text-muted">: the only structure this listing offers. {PAYMENT_STRUCTURE_HINTS[options[0]]}</span></p>
       ) : (

@@ -2,7 +2,7 @@ import { APP_NAME } from "@/config";
 
 /**
  * Email design system. Every transactional email is described once as an
- * `EmailContent` and rendered both as HTML (dark charcoal, olive and orange,
+ * `EmailContent` and rendered both as HTML (dark charcoal, wine and orange,
  * like the site) and as plain text, so the two can never drift apart.
  *
  * Email clients support very little CSS, so the markup is table based with
@@ -10,15 +10,15 @@ import { APP_NAME } from "@/config";
  */
 
 export const EMAIL_COLORS = {
-  page: "#141614",
-  card: "#1e2220",
-  panel: "#272c29",
-  line: "#343b37",
-  ink: "#eef1ea",
-  body: "#c9d0c7",
-  muted: "#8f988e",
-  brand: "#a9c26f",
-  brandInk: "#141614",
+  page: "#171315",
+  card: "#221d1f",
+  panel: "#2c2528",
+  line: "#3d3438",
+  ink: "#f3edee",
+  body: "#d3cbcd",
+  muted: "#a0959a",
+  brand: "#e48aa5",
+  brandInk: "#171315",
   accent: "#ff8b3d",
 } as const;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "lucide-react";
@@ -7,10 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-export function AccountInfoForm({ name, email, location }: { name: string; email: string; location: string }) {
+export function AccountInfoForm({ name, email, location, profileHref }: { name: string; email: string; location: string; profileHref?: string }) {
   const router = useRouter();
   const [nameValue, setNameValue] = useState(name);
-  const [locationValue, setLocationValue] = useState(location);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -28,7 +28,7 @@ export function AccountInfoForm({ name, email, location }: { name: string; email
       const res = await fetch("/api/settings/account", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: nameValue.trim(), location: locationValue.trim() }),
+        body: JSON.stringify({ name: nameValue.trim() }),
       });
       const json = await res.json();
       if (!json.success) {
@@ -48,11 +48,11 @@ export function AccountInfoForm({ name, email, location }: { name: string; email
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-olive-100 text-olive-600">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-wine-100 text-wine-600">
             <User className="h-4 w-4" />
           </div>
           <div>
-            <CardTitle>Account Information</CardTitle>
+            <CardTitle>Account information</CardTitle>
             <CardDescription>Update your personal details</CardDescription>
           </div>
         </div>
@@ -60,20 +60,24 @@ export function AccountInfoForm({ name, email, location }: { name: string; email
       <CardContent>
         <form className="space-y-4" onSubmit={submit}>
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-stone-700 mb-1.5">Full Name</label>
+            <label htmlFor="name" className="block text-sm font-medium text-ink mb-1.5">Full name</label>
             <Input id="name" value={nameValue} onChange={(e) => setNameValue(e.target.value)} placeholder="Nova Eclipse" />
           </div>
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-stone-700 mb-1.5">Email</label>
+            <label htmlFor="email" className="block text-sm font-medium text-ink mb-1.5">Email</label>
             <Input id="email" type="email" value={email} disabled className="opacity-60" />
-            <p className="mt-1 text-xs text-stone-400">Email changes aren&apos;t supported yet. Contact support if you need this updated.</p>
+            <p className="mt-1 text-xs text-muted">Email changes aren&apos;t supported yet. Contact support if you need this updated.</p>
           </div>
-          <div>
-            <label htmlFor="location" className="block text-sm font-medium text-stone-700 mb-1.5">Location</label>
-            <Input id="location" value={locationValue} onChange={(e) => setLocationValue(e.target.value)} placeholder="London, UK" />
-          </div>
+          {profileHref && (
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-ink">Location</p>
+              <p className="text-sm text-muted">
+                {location || "Not set"} · <Link href={profileHref} className="font-medium text-brand hover:underline">Change on your profile</Link>
+              </p>
+            </div>
+          )}
           {error && <p className="text-sm text-red-600">{error}</p>}
-          {saved && <p className="text-sm text-emerald-600">Saved.</p>}
+          {saved && <p className="text-sm text-emerald-700">Saved.</p>}
           <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
         </form>
       </CardContent>

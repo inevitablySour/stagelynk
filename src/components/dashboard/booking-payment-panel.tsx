@@ -13,8 +13,10 @@ import type { BookingPaymentPlan } from "@/lib/booking-payment-plan";
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Shows how a booking is being paid and, for milestone bookings, lets the artist submit and the client approve. */
-export function BookingPaymentPanel({ bookingId, fee, currency, plan, viewerRole, active }: {
+export function BookingPaymentPanel({ bookingId, fee, currency, plan, viewerRole, active, paymentStatus }: {
   bookingId: string; fee: number; currency: string; plan: BookingPaymentPlan; viewerRole: "musician" | "venue"; active: boolean;
+  /** The booking's payment state; the deposit line only says "paid" once it really is. */
+  paymentStatus?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -45,9 +47,13 @@ export function BookingPaymentPanel({ bookingId, fee, currency, plan, viewerRole
       {plan.paymentStructure === "deposit_balance" ? (
         <div className="space-y-1">
           <p className="font-medium text-ink">Deposit + balance</p>
-          <p className="flex items-center gap-1.5 text-muted"><CircleCheck className="h-4 w-4 text-emerald-600" />Deposit {formatMoney(plan.depositAmount, currency)} paid</p>
+          {paymentStatus === "paid" || paymentStatus === "partially_refunded" || paymentStatus === "refunded" ? (
+            <p className="flex items-center gap-1.5 text-muted"><CircleCheck className="h-4 w-4 text-emerald-700" />Deposit {formatMoney(plan.depositAmount, currency)} paid</p>
+          ) : (
+            <p className="flex items-center gap-1.5 text-muted"><CalendarClock className="h-4 w-4" />Deposit {formatMoney(plan.depositAmount, currency)} is charged when the creative accepts</p>
+          )}
           {plan.balanceChargedAt ? (
-            <p className="flex items-center gap-1.5 text-muted"><CircleCheck className="h-4 w-4 text-emerald-600" />Balance {formatMoney(Math.round((fee - plan.depositAmount) * 100) / 100, currency)} paid {dateFormat.format(new Date(plan.balanceChargedAt))}</p>
+            <p className="flex items-center gap-1.5 text-muted"><CircleCheck className="h-4 w-4 text-emerald-700" />Balance {formatMoney(Math.round((fee - plan.depositAmount) * 100) / 100, currency)} paid {dateFormat.format(new Date(plan.balanceChargedAt))}</p>
           ) : plan.balanceFailedAt ? (
             <p className="flex items-center gap-1.5 text-amber-700"><TriangleAlert className="h-4 w-4" />Balance payment failed. We&apos;re retrying automatically{viewerRole === "venue" ? "; please check your saved card" : ""}.</p>
           ) : (

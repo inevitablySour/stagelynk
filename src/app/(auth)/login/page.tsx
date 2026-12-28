@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { callbackFromLocation } from "@/lib/safe-redirect";
+import { homeForRole } from "@/lib/role-home";
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthAccountNotLinked:
@@ -63,7 +65,7 @@ export default function LoginPage() {
       const sessionResponse = await fetch("/api/auth/session");
       const session = await sessionResponse.json();
       const role = session?.user?.role;
-      router.push(role === "admin" ? "/admin/equipment" : role === "venue" ? "/venue" : "/musician");
+      router.push(callbackFromLocation() ?? homeForRole(role));
       router.refresh();
     } catch {
       setError("Unable to sign in right now.");
@@ -76,7 +78,7 @@ export default function LoginPage() {
     <AuthLayout>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle>Welcome back</CardTitle>
+          <CardTitle as="h1">Welcome back</CardTitle>
           <CardDescription>Sign in to your account to continue</CardDescription>
         </CardHeader>
         <CardContent>
@@ -84,11 +86,11 @@ export default function LoginPage() {
             <LoginOAuthError />
           </Suspense>
 
-          <OAuthButtons callbackUrl="/musician" />
+          <OAuthButtons callbackUrl={() => callbackFromLocation() ?? "/musician"} />
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-stone-200" />
+              <span className="w-full border-t border-line" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-surface px-2 text-muted">or continue with email</span>
@@ -102,21 +104,21 @@ export default function LoginPage() {
               </div>
             )}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-stone-700 mb-1.5">
+              <label htmlFor="email" className="block text-sm font-medium text-ink mb-1.5">
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <Input id="email" name="email" type="email" placeholder="you@example.com" className="pl-10" required />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-stone-700 mb-1.5">
+              <label htmlFor="password" className="block text-sm font-medium text-ink mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <Input
                   id="password"
                   name="password"
@@ -127,7 +129,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -136,11 +138,11 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-stone-600">
-                <input type="checkbox" className="rounded border-stone-300" />
+              <label className="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" className="rounded border-field" />
                 Remember me
               </label>
-              <Link href="/forgot-password" className="text-sm text-olive-600 hover:underline">
+              <Link href="/forgot-password" className="text-sm text-wine-600 hover:underline">
                 Forgot password?
               </Link>
             </div>
@@ -150,9 +152,9 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-stone-500">
+          <p className="mt-6 text-center text-sm text-muted">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="font-medium text-olive-600 hover:underline">
+            <Link href="/register" className="font-medium text-wine-600 hover:underline">
               Sign up free
             </Link>
           </p>

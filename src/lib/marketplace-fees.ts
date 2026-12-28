@@ -26,8 +26,9 @@ function roundMoney(value: number) {
   return Math.round(value * 100) / 100;
 }
 
+/** English-language euro formatting (€1,234.50) to match the site copy. en-IE keeps the € before the amount with no space. */
 export function formatMoney(amount: number, currency = "EUR") {
-  return new Intl.NumberFormat("nl-NL", {
+  return new Intl.NumberFormat("en-IE", {
     style: "currency",
     currency,
     maximumFractionDigits: amount % 1 === 0 ? 0 : 2,

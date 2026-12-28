@@ -19,7 +19,8 @@ const GitHubIcon = () => (
 );
 
 interface OAuthButtonsProps {
-  callbackUrl: string;
+  /** Where to land after signing in. A function is read at click time, so it can use the current address. */
+  callbackUrl: string | (() => string);
   /** Called before starting the OAuth redirect; return false to cancel (e.g. ToS not accepted). */
   onBeforeSignIn?: () => boolean;
 }
@@ -27,7 +28,7 @@ interface OAuthButtonsProps {
 export function OAuthButtons({ callbackUrl, onBeforeSignIn }: OAuthButtonsProps) {
   function handleClick(provider: "google" | "github") {
     if (onBeforeSignIn && !onBeforeSignIn()) return;
-    signIn(provider, { callbackUrl });
+    signIn(provider, { callbackUrl: typeof callbackUrl === "function" ? callbackUrl() : callbackUrl });
   }
 
   return (

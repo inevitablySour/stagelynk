@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/authorization";
 import { prisma } from "@/lib/db";
+import { Navbar } from "@/components/layout/navbar";
 
 export default async function MusicianLayout({ children }: { children: React.ReactNode }) {
   const session = await requireAuth({ roles: ["musician", "admin"] });
@@ -12,5 +13,11 @@ export default async function MusicianLayout({ children }: { children: React.Rea
 
   if (!profile) redirect("/onboarding/role");
 
-  return <div className="dashboard-shell">{children}</div>;
+  // The site's top bar stays on every dashboard page; the dashboard menu sits below it.
+  return (
+    <div className="dashboard-shell">
+      <Navbar fullWidth />
+      {children}
+    </div>
+  );
 }

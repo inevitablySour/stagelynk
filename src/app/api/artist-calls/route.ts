@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/audit-log";
 import { getRequestMetadata } from "@/lib/request-context";
 import { artistCallInclude, GENRE_OPTIONS, listArtistCalls, ROLE_OPTIONS, serializeArtistCall } from "@/lib/artist-calls";
+import { PAID_DEAL_TYPES } from "@/lib/artist-call-options";
 
 const dealTypes = ["rate", "milestone", "split_credit"] as const;
 
@@ -15,7 +16,12 @@ const callSchema = z.object({
   timeline: z.string().trim().min(2, "Add dates or a timeline.").max(160),
   dealType: z.enum(dealTypes),
   dealDetails: z.string().trim().max(160).default(""),
+  budgetMin: z.number().min(0, "The budget can't be negative.").max(1_000_000).nullable().default(null),
+  budgetMax: z.number().min(0, "The budget can't be negative.").max(1_000_000).nullable().default(null),
+  hideBudget: z.boolean().default(false),
   description: z.string().trim().min(10, "Add a couple of sentences about the vibe and references.").max(1500),
+}).refine((call) => call.budgetMin == null || call.budgetMax == null || call.budgetMax >= call.budgetMin, {
+  message: "The top of the budget range can't be below the bottom.", path: ["budgetMax"],
 });
 
 const filterSchema = z.object({
@@ -48,8 +54,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: parsed.error.issues[0]?.message ?? "Invalid open call." }, { status: 400 });
   }
 
+  // A 50/50 split pays no fee, so it carries no budget.
+  const paid = PAID_DEAL_TYPES.includes(parsed.data.dealType);
   const created = await prisma.artistOpenCall.create({
-    data: { ...parsed.data, posterId: me.id },
+    data: {
+      ...parsed.data, posterId: me.id,
+      budgetMin: paid ? parsed.data.budgetMin : null, budgetMax: paid ? parsed.data.budgetMax : null,
+      hideBudget: paid && parsed.data.hideBudget && (parsed.data.budgetMin != null || parsed.data.budgetMax != null),
+    },
     include: artistCallInclude,
   });
 
@@ -61,5 +73,5 @@ export async function POST(request: Request) {
     targetType: "ArtistOpenCall", targetId: created.id,
   });
 
-  return NextResponse.json({ success: true, data: serializeArtistCall(created) }, { status: 201 });
+  return NextResponse.json({ success: true, data: serializeArtistCall(created, { forOwner: true }) }, { status: 201 });
 }

@@ -17,7 +17,7 @@ export function GenreTagPicker({ value, onChange, max = 6, label = "Genres" }: {
           </span>
         ))}
         {value.length < max && (
-          <select aria-label={`Add ${label.toLowerCase()}`} value="" onChange={(e) => { if (e.target.value) onChange([...value, e.target.value]); }} className="h-7 rounded-lg border border-line bg-surface px-2 text-xs">
+          <select aria-label={`Add ${label.toLowerCase()}`} value="" onChange={(e) => { if (e.target.value) onChange([...value, e.target.value]); }} className="h-7 rounded-lg border border-field bg-surface px-2 text-xs">
             <option value="">+ Add genre</option>
             {GENRE_GROUPS.map((group) => (
               <optgroup key={group.slug} label={group.name}>

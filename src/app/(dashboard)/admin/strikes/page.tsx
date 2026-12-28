@@ -5,6 +5,10 @@ import { prisma } from "@/lib/db";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { StrikeActions } from "@/components/admin/strike-actions";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { CircleCheck } from "lucide-react";
+
+export const metadata = { title: "Strikes · Admin" };
 
 export default async function AdminStrikesPage() {
   const session = await auth();
@@ -18,7 +22,7 @@ export default async function AdminStrikesPage() {
   return (
     <AdminShell title="Creative strikes" description="Creatives with active strikes. Three active strikes pause new bookings until you review the account.">
       {creatives.length === 0 ? (
-        <div className="empty-state"><p className="text-sm text-muted">No creatives have active strikes.</p></div>
+        <EmptyState icon={CircleCheck} title="No active strikes">Creatives who miss a final delivery date get a strike and appear here.</EmptyState>
       ) : (
         <div className="space-y-4">
           {creatives.map((c) => (

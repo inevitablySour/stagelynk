@@ -25,6 +25,10 @@ export function AvailabilityManager({ initial }: { initial: AvailabilitySlot[] }
     setSlots((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
 
+  // Ranges that have ended stay saved but aren't shown; they can't be changed anyway.
+  const today = new Date().toISOString().slice(0, 10);
+  const pastCount = slots.filter((s) => toDateInput(s.endDate) && toDateInput(s.endDate) < today).length;
+
   function removeSlot(index: number) {
     setSlots((prev) => prev.filter((_, i) => i !== index));
   }
@@ -44,34 +48,37 @@ export function AvailabilityManager({ initial }: { initial: AvailabilitySlot[] }
       <CardHeader>
         <CardTitle>Availability</CardTitle>
         <CardDescription>
-          Open date ranges when you&apos;re available for bookings. Venues can filter search by a specific date.
+          Open date ranges when you&apos;re available for bookings. Clients can search for creatives free on a specific date.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {slots.map((slot, index) => (
-          <div key={slot.id ?? index} className="flex flex-wrap items-end gap-2 rounded-lg border border-stone-100 p-3">
+        {slots.map((slot, index) => toDateInput(slot.endDate) && toDateInput(slot.endDate) < today ? null : (
+          <div key={slot.id ?? index} className="flex flex-wrap items-end gap-2 rounded-lg border border-line p-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-500">From</label>
-              <Input
+              <label className="mb-1 block text-xs font-medium text-muted">From</label>
+              <Input aria-label="From"
                 type="date"
+                min={today}
                 value={toDateInput(slot.startDate)}
                 onChange={(e) => updateSlot(index, { startDate: e.target.value })}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-500">To</label>
-              <Input
+              <label className="mb-1 block text-xs font-medium text-muted">To</label>
+              <Input aria-label="To"
                 type="date"
+                min={toDateInput(slot.startDate) || today}
                 value={toDateInput(slot.endDate)}
                 onChange={(e) => updateSlot(index, { endDate: e.target.value })}
               />
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => removeSlot(index)}>
-              <X className="h-4 w-4" />
+            <Button type="button" variant="outline" size="sm" aria-label="Remove this date range" onClick={() => removeSlot(index)}>
+              <X className="h-4 w-4" aria-hidden />
             </Button>
           </div>
         ))}
 
+        {pastCount > 0 && <p className="text-xs text-muted">{pastCount} past date range{pastCount === 1 ? "" : "s"} hidden.</p>}
         <Button type="button" variant="outline" onClick={addSlot}>
           <Plus className="mr-2 h-4 w-4" /> Add availability window
         </Button>

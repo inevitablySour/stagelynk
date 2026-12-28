@@ -6,6 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/marketplace-fees";
 import { listP2PRisk } from "@/lib/p2p-risk";
 import { P2P_VOLUME_WINDOW_DAYS } from "@/lib/p2p-policy";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { CircleCheck } from "lucide-react";
+
+export const metadata = { title: "Collaboration payments · Admin" };
 
 export default async function AdminP2PRiskPage() {
   const session = await auth();
@@ -14,9 +18,9 @@ export default async function AdminP2PRiskPage() {
   const rows = await listP2PRisk();
 
   return (
-    <AdminShell title="Collaboration payments" description={`Artists who paid for P2P deals in the last ${P2P_VOLUME_WINDOW_DAYS} days, with signals that suggest venue-style use of the reduced fee.`}>
+    <AdminShell title="Collaboration payments" description={`Creatives who paid for collaboration deals in the last ${P2P_VOLUME_WINDOW_DAYS} days, with signals that suggest client-style use of the reduced fee.`}>
       {rows.length === 0 ? (
-        <div className="empty-state"><p className="text-sm text-muted">No paid collaboration deals in this period.</p></div>
+        <EmptyState icon={CircleCheck} title="No paid collaboration deals in this period">Deals between creatives appear here once one of them pays.</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table className="w-full text-left text-sm">

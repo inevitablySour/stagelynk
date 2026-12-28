@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Mail, Lock, User, Building2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,16 +11,42 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { cn } from "@/lib/utils";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { callbackFromLocation } from "@/lib/safe-redirect";
 import { RolePicker } from "@/components/auth/role-picker";
 import { TermsCheckbox } from "@/components/auth/terms-checkbox";
 import { APP_NAME } from "@/config";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import type { UserRole } from "@/types";
 
+/** `/register?role=musician|venue` arrives from the landing page's "I'm a creative" / "I'm hiring" buttons. */
+function roleFromParam(value: string | null): UserRole | null {
+  return value === "musician" || value === "venue" ? value : null;
+}
+
 export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+/** After Google or GitHub sign-up: choose a role, then go on to wherever the visitor was headed. */
+function onboardingUrl(role: UserRole | null) {
+  const params = new URLSearchParams();
+  if (role) params.set("role", role);
+  const next = callbackFromLocation();
+  if (next) params.set("next", next);
+  const query = params.toString();
+  return `/onboarding/role${query ? `?${query}` : ""}`;
+}
+
+function RegisterForm() {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [role, setRole] = useState<UserRole | null>(null);
+  const searchParams = useSearchParams();
+  const presetRole = roleFromParam(searchParams.get("role"));
+  const [step, setStep] = useState<1 | 2>(presetRole ? 2 : 1);
+  const [role, setRole] = useState<UserRole | null>(presetRole);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -80,7 +106,7 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push(result.redirectTo ?? (role === "venue" ? "/venue" : "/musician"));
+      router.push(callbackFromLocation() ?? result.redirectTo ?? (role === "venue" ? "/venue" : "/musician"));
       router.refresh();
     } catch {
       setError("Unable to create account right now.");
@@ -93,13 +119,13 @@ export default function RegisterPage() {
     <AuthLayout>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle>{step === 1 ? `Join ${APP_NAME}` : "Create your account"}</CardTitle>
+          <CardTitle as="h1">{step === 1 ? `Join ${APP_NAME}` : "Create your account"}</CardTitle>
           <CardDescription>
             {step === 1 ? "How will you use the platform?" : `Sign up as a ${role === "musician" ? "creative" : "client"}`}
           </CardDescription>
           <div className="flex justify-center gap-2 pt-3">
-            <div className={cn("h-1.5 w-8 rounded-full", step >= 1 ? "bg-olive-600" : "bg-stone-200")} />
-            <div className={cn("h-1.5 w-8 rounded-full", step >= 2 ? "bg-olive-600" : "bg-stone-200")} />
+            <div className={cn("h-1.5 w-8 rounded-full", step >= 1 ? "bg-wine-600" : "bg-line")} />
+            <div className={cn("h-1.5 w-8 rounded-full", step >= 2 ? "bg-wine-600" : "bg-line")} />
           </div>
         </CardHeader>
 
@@ -120,11 +146,11 @@ export default function RegisterPage() {
                 }}
               />
 
-              <OAuthButtons callbackUrl="/onboarding/role" onBeforeSignIn={handleOAuthSignIn} />
+              <OAuthButtons callbackUrl={() => onboardingUrl(null)} onBeforeSignIn={handleOAuthSignIn} />
 
               <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-stone-200" />
+                  <span className="w-full border-t border-line" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-surface px-2 text-muted">or choose how you&apos;ll use {APP_NAME}</span>
@@ -143,11 +169,11 @@ export default function RegisterPage() {
             <>
               <button
                 type="button"
-                className="mb-4 flex items-center gap-1 text-sm text-stone-500 hover:text-stone-900"
+                className="mb-4 flex items-center gap-1 text-sm text-muted hover:text-ink"
                 onClick={() => setStep(1)}
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back
+                Change account type
               </button>
 
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -158,39 +184,39 @@ export default function RegisterPage() {
                 )}
                 <input type="hidden" name="role" value={role ?? ""} />
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-stone-700 mb-1.5">
+                  <label htmlFor="name" className="block text-sm font-medium text-ink mb-1.5">
                     {role === "musician" ? "Full name or stage name" : "Contact name"}
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                     <Input id="name" name="name" placeholder={role === "musician" ? "e.g. Nova Eclipse" : "e.g. John Smith"} className="pl-10" required />
                   </div>
                 </div>
 
                 {role === "venue" && (
                   <div>
-                    <label htmlFor="venueName" className="block text-sm font-medium text-stone-700 mb-1.5">
+                    <label htmlFor="venueName" className="block text-sm font-medium text-ink mb-1.5">
                       Organisation name
                     </label>
                     <div className="relative">
-                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                       <Input id="venueName" name="venueName" placeholder="e.g. The Blue Note, Acme Studios" className="pl-10" required />
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-stone-700 mb-1.5">Email</label>
+                  <label htmlFor="email" className="block text-sm font-medium text-ink mb-1.5">Email</label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                     <Input id="email" name="email" type="email" placeholder="you@example.com" className="pl-10" required />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-stone-700 mb-1.5">Password</label>
+                  <label htmlFor="password" className="block text-sm font-medium text-ink mb-1.5">Password</label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                     <Input
                       id="password"
                       name="password"
@@ -205,16 +231,34 @@ export default function RegisterPage() {
                   <PasswordStrength password={password} />
                 </div>
 
+                <TermsCheckbox
+                  checked={acceptedTerms}
+                  onChange={(checked) => {
+                    setAcceptedTerms(checked);
+                    if (checked) setError(null);
+                  }}
+                />
+
                 <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? "Creating account..." : "Create account"}
                 </Button>
               </form>
+
+              <div className="relative my-5">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-line" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-surface px-2 text-muted">or sign up with</span>
+                </div>
+              </div>
+              <OAuthButtons callbackUrl={() => onboardingUrl(role)} onBeforeSignIn={handleOAuthSignIn} />
             </>
           )}
 
-          <p className="mt-6 text-center text-sm text-stone-500">
+          <p className="mt-6 text-center text-sm text-muted">
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-olive-600 hover:underline">
+            <Link href="/login" className="font-medium text-wine-600 hover:underline">
               Sign in
             </Link>
           </p>

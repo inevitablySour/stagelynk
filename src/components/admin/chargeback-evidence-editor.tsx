@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
@@ -18,6 +19,7 @@ const LABELS: Record<string, [string, string]> = {
 };
 
 export function ChargebackEvidenceEditor({ bookingId, disputeId }: { bookingId: string; disputeId: string }) {
+  const [ask, askDialog] = useConfirm();
   const router = useRouter();
   const [fields, setFields] = useState<Fields | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function ChargebackEvidenceEditor({ bookingId, disputeId }: { bookingId: 
     setFields(json.data.draft);
   }
   async function send(submit: boolean) {
-    if (submit && !window.confirm("Submit this evidence to the bank? You cannot change it afterwards.")) return;
+    if (submit && !(await ask({ title: "Submit this evidence to the bank?", body: "Stripe sends it to the card issuer, who decides the chargeback. You can't edit or add to it afterwards.", confirmLabel: "Submit evidence", irreversible: true }))) return;
     setBusy(true); setError(null); setMessage(null);
     const json = await (await fetch(`/api/admin/chargebacks/${bookingId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ disputeId, submit, fields }) })).json().catch(() => null);
     setBusy(false);
@@ -43,12 +45,13 @@ export function ChargebackEvidenceEditor({ bookingId, disputeId }: { bookingId: 
   if (!fields) return <div><Button size="sm" variant="outline" onClick={load}>Prepare evidence</Button>{error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}</div>;
   return (
     <div className="mt-3 space-y-4 border-t border-line pt-4">
+      {askDialog}
       <p className="text-sm text-muted">Drafted from our records. Read every box, correct anything that is wrong, then save a draft or submit.</p>
       {Object.keys(LABELS).map((key) => (
         <div key={key}>
           <label htmlFor={`${disputeId}-${key}`} className="block text-sm font-medium">{LABELS[key][0]}</label>
           {LABELS[key][1] && <p className="text-xs text-muted">{LABELS[key][1]}</p>}
-          <textarea id={`${disputeId}-${key}`} rows={key === "customer_name" || key === "customer_email_address" || key === "service_date" ? 1 : 6} value={fields[key] ?? ""} onChange={(e) => setFields({ ...fields, [key]: e.target.value })} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
+          <textarea id={`${disputeId}-${key}`} rows={key === "customer_name" || key === "customer_email_address" || key === "service_date" ? 1 : 6} value={fields[key] ?? ""} onChange={(e) => setFields({ ...fields, [key]: e.target.value })} className="mt-1 w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm" />
         </div>
       ))}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

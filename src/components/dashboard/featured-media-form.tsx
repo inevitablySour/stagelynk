@@ -6,7 +6,7 @@ import { useFormSaveBar } from "@/components/common/save-bar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { MAX_FEATURED_MEDIA, MEDIA_PROVIDER_LABELS, parseMediaUrl, type FeaturedMediaItem } from "@/lib/media-embed";
+import { MAX_FEATURED_MEDIA, MEDIA_PROVIDER_LABELS, SUPPORTED_MEDIA_SITES, parseMediaUrl, type FeaturedMediaItem } from "@/lib/media-embed";
 
 export function FeaturedMediaForm({ initial }: { initial: FeaturedMediaItem[] }) {
   const [items, setItems] = useState<FeaturedMediaItem[]>(initial);
@@ -15,7 +15,7 @@ export function FeaturedMediaForm({ initial }: { initial: FeaturedMediaItem[] })
   useFormSaveBar("featured-media", items, async (value) => {
     const cleaned = value.filter((item) => item.url.trim()).map((item) => ({ url: item.url.trim(), title: item.title?.trim() || undefined }));
     const bad = cleaned.find((item) => !parseMediaUrl(item.url));
-    if (bad) return `"${bad.url}" isn't a supported link. Use YouTube, Vimeo, SoundCloud, Mixcloud, Apple Music or Audiomack.`;
+    if (bad) return `"${bad.url}" isn't a supported link. Use ${SUPPORTED_MEDIA_SITES}.`;
     const res = await fetch("/api/musicians/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ featuredMedia: cleaned }) });
     const json = await res.json();
     return json.success ? null : (json.errors?.fieldErrors?.featuredMedia?.join(" ") ?? json.message ?? "Unable to save media.");
@@ -39,7 +39,7 @@ export function FeaturedMediaForm({ initial }: { initial: FeaturedMediaItem[] })
                 <Input aria-label={`Media title ${index + 1}`} placeholder="Title (optional)" maxLength={100} value={item.title ?? ""} onChange={(e) => update(index, { title: e.target.value })} className="w-48" />
                 <Button type="button" variant="outline" size="icon" aria-label="Remove link" onClick={() => setItems((prev) => prev.filter((_, i) => i !== index))}><X className="h-4 w-4" /></Button>
               </div>
-              {item.url.trim() && <p className={`mt-1.5 text-xs ${media ? "text-emerald-600" : "text-red-600"}`}>{media ? `${MEDIA_PROVIDER_LABELS[media.provider]} link recognised` : "Not a supported link yet"}</p>}
+              {item.url.trim() && <p className={`mt-1.5 text-xs ${media ? "text-emerald-700" : "text-red-600"}`}>{media ? `${MEDIA_PROVIDER_LABELS[media.provider]} link recognised` : "Not a supported link yet"}</p>}
             </div>
           );
         })}

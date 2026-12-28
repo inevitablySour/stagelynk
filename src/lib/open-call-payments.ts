@@ -9,6 +9,7 @@ import { sendJobApplicationStatusEmail } from "@/lib/email-templates";
 import { getLogger } from "@/lib/logger";
 import { recordVenueCard } from "@/lib/p2p-policy";
 import { planPayment, balanceDueAt, firstChargeFee, type MilestoneInput } from "@/lib/payment-structures";
+import { ensureBookingConversation } from "@/lib/conversations";
 
 const log = getLogger("open-call-payments");
 
@@ -64,6 +65,7 @@ export async function reserveOpenCall(applicationId: string, venueId: string, ex
     const booking = application.booking
       ? await tx.booking.update({ where: { id: application.booking.id }, data })
       : await tx.booking.create({ data: { ...data, musicianId: application.musicianId, venueId, jobApplicationId: applicationId, source: "job_application" } });
+    await ensureBookingConversation(booking.id, tx);
     await tx.jobListingSlot.update({ where: { id: slot.id }, data: { reservedByApplicationId: applicationId } });
     const updated = await tx.jobApplication.update({ where: { id: applicationId }, data: { paymentAttempt: { increment: 1 } } });
     return { booking, attempt: updated.paymentAttempt };

@@ -72,7 +72,7 @@ export function HierarchicalPicker({
                   className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-strong ${isActive ? "bg-brand-soft font-medium text-brand" : "text-ink"}`}
                 >
                   {group.name}
-                  {isActive && <span className="text-xs text-olive-500">Selected</span>}
+                  {isActive && <span className="text-xs text-wine-500">Selected</span>}
                 </button>
               );
             })}
@@ -81,14 +81,14 @@ export function HierarchicalPicker({
       </div>
 
       {activeGroups.map((group) => (
-        <div key={group.id} className="rounded-lg border border-stone-100 p-3">
+        <div key={group.id} className="rounded-lg border border-line p-3">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-xs font-medium text-stone-500">
+            <p className="text-xs font-medium text-muted">
               {group.name} · {childLabel}
               {maxChildrenPerGroup !== undefined && ` (up to ${maxChildrenPerGroup})`}
             </p>
             {mode === "filter" && (
-              <button type="button" onClick={() => onGroupToggle(group.id)} className="text-stone-400 hover:text-stone-600">
+              <button type="button" onClick={() => onGroupToggle(group.id)} className="text-muted hover:text-muted">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}

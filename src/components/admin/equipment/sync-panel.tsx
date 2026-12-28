@@ -56,7 +56,7 @@ function Counts({ counts }: { counts: Summary["counts"] }) {
       {tiles.map((t) => (
         <div key={t.label} className="rounded-xl border border-line bg-surface px-3 py-2">
           <p className={cn("text-xl font-bold tabular-nums", t.tone)}>{t.value}</p>
-          <p className="text-[11px] text-muted">{t.label}</p>
+          <p className="text-xs text-muted">{t.label}</p>
         </div>
       ))}
     </div>
@@ -207,7 +207,7 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
                   <li key={run.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
                     <span className="w-40 text-xs text-muted">{formatDate(run.createdAt)}</span>
                     <span className="w-20 font-medium capitalize text-ink">{run.source}</span>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", run.status === "applied" ? "bg-emerald-100 text-emerald-800" : run.status === "failed" ? "bg-red-100 text-red-700" : "bg-stone-200 text-stone-700")}>{run.status}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold capitalize", run.status === "applied" ? "bg-emerald-100 text-emerald-800" : run.status === "failed" ? "bg-red-100 text-red-700" : "bg-line text-ink")}>{run.status}</span>
                     <span className="min-w-0 flex-1 truncate text-xs text-muted">
                       {run.error ?? (c ? `${c.added} new · ${c.updated} changed · ${c.retired} retired · ${c.unchanged} unchanged` : "")}
                     </span>

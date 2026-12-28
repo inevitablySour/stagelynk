@@ -30,7 +30,7 @@ test("user-supplied text is escaped in HTML and kept readable in text", () => {
 });
 
 test("bold markers become emphasis only on text that was escaped first", () => {
-  assert.equal(inlineMarkup("**a<b>**"), `<strong style="color:#eef1ea;font-weight:600;">a&lt;b&gt;</strong>`);
+  assert.equal(inlineMarkup("**a<b>**"), `<strong style="color:#f3edee;font-weight:600;">a&lt;b&gt;</strong>`);
   assert.equal(inlineMarkup("plain & simple"), "plain &amp; simple");
 });
 
@@ -51,5 +51,5 @@ test("the HTML carries a preheader and a dark-mode-safe structure", () => {
   const html = renderEmail(samples.bookingRequest.content);
   assert.ok(html.includes('name="color-scheme"'));
   assert.ok(html.includes("display:none;max-height:0"));
-  assert.ok(html.includes("#141614") && html.includes("#a9c26f") && html.includes("#ff8b3d"));
+  assert.ok(html.includes("#171315") && html.includes("#e48aa5") && html.includes("#ff8b3d"));
 });

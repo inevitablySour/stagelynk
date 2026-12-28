@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatDate } from "@/lib/utils";
 
 interface CalendarEvent {
   id: string;
@@ -19,10 +20,10 @@ interface CalendarEvent {
 }
 
 function kindColor(kind: CalendarEvent["kind"]) {
-  if (kind === "booking_event") return "bg-brand";
+  if (kind === "booking_event") return "bg-brand-fill";
   if (kind === "project_due") return "bg-copper-500";
   if (kind === "availability") return "bg-emerald-500";
-  return "bg-stone-400";
+  return "bg-muted";
 }
 
 function toISODate(d: Date) {
@@ -76,7 +77,8 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
   }, [events]);
 
   const days = useMemo(() => {
-    const firstWeekday = monthStart.getUTCDay();
+    // Weeks start on Monday.
+    const firstWeekday = (monthStart.getUTCDay() + 6) % 7;
     const totalDays = monthEnd.getUTCDate();
     const cells: (string | null)[] = [];
     for (let i = 0; i < firstWeekday; i++) cells.push(null);
@@ -123,23 +125,23 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-stone-900">{monthLabel}</h2>
+        <h2 className="text-lg font-semibold text-ink">{monthLabel}</h2>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setCursor((c) => new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() - 1, 1)))}>
-            <ChevronLeft className="h-4 w-4" />
+          <Button variant="outline" size="sm" aria-label="Previous month" onClick={() => setCursor((c) => new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() - 1, 1)))}>
+            <ChevronLeft className="h-4 w-4" aria-hidden />
           </Button>
           <Button variant="outline" size="sm" onClick={() => setCursor(new Date())}>
             Today
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setCursor((c) => new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1)))}>
-            <ChevronRight className="h-4 w-4" />
+          <Button variant="outline" size="sm" aria-label="Next month" onClick={() => setCursor((c) => new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1)))}>
+            <ChevronRight className="h-4 w-4" aria-hidden />
           </Button>
         </div>
       </div>
 
-      <div className="flex gap-4 text-xs text-stone-500">
+      <div className="flex gap-4 text-xs text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-brand" /> Event booking
+          <span className="h-2.5 w-2.5 rounded-full bg-brand-fill" /> Event booking
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-copper-500" /> Project due
@@ -151,13 +153,13 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
         )}
         {role === "venue" && (
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-stone-400" /> Application deadline
+            <span className="h-2.5 w-2.5 rounded-full bg-muted" /> Application deadline
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-stone-400">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted">
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
           <div key={d}>{d}</div>
         ))}
       </div>
@@ -173,10 +175,10 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
               type="button"
               onClick={() => setSelectedDate(date)}
               className={`min-h-20 rounded-lg border p-1.5 text-left transition-colors ${
-                selectedDate === date ? "border-brand bg-brand-soft" : "border-stone-100 hover:bg-stone-50"
+                selectedDate === date ? "border-brand bg-brand-soft" : "border-line hover:bg-surface-strong"
               }`}
             >
-              <span className="text-xs text-stone-500">{dayNum}</span>
+              <span className="text-xs text-muted">{dayNum}</span>
               <div className="mt-1 flex flex-wrap gap-1">
                 {dayEvents.slice(0, 3).map((e) => (
                   <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${kindColor(e.kind)}`} />
@@ -187,13 +189,13 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
         })}
       </div>
 
-      {loading && <p className="text-sm text-stone-500">Loading…</p>}
+      {loading && <p className="text-sm text-muted">Loading…</p>}
 
       {selectedDate && (
         <Card>
           <CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-medium text-stone-900">{new Date(`${selectedDate}T00:00:00Z`).toLocaleDateString()}</h3>
+              <h3 className="font-medium text-ink">{formatDate(`${selectedDate}T00:00:00Z`)}</h3>
               {role === "venue" && (
                 <Button size="sm" variant="outline" onClick={() => setQuickCreateDate(selectedDate)}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" /> Quick project
@@ -201,13 +203,13 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
               )}
             </div>
 
-            {(eventsByDate.get(selectedDate) ?? []).length === 0 && <p className="text-sm text-stone-500">Nothing scheduled.</p>}
+            {(eventsByDate.get(selectedDate) ?? []).length === 0 && <p className="text-sm text-muted">Nothing scheduled.</p>}
 
             {(eventsByDate.get(selectedDate) ?? []).map((e) => (
-              <div key={e.id} className="flex items-center justify-between rounded-lg border border-stone-100 p-2.5">
+              <div key={e.id} className="flex items-center justify-between rounded-lg border border-line p-2.5">
                 <div>
-                  <p className="text-sm font-medium text-stone-900">{e.title}</p>
-                  {e.subtitle && <p className="text-xs text-stone-500">{e.subtitle}</p>}
+                  <p className="text-sm font-medium text-ink">{e.title}</p>
+                  {e.subtitle && <p className="text-xs text-muted">{e.subtitle}</p>}
                 </div>
                 <div className="flex items-center gap-2">
                   {e.status && <Badge variant="secondary">{e.status}</Badge>}
@@ -221,17 +223,17 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
             ))}
 
             {quickCreateDate === selectedDate && (
-              <div className="space-y-2 border-t border-stone-100 pt-3">
-                <Input placeholder="Project title" value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} />
-                <textarea
-                  className="min-h-16 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+              <div className="space-y-2 border-t border-line pt-3">
+                <Input aria-label="Project title" placeholder="Project title" value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} />
+                <textarea aria-label="Description (20+ characters)"
+                  className="min-h-16 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
                   placeholder="Description (20+ characters)"
                   value={quickDescription}
                   onChange={(e) => setQuickDescription(e.target.value)}
                 />
                 <div className="grid grid-cols-2 gap-2">
-                  <Input type="number" placeholder="Budget min" value={quickBudgetMin} onChange={(e) => setQuickBudgetMin(e.target.value)} />
-                  <Input type="number" placeholder="Budget max" value={quickBudgetMax} onChange={(e) => setQuickBudgetMax(e.target.value)} />
+                  <Input aria-label="Budget min" type="number" placeholder="Budget min" value={quickBudgetMin} onChange={(e) => setQuickBudgetMin(e.target.value)} />
+                  <Input aria-label="Budget max" type="number" placeholder="Budget max" value={quickBudgetMax} onChange={(e) => setQuickBudgetMax(e.target.value)} />
                 </div>
                 {createError && <p className="text-sm text-red-600">{createError}</p>}
                 <div className="flex gap-2">
@@ -242,7 +244,7 @@ export function BookingCalendar({ role }: { role: "musician" | "venue" }) {
                     {creating ? "Creating…" : "Create as draft"}
                   </Button>
                 </div>
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-muted">
                   Saved as a draft with this date as the deadline. Finish and publish it from Project Listings.
                 </p>
               </div>

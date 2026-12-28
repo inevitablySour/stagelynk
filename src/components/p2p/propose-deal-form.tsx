@@ -104,12 +104,12 @@ export function ProposeDealForm({
 
         <div>
           <label className="mb-1.5 block text-sm font-medium">Title</label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Co-write a track" />
+          <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Co-write a track" />
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium">Description</label>
-          <textarea
-            className="min-h-20 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+          <textarea aria-label="Description"
+            className="min-h-20 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -144,7 +144,7 @@ export function ProposeDealForm({
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium">Amount (EUR)</label>
-              <Input type="number" min={0} value={rateAmount} onChange={(e) => setRateAmount(e.target.value)} />
+              <Input aria-label="Amount (EUR)" type="number" min={0} value={rateAmount} onChange={(e) => setRateAmount(e.target.value)} />
             </div>
           </div>
         )}
@@ -154,14 +154,14 @@ export function ProposeDealForm({
             <label className="mb-1.5 block text-sm font-medium">Milestones</label>
             {milestones.map((m, i) => (
               <div key={i} className="flex gap-2">
-                <Input
+                <Input aria-label="Deliverable"
                   placeholder="Deliverable"
                   value={m.label}
                   onChange={(e) =>
                     setMilestones((prev) => prev.map((row, idx) => (idx === i ? { ...row, label: e.target.value } : row)))
                   }
                 />
-                <Input
+                <Input aria-label={`Milestone ${i + 1} amount (EUR)`}
                   type="number"
                   min={0}
                   placeholder="EUR"

@@ -41,7 +41,7 @@ export function MusicianSocialForm({ initial, categoryGroupSlugs = [] }: { initi
               {section.keys.map((key) => (
                 <div key={key}>
                   <label className="mb-1.5 block text-sm font-medium">{LINK_FIELDS[key].label}</label>
-                  <Input placeholder={LINK_FIELDS[key].placeholder} value={links[key] ?? ""} onChange={(e) => update(key, e.target.value)} />
+                  <Input aria-label={LINK_FIELDS[key].label} placeholder={LINK_FIELDS[key].placeholder} value={links[key] ?? ""} onChange={(e) => update(key, e.target.value)} />
                 </div>
               ))}
             </div>
@@ -54,7 +54,7 @@ export function MusicianSocialForm({ initial, categoryGroupSlugs = [] }: { initi
               {extras.map((key) => (
                 <div key={key}>
                   <label className="mb-1.5 block text-sm font-medium">{LINK_FIELDS[key].label}</label>
-                  <Input placeholder={LINK_FIELDS[key].placeholder} value={links[key] ?? ""} onChange={(e) => update(key, e.target.value)} />
+                  <Input aria-label={LINK_FIELDS[key].label} placeholder={LINK_FIELDS[key].placeholder} value={links[key] ?? ""} onChange={(e) => update(key, e.target.value)} />
                 </div>
               ))}
             </div>

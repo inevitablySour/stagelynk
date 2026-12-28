@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { QuestionnaireForm } from "@/components/p2p/questionnaire-form";
 
+export const metadata = { title: "Collaboration questionnaire" };
+
 export default async function P2PQuestionnairePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -17,12 +19,12 @@ export default async function P2PQuestionnairePage() {
   return (
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
-      <div className="flex-1 lg:pl-0">
-        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="min-w-0 flex-1">
+        <div className="max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-stone-900">Collaboration questionnaire</h1>
-            <p className="mt-1 text-stone-500">
-              Helps us suggest better P2P matches. Every question is optional.
+            <h1 className="text-2xl font-bold text-ink">Collaboration questionnaire</h1>
+            <p className="mt-1 text-muted">
+              Helps us suggest better collaborators. Every question is optional.
             </p>
           </div>
           <QuestionnaireForm
@@ -30,7 +32,7 @@ export default async function P2PQuestionnairePage() {
             initialAnswers={(response?.answers as Record<string, string | string[] | null>) ?? {}}
           />
         </div>
-      </div>
+      </main>
     </div>
   );
 }

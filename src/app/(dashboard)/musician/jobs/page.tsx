@@ -7,7 +7,10 @@ import { MusicianJobsBrowser } from "@/components/dashboard/musician-jobs-browse
 import { listOpenCalls } from "@/lib/open-calls";
 import { listArtistCalls } from "@/lib/artist-calls";
 
-export default async function MusicianJobsPage() {
+export const metadata = { title: "Open calls" };
+
+export default async function MusicianJobsPage({ searchParams }: { searchParams: Promise<{ apply?: string }> }) {
+  const { apply } = await searchParams;
   const session = await auth();
   if (!session?.user) redirect("/login");
 
@@ -29,13 +32,13 @@ export default async function MusicianJobsPage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
+        <div className="w-full">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-stone-900">Open Calls</h1>
-            <p className="text-stone-500 mt-1">Browse opportunities posted by venues, clients and other artists.</p>
+            <h1 className="text-2xl font-bold text-ink">Open calls</h1>
+            <p className="text-muted mt-1">Work posted by clients and by other creatives.</p>
           </div>
 
-          <MusicianJobsBrowser jobs={jobs} appliedJobIds={applications.map((a) => a.jobListingId)} quotedFee={musician.performanceFee} artistCalls={artistCalls} appliedArtistCallIds={artistCallApplications.map((a) => a.callId)} />
+          <MusicianJobsBrowser jobs={jobs} appliedJobIds={applications.map((a) => a.jobListingId)} quotedFee={musician.performanceFee} artistCalls={artistCalls} appliedArtistCallIds={artistCallApplications.map((a) => a.callId)} initialApplyId={typeof apply === "string" ? apply : undefined} />
         </div>
       </main>
     </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StarRating } from "@/components/common/star-rating";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/utils";
 
 export interface PendingReviewRow {
   bookingId: string;
@@ -71,18 +72,18 @@ export function VenueReviewsManager({
           <CardHeader><CardTitle>Pending Reviews</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {pendingRows.map((p) => (
-              <div key={p.bookingId} className="rounded-lg border border-stone-100 p-3">
+              <div key={p.bookingId} className="rounded-lg border border-line p-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-medium text-stone-900">{p.musicianStageName}</h4>
-                    <p className="text-xs text-stone-500">{p.projectTitle} · {new Date(p.eventDate).toLocaleDateString()}</p>
+                    <h4 className="font-medium text-ink">{p.musicianStageName}</h4>
+                    <p className="text-xs text-muted">{p.projectTitle} · {formatDate(p.eventDate)}</p>
                   </div>
                   {activeBookingId !== p.bookingId && (
                     <Button size="sm" onClick={() => setActiveBookingId(p.bookingId)}>Write Review</Button>
                   )}
                 </div>
                 {activeBookingId === p.bookingId && (
-                  <div className="mt-3 space-y-3 border-t border-stone-100 pt-3">
+                  <div className="mt-3 space-y-3 border-t border-line pt-3">
                     <div className="flex items-center gap-2">
                       {[1, 2, 3, 4, 5].map((n) => (
                         <button key={n} type="button" onClick={() => setRating(n)}>
@@ -90,8 +91,8 @@ export function VenueReviewsManager({
                         </button>
                       ))}
                     </div>
-                    <textarea
-                      className="min-h-20 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+                    <textarea aria-label="Share how the work went (optional)"
+                      className="min-h-20 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
                       placeholder="Share how the work went (optional)"
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
@@ -112,23 +113,23 @@ export function VenueReviewsManager({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 mb-6">
-        <Card><CardContent className="p-4 text-center"><p className="text-3xl font-bold text-stone-900">{given.length}</p><p className="text-xs text-stone-500">Reviews given</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-3xl font-bold text-stone-900">{pendingRows.length}</p><p className="text-xs text-stone-500">Awaiting review</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-3xl font-bold text-ink">{given.length}</p><p className="text-xs text-muted">Reviews given</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-3xl font-bold text-ink">{pendingRows.length}</p><p className="text-xs text-muted">Awaiting review</p></CardContent></Card>
       </div>
 
       <Card>
         <CardHeader><CardTitle>Your Reviews</CardTitle></CardHeader>
         <CardContent className="space-y-6">
-          {given.length === 0 && <p className="text-sm text-stone-500 text-center py-6">You haven&apos;t written any reviews yet.</p>}
+          {given.length === 0 && <p className="text-sm text-muted text-center py-6">You haven&apos;t written any reviews yet.</p>}
           {given.map((review) => (
-            <div key={review.id} className="border-b border-stone-100 pb-4 last:border-0 last:pb-0">
+            <div key={review.id} className="border-b border-line pb-4 last:border-0 last:pb-0">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-sm text-stone-900">{review.musicianStageName}</span>
+                <span className="font-medium text-sm text-ink">{review.musicianStageName}</span>
                 <StarRating rating={review.rating} size="sm" />
               </div>
-              <p className="text-sm text-stone-500 mb-1">Project: {review.projectTitle}</p>
-              <p className="text-sm text-stone-600">{review.comment}</p>
-              <span className="mt-1 block text-xs text-stone-400">{new Date(review.createdAt).toLocaleDateString()}</span>
+              <p className="text-sm text-muted mb-1">Project: {review.projectTitle}</p>
+              <p className="text-sm text-muted">{review.comment}</p>
+              <span className="mt-1 block text-xs text-muted">{formatDate(review.createdAt)}</span>
             </div>
           ))}
         </CardContent>

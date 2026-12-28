@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { callSharePath } from "@/lib/share-links";
+import { siteUrl } from "@/lib/site-url";
 import { isCallOpen } from "@/lib/open-call-utils";
 import { getListingTechnicalGaps } from "@/lib/technical-gap";
 import { scoreApplication } from "@/lib/application-fit";
@@ -24,7 +26,7 @@ export function serializeCall(
 ) {
   const suppress = options.forPublicDisplay && listing.hideBudget;
   return {
-    id: listing.id, title: listing.title, description: listing.description,
+    id: listing.id, sharePath: callSharePath(listing), shareUrl: siteUrl(callSharePath(listing)), title: listing.title, description: listing.description,
     venueName: listing.venue.venueName, venueImage: listing.venue.profileImage ?? null, venueBanner: listing.venue.bannerImage ?? null, externalVenueName: listing.externalVenueName,
     eventType: listing.eventType, location: listing.location, venueAddress: listing.venueAddress,
     eventDate: listing.eventDate?.toISOString().slice(0, 10) ?? null,

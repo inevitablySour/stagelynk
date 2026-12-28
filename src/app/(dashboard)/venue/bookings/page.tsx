@@ -6,6 +6,9 @@ import { DASHBOARD_NAV_VENUE } from "@/config";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { VenueBookingsManager } from "@/components/dashboard/venue-bookings-manager";
+import { clientSpend } from "@/lib/client-spend";
+
+export const metadata = { title: "Bookings" };
 
 export default async function VenueBookingsPage() {
   const session = await auth();
@@ -24,8 +27,9 @@ export default async function VenueBookingsPage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="venue" navItems={DASHBOARD_NAV_VENUE} />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
+        <div className="w-full">
           <VenueBookingsManager
+            totalSpent={(await clientSpend(venue.id)).net}
             bookings={bookings.map((b) => ({
               id: b.id,
               artist: b.musician.stageName,
@@ -37,6 +41,7 @@ export default async function VenueBookingsPage() {
               currency: b.currency,
               status: b.status,
               payoutStatus: b.payoutStatus,
+              payoutReleaseAt: b.payoutReleaseAt?.toISOString() ?? null,
               source: b.source,
               paymentStatus: b.paymentStatus,
               audienceSize: b.audienceSize,

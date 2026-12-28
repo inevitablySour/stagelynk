@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { prisma } from "@/lib/db";
-import { parseMediaUrl } from "@/lib/media-embed";
+import { MAX_MEDIA_INPUT, mediaLinkProblem, parseMediaUrl } from "@/lib/media-embed";
 import { FILM_FORMAT_SLUGS } from "@/lib/film-formats";
 
 export const MAX_PORTFOLIO_WORKS = 24;
@@ -10,8 +10,8 @@ const slugList = z.array(z.string().min(1).max(80)).max(MAX_TAGS_PER_WORK).defau
 
 export const portfolioWorkSchema = z.object({
   id: z.string().max(40).optional(),
-  url: z.string().max(300).superRefine((value, ctx) => {
-    if (!parseMediaUrl(value)) ctx.addIssue({ code: "custom", message: "Use a link from YouTube, Vimeo, SoundCloud, Mixcloud, Apple Music or Audiomack." });
+  url: z.string().max(MAX_MEDIA_INPUT).superRefine((value, ctx) => {
+    if (!parseMediaUrl(value)) ctx.addIssue({ code: "custom", message: mediaLinkProblem(value) });
   }).transform((value) => parseMediaUrl(value)?.url ?? value),
   title: z.string().trim().max(100).default(""),
   description: z.string().trim().max(600).default(""),

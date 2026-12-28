@@ -45,11 +45,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const result = await prisma.$transaction(async (tx) => {
     const conversation = await tx.conversation.create({ data: { kind: "p2p_match" } });
+    const members = await tx.musicianProfile.findMany({ where: { id: { in: [match.musicianAId, match.musicianBId] } }, select: { userId: true } });
     await tx.conversationParticipant.createMany({
-      data: [
-        { conversationId: conversation.id, musicianId: match.musicianAId },
-        { conversationId: conversation.id, musicianId: match.musicianBId },
-      ],
+      data: members.map((m) => ({ conversationId: conversation.id, userId: m.userId })),
     });
     return tx.p2PMatch.update({
       where: { id },

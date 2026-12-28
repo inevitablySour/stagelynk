@@ -86,11 +86,9 @@ export async function POST(request: Request) {
     // The other side already liked us - this flips it to mutual and opens a conversation.
     const result = await prisma.$transaction(async (tx) => {
       const conversation = await tx.conversation.create({ data: { kind: "p2p_match" } });
+      const members = await tx.musicianProfile.findMany({ where: { id: { in: [musicianAId, musicianBId] } }, select: { userId: true } });
       await tx.conversationParticipant.createMany({
-        data: [
-          { conversationId: conversation.id, musicianId: musicianAId },
-          { conversationId: conversation.id, musicianId: musicianBId },
-        ],
+        data: members.map((m) => ({ conversationId: conversation.id, userId: m.userId })),
       });
       return tx.p2PMatch.update({
         where: { id: existing.id },

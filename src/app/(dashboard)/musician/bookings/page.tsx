@@ -7,6 +7,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { MusicianBookingsManager } from "@/components/dashboard/musician-bookings-manager";
 import type { BookingServiceRequirement } from "@/types";
+import { creativeEarnings } from "@/lib/earnings";
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
+
+export const metadata = { title: "Bookings" };
 
 export default async function MusicianBookingsPage() {
   const session = await auth();
@@ -15,6 +19,8 @@ export default async function MusicianBookingsPage() {
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
   if (!musician) redirect("/musician");
 
+  const payouts = await prisma.payout.findMany({ where: { musicianId: musician.id }, select: { status: true, amount: true, reversedAmount: true } });
+  const { paidOut } = creativeEarnings([], payouts);
   const bookings = await prisma.booking.findMany({
     where: { musicianId: musician.id },
     include: { venue: { select: { venueName: true } }, milestones: { orderBy: { order: "asc" }, include: { extensions: { orderBy: { round: "asc" } }, waivers: true } }, extensions: { where: { milestoneId: null }, orderBy: { round: "asc" } }, waivers: { where: { milestoneId: null } } },
@@ -25,13 +31,15 @@ export default async function MusicianBookingsPage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
+        <div className="w-full">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-stone-900">Bookings</h1>
-            <p className="text-stone-500 mt-1">Review requests, accept gigs, and track your schedule.</p>
+            <h1 className="text-2xl font-bold text-ink">Bookings</h1>
+            <p className="text-muted mt-1">Review requests, confirm work, and track your schedule.</p>
+            <PaymentsTestNotice className="mt-4" />
           </div>
 
           <MusicianBookingsManager
+            paidOut={paidOut}
             bookings={bookings.map((b) => ({
               id: b.id,
               title: b.title,

@@ -72,21 +72,21 @@ export function DealCard({ deal, currentMusicianId }: { deal: DealRow; currentMu
         <Badge variant={statusVariant(rows.status)}>{rows.status.replace("_", " ")}</Badge>
       </CardHeader>
       <CardContent className="space-y-3">
-        {rows.description && <p className="text-sm text-stone-600">{rows.description}</p>}
+        {rows.description && <p className="text-sm text-muted">{rows.description}</p>}
 
         {rows.dealType === "flat_fee" && (
           <>
-            <p className="text-sm text-stone-900">{formatMoney(rows.rateAmount ?? 0, rows.currency)} / {rows.rateBasis}</p>
-            <p className="text-xs text-stone-500">The payer covers a reduced platform fee on top; the receiving artist gets the full amount.</p>
+            <p className="text-sm text-ink">{formatMoney(rows.rateAmount ?? 0, rows.currency)} / {rows.rateBasis}</p>
+            <p className="text-xs text-muted">The payer covers a reduced platform fee on top; the receiving creative gets the full amount.</p>
           </>
         )}
 
-        {rows.dealType === "split_50_50" && <p className="text-sm text-stone-900">50/50 split: no cash changes hands here, so no platform fee.</p>}
+        {rows.dealType === "split_50_50" && <p className="text-sm text-ink">50/50 split: no cash changes hands here, so no platform fee.</p>}
 
         {rows.dealType === "milestone" && (
           <div className="space-y-2">
             {rows.milestones.map((m) => (
-              <div key={m.id} className="flex items-center justify-between rounded-lg border border-stone-100 p-2 text-sm">
+              <div key={m.id} className="flex items-center justify-between rounded-lg border border-line p-2 text-sm">
                 <span>{m.label}: {formatMoney(m.amount, rows.currency)}</span>
                 <div className="flex items-center gap-2">
                   <Badge variant={m.status === "paid" ? "success" : m.status === "submitted" ? "warning" : "secondary"}>{m.status}</Badge>

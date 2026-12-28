@@ -57,7 +57,7 @@ function PaymentForm({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-stone-500">{helpText}</p>
+      <p className="text-xs text-muted">{helpText}</p>
       <PaymentElement />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">

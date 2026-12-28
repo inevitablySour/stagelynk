@@ -56,10 +56,10 @@ export function EquipmentCatalogManager() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={cn("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:justify-start sm:px-4", tab === key ? "bg-brand text-surface shadow-sm" : "text-muted hover:bg-surface-strong hover:text-ink")}
+            className={cn("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:justify-start sm:px-4", tab === key ? "bg-brand-fill text-on-brand shadow-sm" : "text-muted hover:bg-surface-strong hover:text-ink")}
           >
             <Icon className="h-4 w-4" /> {label}
-            {badge ? <span className={cn("rounded-full px-1.5 text-[11px] font-semibold tabular-nums", tab === key ? "bg-surface/20" : "bg-amber-100 text-amber-800")}>{badge}</span> : null}
+            {badge ? <span className={cn("rounded-full px-1.5 text-xs font-semibold tabular-nums", tab === key ? "bg-surface/20" : "bg-amber-100 text-amber-800")}>{badge}</span> : null}
           </button>
         ))}
       </div>

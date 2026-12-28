@@ -48,8 +48,8 @@ export function VenueTalentSearch({ talent }: { talent: MusicianProfile[] }) {
     <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center mb-6">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
-          <Input placeholder="Search by name or location..." value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+          <Input aria-label="Search by name or location" placeholder="Search by name or location..." value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
         </div>
         <Button variant="outline" onClick={() => setShowFilters(!showFilters)}>
           <SlidersHorizontal className="mr-2 h-4 w-4" />
@@ -59,11 +59,11 @@ export function VenueTalentSearch({ talent }: { talent: MusicianProfile[] }) {
       </div>
 
       {showFilters && (
-        <div className="mb-6 rounded-xl border border-stone-200 bg-sand-100 p-4">
+        <div className="mb-6 rounded-xl border border-line bg-sand-100 p-4">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-stone-700">Creative Categories</span>
+            <span className="text-sm font-medium text-ink">Creative Categories</span>
             {selectedCategories.length > 0 && (
-              <button className="text-xs text-olive-600 hover:underline" onClick={() => { setSelectedGroups([]); setSelectedCategories([]); }}>
+              <button className="text-xs text-wine-600 hover:underline" onClick={() => { setSelectedGroups([]); setSelectedCategories([]); }}>
                 Clear all
               </button>
             )}
@@ -81,31 +81,31 @@ export function VenueTalentSearch({ talent }: { talent: MusicianProfile[] }) {
         </div>
       )}
 
-      <p className="mb-4 text-sm text-stone-500">Showing {filtered.length} creative{filtered.length !== 1 ? "s" : ""}</p>
+      <p className="mb-4 text-sm text-muted">Showing {filtered.length} creative{filtered.length !== 1 ? "s" : ""}</p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((t) => (
           <Link key={t.id} href={`/artists/${t.id}`}>
-            <Card className="group hover:shadow-lg hover:-translate-y-1 transition-all h-full">
+            <Card className="group hover:shadow-lg hover:-translate-y-1 transition-[transform,box-shadow] h-full">
               <CardContent className="p-5">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="h-12 w-12 rounded-full bg-olive-100 flex items-center justify-center text-olive-700 font-bold text-sm">
+                  <div className="h-12 w-12 rounded-full bg-wine-100 flex items-center justify-center text-wine-700 font-bold text-sm">
                     {getInitials(t.stageName)}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-semibold text-stone-900 group-hover:text-olive-600 truncate">{t.stageName}</h3>
-                    <p className="text-xs text-stone-500">
+                    <h3 className="font-semibold text-ink group-hover:text-wine-600 truncate">{t.stageName}</h3>
+                    <p className="text-xs text-muted">
                       {t.categoryPicks[0]?.groupName ?? "Creative"}
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs text-stone-500 mb-2">
+                <div className="flex flex-wrap gap-2 text-xs text-muted mb-2">
                   {t.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{t.location}</span>}
                   <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{t.experienceYears}yr</span>
                 </div>
                 <StarRating rating={t.rating} size="sm" showValue reviewCount={t.reviewCount} />
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {t.genrePicks.map((p) => <Badge key={p.subtypeId} variant="secondary" className="text-[10px]">{p.customLabel ?? p.subtypeName}</Badge>)}
+                  {t.genrePicks.map((p) => <Badge key={p.subtypeId} variant="secondary" className="text-xs">{p.customLabel ?? p.subtypeName}</Badge>)}
                 </div>
               </CardContent>
             </Card>
@@ -113,7 +113,7 @@ export function VenueTalentSearch({ talent }: { talent: MusicianProfile[] }) {
         ))}
       </div>
       {filtered.length === 0 && (
-        <div className="text-center py-16 text-stone-400">
+        <div className="text-center py-16 text-muted">
           <Search className="mx-auto h-10 w-10 mb-3" />
           <p>No talent found. Try adjusting your search or filters.</p>
         </div>

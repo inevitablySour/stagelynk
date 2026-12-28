@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { EquipmentCatalogManager } from "@/components/admin/equipment-catalog-manager";
 
+export const metadata = { title: "Equipment catalogue · Admin" };
+
 export default async function AdminEquipmentPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");

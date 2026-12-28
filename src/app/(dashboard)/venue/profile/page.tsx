@@ -9,6 +9,8 @@ import { EquipmentChecklist } from "@/components/equipment/equipment-checklist";
 import { ProfileCompletionCard } from "@/components/dashboard/profile-completion-card";
 import { getVenueCompletion } from "@/lib/profile-completion-data";
 
+export const metadata = { title: "Profile" };
+
 export default async function VenueProfilePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -24,9 +26,9 @@ export default async function VenueProfilePage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="venue" navItems={DASHBOARD_NAV_VENUE} />
       <SaveBarProvider><main className="flex-1 px-4 py-8 pb-32 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="text-2xl font-bold text-stone-900">Venue Profile</h1>
-          <p className="mt-1 text-stone-500">Manage your venue&apos;s public information.</p>
+        <div className="max-w-5xl">
+          <h1 className="text-2xl font-bold text-ink">Profile</h1>
+          <p className="mt-1 text-muted">What creatives see about you when you book them or post an open call.</p>
 
           {completion && <div className="mt-6"><ProfileCompletionCard summary={completion} compact /></div>}
 
@@ -45,7 +47,7 @@ export default async function VenueProfilePage() {
           <EquipmentChecklist
             anchorId="equipment"
             title="In-house equipment"
-            description="List the equipment your venue has on-site. Artists will see what's covered and what they need to bring."
+            description="List the equipment you have on-site. Creatives see what's covered and what they need to bring."
             mode="offerings"
             endpoint="/api/venues/me/equipment"
             initial={profile.equipmentOfferings.map((o) => ({ equipmentId: o.equipmentId, quantity: o.quantity, notes: o.notes }))}

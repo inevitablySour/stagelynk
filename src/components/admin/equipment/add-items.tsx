@@ -61,7 +61,7 @@ function WikidataImport({ onAdded }: { onAdded: () => void }) {
       <div className="grid gap-2 sm:grid-cols-[1fr_220px]">
         <label className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input value={query} onChange={(e) => { setQuery(e.target.value); setAdded(null); if (e.target.value.trim().length < 2) setResults([]); }} placeholder="Search, e.g. After Effects" className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); setAdded(null); if (e.target.value.trim().length < 2) setResults([]); }} placeholder="Search, e.g. After Effects" className="h-10 w-full rounded-lg border border-field bg-surface pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
         </label>
         <select aria-label="Category for imported item" value={category} onChange={(e) => setCategory(e.target.value)} className={selectClass()}>
           {WIKIDATA_SOFTWARE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}

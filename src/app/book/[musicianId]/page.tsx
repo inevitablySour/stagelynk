@@ -30,9 +30,9 @@ export default async function BookArtistPage({ params }: { params: Promise<{ mus
       <Navbar />
       <main className="flex-1 bg-page">
         <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
-          <h1 className="text-2xl font-bold text-stone-900">Request a booking</h1>
-          <p className="mt-1 text-stone-500">
-            You&apos;re booking <span className="font-medium text-stone-700">{musician.stageName}</span>.
+          <h1 className="text-2xl font-bold text-ink">Request a booking</h1>
+          <p className="mt-1 text-muted">
+            You&apos;re booking <span className="font-medium text-ink">{musician.stageName}</span>.
             A hold will be placed on your card now, but you are only charged if they accept. The artist has 48 hours to accept, decline, or counter-offer.
           </p>
           <PaymentsTestNotice className="mt-4" />

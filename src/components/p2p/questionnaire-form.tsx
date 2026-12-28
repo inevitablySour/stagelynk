@@ -81,7 +81,7 @@ export function QuestionnaireForm({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
-        <p className="text-base font-medium text-stone-900">{question.prompt}</p>
+        <p className="text-base font-medium text-ink">{question.prompt}</p>
 
         {question.type === "single_choice" && question.options && (
           <div className="flex flex-wrap gap-2">
@@ -112,7 +112,8 @@ export function QuestionnaireForm({
 
         {question.type === "text" && (
           <textarea
-            className="min-h-24 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
+            aria-label={question.prompt}
+            className="min-h-24 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
             value={typeof currentAnswer === "string" ? currentAnswer : ""}
             onChange={(e) => setAnswer(e.target.value)}
           />
@@ -130,7 +131,7 @@ export function QuestionnaireForm({
               Back
             </Button>
           )}
-          {message && <span className="text-sm text-stone-500">{message}</span>}
+          {message && <span className="text-sm text-muted">{message}</span>}
         </div>
       </CardContent>
     </Card>

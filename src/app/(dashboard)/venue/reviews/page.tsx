@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { VenueReviewsManager } from "@/components/dashboard/venue-reviews-manager";
 
+export const metadata = { title: "Reviews" };
+
 export default async function VenueReviewsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -29,10 +31,10 @@ export default async function VenueReviewsPage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="venue" navItems={DASHBOARD_NAV_VENUE} />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
+        <div className="w-full">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-stone-900">Reviews</h1>
-            <p className="text-stone-500 mt-1">Reviews you&apos;ve left for creatives after completed bookings.</p>
+            <h1 className="text-2xl font-bold text-ink">Reviews</h1>
+            <p className="text-muted mt-1">Reviews you&apos;ve left for creatives after completed bookings.</p>
           </div>
 
           <VenueReviewsManager

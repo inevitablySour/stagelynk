@@ -3,6 +3,7 @@ import { Mic2, Search, ShieldCheck, Sparkles, ArrowRight, Heart } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Navbar } from "@/components/layout/navbar";
+import { AmbientGlow } from "@/components/common/ambient-glow";
 import { Footer } from "@/components/layout/footer";
 import { APP_NAME } from "@/config";
 
@@ -39,14 +40,14 @@ export default function AboutPage() {
   return (
     <>
       <Navbar />
-      <main className="flex-1">
-        <section className="relative overflow-hidden bg-gradient-to-b from-brand-soft via-surface to-page">
-          <div className="absolute -top-40 -right-40 h-[420px] w-[420px] rounded-full bg-olive-200/40 blur-3xl" />
+      <main className="display-headings flex-1">
+        <section className="relative isolate overflow-hidden bg-page">
+          <AmbientGlow />
           <div className="relative mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 sm:py-28 lg:px-8">
-            <h1 className="text-4xl font-extrabold tracking-tight text-stone-900 sm:text-5xl">
+            <h1 className="text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
               About {APP_NAME}
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-stone-600">
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted">
               {APP_NAME} is the marketplace connecting creative talent with the clients who need
               them, built to make discovering, booking, and getting paid for creative work as
               simple as it should be.
@@ -57,7 +58,7 @@ export default function AboutPage() {
         <section className="section-muted py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
+              <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
                 What we believe
               </h2>
             </div>
@@ -65,13 +66,13 @@ export default function AboutPage() {
               {values.map((value) => (
                 <Card key={value.title}>
                   <CardHeader>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-olive-100 text-olive-600">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-wine-100 text-wine-600">
                       <value.icon className="h-5 w-5" />
                     </div>
                     <CardTitle className="mt-3">{value.title}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-stone-500">{value.description}</p>
+                    <p className="text-sm text-muted">{value.description}</p>
                   </CardContent>
                 </Card>
               ))}
@@ -81,13 +82,13 @@ export default function AboutPage() {
 
         <section className="section-raised py-20 sm:py-28">
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-copper-100 text-copper-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
               <Heart className="h-6 w-6" />
             </div>
-            <h2 className="mt-6 text-2xl font-bold text-stone-900 sm:text-3xl">
+            <h2 className="mt-6 text-2xl font-bold text-ink sm:text-3xl">
               Still early, built in the open
             </h2>
-            <p className="mt-4 text-stone-500">
+            <p className="mt-4 text-muted">
               {APP_NAME} is currently in beta. We&apos;re building this alongside the people who
               use it: creatives and clients booking real work. If something&apos;s
               missing or broken, we want to hear about it.

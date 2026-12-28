@@ -20,13 +20,17 @@ export const supabaseAdmin = createClient(url, serviceRoleKey, {
   realtime: { transport: WebSocket as unknown as typeof globalThis.WebSocket },
 });
 
-/** Broadcasts a realtime event on a conversation's channel so open chat threads update live. */
-export async function broadcastMessage(conversationId: string, message: unknown) {
+/**
+ * Tells open chat threads that a new message exists, so they fetch it. Realtime broadcast
+ * channels aren't access-controlled, so the payload is only ids: never message text,
+ * names or anything else private. Members load the message through the authenticated API.
+ */
+export async function broadcastMessage(conversationId: string, signal: { conversationId: string; messageId: string }) {
   const channel = supabaseAdmin.channel(`conversation:${conversationId}`);
   await channel.send({
     type: "broadcast",
     event: "message",
-    payload: message,
+    payload: { conversationId: signal.conversationId, messageId: signal.messageId },
   });
   await supabaseAdmin.removeChannel(channel);
 }

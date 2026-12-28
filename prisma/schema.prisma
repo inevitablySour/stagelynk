@@ -213,13 +213,15 @@ model User {
   termsAcceptedAt  DateTime?
   termsVersion     String?
 
-  musicianProfile        MusicianProfile?
-  venueProfile           VenueProfile?
-  accounts               Account[]
-  sessions               Session[]
-  reviews                Review[]
-  auditLogs              AuditLog[]              @relation("ActorAuditLogs")
-  notificationPreference NotificationPreference?
+  musicianProfile          MusicianProfile?
+  venueProfile             VenueProfile?
+  accounts                 Account[]
+  sessions                 Session[]
+  reviews                  Review[]
+  auditLogs                AuditLog[]                @relation("ActorAuditLogs")
+  conversationParticipants ConversationParticipant[]
+  sentMessages             Message[]
+  notificationPreference   NotificationPreference?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -290,11 +292,16 @@ model MusicianProfile {
   strikePausedAt     DateTime?
   strikes            CreatorStrike[]
   portfolioWorks     PortfolioWork[]
+  privateFiles       PrivateFile[]
   endorsements       Endorsement[]
   endorsementInvites EndorsementInvite[]
   id                 String              @id @default(cuid())
   userId             String              @unique
   stageName          String
+  /// Short public link: /a/<shareHandle>. Made from the stage name the first time it's needed, then kept so shared links keep working.
+  shareHandle        String?             @unique
+  /// First time the creative copied or shared their profile link (a step in "Finish your profile").
+  profileSharedAt    DateTime?
   bio                String              @default("") @db.Text
   experienceYears    Int                 @default(0)
   location           String              @default("")
@@ -339,10 +346,8 @@ model MusicianProfile {
   equipmentOwned           MusicianEquipmentOwned[]
   credentials              Credential[]
   availabilitySlots        AvailabilitySlot[]
-  conversationParticipants ConversationParticipant[]
   artistOpenCalls          ArtistOpenCall[]
   artistCallApplications   ArtistOpenCallApplication[]
-  sentMessages             Message[]
   p2pQuestionnaireResponse P2PQuestionnaireResponse?
   p2pMatchesAsA            P2PMatch[]                  @relation("P2PMatchA")
   p2pMatchesAsB            P2PMatch[]                  @relation("P2PMatchB")
@@ -534,6 +539,7 @@ model Booking {
   waivers            LateFeeWaiver[]
   strikes            CreatorStrike[]
   review             Review?
+  conversation       Conversation?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -605,6 +611,8 @@ model MembershipTier {
 
 model JobListing {
   id                       String             @id @default(cuid())
+  /// Short public link: /c/<shareCode>.
+  shareCode                String?            @unique
   venueId                  String
   title                    String
   description              String             @default("") @db.Text
@@ -1191,6 +1199,8 @@ model AuditLog {
 enum ConversationKind {
   p2p_match
   open_call
+  // A client and a creative, about one booking. Opens with the booking request.
+  booking
 }
 
 model Conversation {
@@ -1202,6 +1212,8 @@ model Conversation {
   messages              Message[]
   match                 P2PMatch?
   artistCallApplication ArtistOpenCallApplication?
+  bookingId             String?                    @unique
+  booking               Booking?                   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1209,19 +1221,22 @@ model Conversation {
   @@index([lastMessageAt])
 }
 
+// Members are accounts (User), so clients and creatives can share a conversation.
 model ConversationParticipant {
   id             String    @id @default(cuid())
   conversationId String
-  musicianId     String
+  userId         String
   lastReadAt     DateTime?
+  // Last unread-message email sent for this conversation, to send at most one an hour.
+  lastEmailedAt  DateTime?
 
-  conversation Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  musician     MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
-  @@unique([conversationId, musicianId])
-  @@index([musicianId])
+  @@unique([conversationId, userId])
+  @@index([userId])
 }
 
 model Message {
@@ -1231,8 +1246,9 @@ model Message {
   body           String   @db.Text
   createdAt      DateTime @default(now())
 
-  conversation Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender       MusicianProfile @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // The sending account (User id).
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
   @@index([senderId])
@@ -1361,6 +1377,11 @@ model ArtistOpenCall {
   timeline    String
   dealType    ArtistCallDealType
   dealDetails String             @default("")
+  /// Budget range for paid deals (rate or milestone), in euros. Empty for splits or when not given.
+  budgetMin   Float?
+  budgetMax   Float?
+  /// The poster hid the range: other creatives see "Discuss with the creative" and never receive the numbers.
+  hideBudget  Boolean            @default(false)
   description String             @default("") @db.Text
   status      JobListingStatus   @default(published)
 
@@ -1508,6 +1529,25 @@ model CreatorStrike {
   @@index([bookingId])
 }
 
+/// A link a creative keeps off their public profile (stems, demos, rough cuts on Drive, Dropbox, Frame.io and the like).
+/// Shown only to the creative, to clients with a paid booking with them and to creatives they have matched with.
+/// See src/lib/private-files.ts.
+model PrivateFile {
+  id          String @id @default(cuid())
+  musicianId  String
+  title       String
+  description String @default("")
+  url         String
+  position    Int    @default(0)
+
+  musician MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([musicianId, position])
+}
+
 /// A piece of work on an artist's portfolio: a reel, film, video or listening link, with details and tags.
 model PortfolioWork {
   id          String   @id @default(cuid())
@@ -1528,7 +1568,9 @@ model PortfolioWork {
    */
   formatSlugs String[] @default([])
 
-  musician MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  musician           MusicianProfile     @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  endorsementInvites EndorsementInvite[]
+  endorsements       Endorsement[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1554,15 +1596,19 @@ model EndorsementInvite {
   token      String              @unique
   audience   EndorsementAudience @default(members)
   label      String              @default("")
+  /// Set when the creative asked about one portfolio work rather than their work in general.
+  workId     String?
   expiresAt  DateTime
   revokedAt  DateTime?
 
   musician     MusicianProfile @relation(fields: [musicianId], references: [id], onDelete: Cascade)
+  work         PortfolioWork?  @relation(fields: [workId], references: [id], onDelete: Cascade)
   endorsements Endorsement[]
 
   createdAt DateTime @default(now())
 
   @@index([musicianId])
+  @@index([workId])
 }
 
 model Endorsement {
@@ -1580,12 +1626,18 @@ model Endorsement {
   workedTogether Boolean           @default(false)
   status         EndorsementStatus @default(pending)
   approvedAt     DateTime?
+  /// The portfolio work this endorsement is about, if any. The title is kept so it still reads right if the work is removed.
+  workId         String?
+  workTitle      String            @default("")
 
   musician MusicianProfile    @relation(fields: [musicianId], references: [id], onDelete: Cascade)
   invite   EndorsementInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+  work     PortfolioWork?     @relation(fields: [workId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
-  @@unique([musicianId, endorserUserId])
+  /// One endorsement per member per creative, and one more per work. A general endorsement has no work, so that case is checked in code.
+  @@unique([musicianId, endorserUserId, workId])
   @@index([musicianId, status])
+  @@index([workId])
 }

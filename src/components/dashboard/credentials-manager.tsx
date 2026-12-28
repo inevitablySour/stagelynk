@@ -55,13 +55,13 @@ export function CredentialsManager({ initial }: { initial: Credential[] }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {credentials.map((credential, index) => (
-          <div key={credential.id ?? index} className="flex flex-wrap items-end gap-2 rounded-lg border border-stone-100 p-3">
+          <div key={credential.id ?? index} className="flex flex-wrap items-end gap-2 rounded-lg border border-line p-3">
             <div className="w-32">
-              <label className="mb-1 block text-xs font-medium text-stone-500">Type</label>
-              <select
+              <label className="mb-1 block text-xs font-medium text-muted">Type</label>
+              <select aria-label="Type"
                 value={credential.type}
                 onChange={(e) => updateCredential(index, { type: e.target.value as CredentialType })}
-                className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm"
+                className="h-9 w-full rounded-lg border border-field bg-surface px-2 text-sm"
               >
                 {Object.entries(TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -71,31 +71,31 @@ export function CredentialsManager({ initial }: { initial: Credential[] }) {
               </select>
             </div>
             <div className="min-w-[160px] flex-1">
-              <label className="mb-1 block text-xs font-medium text-stone-500">Title</label>
-              <Input
+              <label className="mb-1 block text-xs font-medium text-muted">Title</label>
+              <Input aria-label="Title"
                 placeholder="e.g. Sound Engineering Diploma"
                 value={credential.title}
                 onChange={(e) => updateCredential(index, { title: e.target.value })}
               />
             </div>
             <div className="min-w-[140px] flex-1">
-              <label className="mb-1 block text-xs font-medium text-stone-500">Issued by</label>
-              <Input
+              <label className="mb-1 block text-xs font-medium text-muted">Issued by</label>
+              <Input aria-label="Issued by"
                 placeholder="e.g. Point Blank Music School"
                 value={credential.issuer}
                 onChange={(e) => updateCredential(index, { issuer: e.target.value })}
               />
             </div>
             <div className="w-24">
-              <label className="mb-1 block text-xs font-medium text-stone-500">Year</label>
-              <Input
+              <label className="mb-1 block text-xs font-medium text-muted">Year</label>
+              <Input aria-label="Year"
                 type="number"
                 value={credential.year ?? ""}
                 onChange={(e) => updateCredential(index, { year: e.target.value ? Number(e.target.value) : undefined })}
               />
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => removeCredential(index)}>
-              <X className="h-4 w-4" />
+            <Button type="button" variant="outline" size="sm" aria-label="Remove this credential" onClick={() => removeCredential(index)}>
+              <X className="h-4 w-4" aria-hidden />
             </Button>
           </div>
         ))}

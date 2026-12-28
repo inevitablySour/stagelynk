@@ -9,6 +9,7 @@ import { ImageUploadButton } from "@/components/common/image-upload-button";
 import { ProfileArtwork } from "@/components/artists/profile-artwork";
 import { HierarchicalPicker } from "@/components/common/hierarchical-picker";
 import { CATEGORY_GROUPS } from "@/config";
+import { usePublishCardPreview } from "@/components/dashboard/profile-card-preview";
 
 const CATEGORY_PICKER_GROUPS = CATEGORY_GROUPS.map((g) => ({
   id: g.slug, name: g.name, children: g.subcategories.map((s) => ({ id: s.slug, name: s.name })),
@@ -80,6 +81,16 @@ export function ArtistDiscoveryDetailsForm({ initial }: { initial: DiscoveryDeta
   const isInstrumentalistSelected = selectedSubtypes.includes(INSTRUMENTALIST_SLUG);
 
   const values = { selectedGroups, selectedSubtypes, instrumentTypes, influences, favorites, fees, profileImage, bannerImage };
+  usePublishCardPreview("artist-discovery", {
+    profileImage: profileImage.trim() || undefined,
+    bannerImage: bannerImage.trim() || undefined,
+    performanceFee: fees.performanceFee === "" || Number.isNaN(Number(fees.performanceFee)) ? null : Number(fees.performanceFee),
+    categoryPicks: selectedSubtypes.flatMap((slug) => {
+      const group = CATEGORY_GROUPS.find((g) => g.subcategories.some((sub) => sub.slug === slug));
+      const sub = group?.subcategories.find((c) => c.slug === slug);
+      return group && sub ? [{ subtypeId: slug, subtypeSlug: slug, subtypeName: sub.name, groupName: group.name, groupSlug: group.slug }] : [];
+    }),
+  });
   useFormSaveBar("artist-discovery", values, async (v) => {
     const rate = (value: string) => (value === "" ? null : Number(value));
     const categoryPicks: CategoryPick[] = v.selectedSubtypes.map((subtypeSlug) =>
@@ -109,12 +120,12 @@ export function ArtistDiscoveryDetailsForm({ initial }: { initial: DiscoveryDeta
   });
   return (
     <Card id="discovery" className="mt-6 scroll-mt-6">
-      <CardHeader><CardTitle>Discovery & creative identity</CardTitle><CardDescription>Help clients understand your style and financial fit. Blank rates mean you prefer to discuss the price.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>What you do</CardTitle><CardDescription>Your roles, style, rates and photos. Clients search by role first. Leave a rate blank if you&apos;d rather discuss the price.</CardDescription></CardHeader>
       <CardContent>
         <form onSubmit={(event) => event.preventDefault()} className="space-y-5">
           <div>
             <label className="mb-2 block text-sm font-medium">Category / role</label>
-            <p className="mb-2 text-xs text-stone-500">Pick up to 3 roles per broad category.</p>
+            <p className="mb-2 text-xs text-muted">Pick up to 3 roles per broad category.</p>
             <HierarchicalPicker
               groups={CATEGORY_PICKER_GROUPS}
               selectedGroupIds={selectedGroups}
@@ -127,8 +138,8 @@ export function ArtistDiscoveryDetailsForm({ initial }: { initial: DiscoveryDeta
               childLabel="Role"
             />
             {isInstrumentalistSelected && (
-              <div className="mt-3 rounded-lg border border-stone-100 p-3">
-                <p className="mb-2 text-xs font-medium text-stone-500">Instrument type</p>
+              <div className="mt-3 rounded-lg border border-line p-3">
+                <p className="mb-2 text-xs font-medium text-muted">Instrument type</p>
                 <div className="flex flex-wrap gap-1.5">
                   {INSTRUMENT_TYPES.map((instrument) => (
                     <Badge

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -9,13 +10,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { ShareButton } from "@/components/common/share-button";
 
-export interface InviteRow { id: string; label: string; audience: "members" | "anyone"; url: string; expiresAt: string; revoked: boolean; count: number }
-export interface EndorsementRow { id: string; name: string; email: string | null; role: string; relationship: string; message: string; status: "pending" | "approved" | "hidden"; verified: boolean; workedTogether: boolean; createdAt: string }
+export interface InviteRow { id: string; label: string; audience: "members" | "anyone"; url: string; expiresAt: string; revoked: boolean; count: number; workId: string | null; workTitle: string | null }
+export interface EndorsementRow { id: string; name: string; email: string | null; role: string; relationship: string; message: string; status: "pending" | "approved" | "hidden"; verified: boolean; workedTogether: boolean; createdAt: string; workTitle: string | null }
+export interface WorkOption { id: string; title: string }
 
-export function EndorsementsManager({ invites, endorsements }: { invites: InviteRow[]; endorsements: EndorsementRow[] }) {
+export function EndorsementsManager({ invites, endorsements, works = [], initialWorkId }: { invites: InviteRow[]; endorsements: EndorsementRow[]; works?: WorkOption[]; initialWorkId?: string }) {
+  const [ask, askDialog] = useConfirm();
   const router = useRouter();
   const [audience, setAudience] = useState<"members" | "anyone">("members");
   const [label, setLabel] = useState("");
+  const [workId, setWorkId] = useState(initialWorkId ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -39,6 +43,7 @@ export function EndorsementsManager({ invites, endorsements }: { invites: Invite
 
   const Row = ({ e }: { e: EndorsementRow }) => (
     <div className="rounded-xl border border-line p-4">
+      {e.workTitle && <p className="mb-1.5 text-xs font-medium text-brand">About &ldquo;{e.workTitle}&rdquo;</p>}
       <p className="whitespace-pre-line break-words text-sm text-ink">&ldquo;{e.message}&rdquo;</p>
       <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         <span className="font-medium text-ink">{e.name}{!e.verified && "*"}</span>
@@ -57,10 +62,11 @@ export function EndorsementsManager({ invites, endorsements }: { invites: Invite
 
   return (
     <div className="space-y-6">
-      <Card>
+      {askDialog}
+      <Card id="ask" className="scroll-mt-32">
         <CardHeader>
           <CardTitle>Ask for an endorsement</CardTitle>
-          <CardDescription>Send a link to people you&apos;ve worked with. You choose who may use it, and nothing appears on your profile until you approve it.</CardDescription>
+          <CardDescription>Send a link to people you&apos;ve worked with. Ask about your work in general or about one piece from your portfolio. You choose who may use the link, and nothing appears on your profile until you approve it.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2">
@@ -71,20 +77,33 @@ export function EndorsementsManager({ invites, endorsements }: { invites: Invite
               </label>
             ))}
           </div>
+          {works.length > 0 && (
+            <div>
+              <label htmlFor="endorse-about" className="mb-1.5 block text-sm font-medium text-ink">What should they endorse?</label>
+              <select id="endorse-about" value={workId} onChange={(e) => setWorkId(e.target.value)}
+                className="h-10 w-full rounded-lg border border-field bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <option value="">You and your work in general</option>
+                <optgroup label="One work from your portfolio">
+                  {works.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
+                </optgroup>
+              </select>
+              {workId && <p className="mt-1.5 text-xs text-muted">They&apos;ll see this work with its player above the form, and their endorsement shows under it on your profile.</p>}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <Input aria-label="Who is this link for?" placeholder="Who is this for? (optional, only you see it)" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} className="min-w-[220px] flex-1" />
-            <Button disabled={busy === "create"} onClick={async () => { if (await call("/api/endorsements/invites", "POST", { audience, label }, "create")) setLabel(""); }}>Create link</Button>
+            <Button disabled={busy === "create"} onClick={async () => { if (await call("/api/endorsements/invites", "POST", { audience, label, workId: workId || null }, "create")) setLabel(""); }}>Create link</Button>
           </div>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           {active.length > 0 && (
             <ul className="space-y-2">
               {active.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3 text-sm">
-                  <span className="min-w-0"><span className="font-medium text-ink">{i.label || "Endorsement link"}</span> <span className="text-xs text-muted">· {i.audience === "members" ? "members only" : "anyone"} · {i.count} received · expires {new Date(i.expiresAt).toLocaleDateString("en-GB")}</span></span>
+                  <span className="min-w-0"><span className="font-medium text-ink">{i.label || "Endorsement link"}</span>{i.workTitle && <span className="text-xs text-brand"> · about &ldquo;{i.workTitle}&rdquo;</span>} <span className="text-xs text-muted">· {i.audience === "members" ? "members only" : "anyone"} · {i.count} received · expires {new Date(i.expiresAt).toLocaleDateString("en-GB")}</span></span>
                   <span className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => copy(i.url, i.id)}>{copied === i.id ? "Copied" : "Copy link"}</Button>
-                    <ShareButton path={i.url} title="Endorse me on IndieCentral" text="I'd really value your endorsement on IndieCentral." variant="ghost" />
-                    <Button size="sm" variant="ghost" disabled={busy === i.id} onClick={() => { if (window.confirm("Stop this link from being used? Endorsements already sent stay.")) call(`/api/endorsements/invites/${i.id}`, "DELETE", undefined, i.id); }}>Revoke</Button>
+                    <ShareButton path={i.url} title="Endorse me on IndieCentral" text={i.workTitle ? `Could you endorse my work on "${i.workTitle}" on IndieCentral?` : "I'd really value your endorsement on IndieCentral."} variant="ghost" />
+                    <Button size="sm" variant="ghost" disabled={busy === i.id} onClick={async () => { if (await ask({ title: "Turn off this link?", body: "Nobody new can endorse you with it. Endorsements already sent stay on your profile.", confirmLabel: "Turn off link", destructive: true })) call(`/api/endorsements/invites/${i.id}`, "DELETE", undefined, i.id); }}>Revoke</Button>
                   </span>
                 </li>
               ))}

@@ -5,7 +5,12 @@ import { prisma } from "@/lib/db";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ChargebackEvidenceEditor } from "@/components/admin/chargeback-evidence-editor";
 import { Badge } from "@/components/ui/badge";
+import { formatMoney } from "@/lib/marketplace-fees";
 import { disputesForBooking, summarizeDispute } from "@/lib/chargeback-evidence";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { CircleCheck } from "lucide-react";
+
+export const metadata = { title: "Chargebacks · Admin" };
 
 export default async function AdminChargebacksPage() {
   const session = await auth();
@@ -19,7 +24,7 @@ export default async function AdminChargebacksPage() {
   return (
     <AdminShell title="Chargebacks" description="Payments a client's bank has questioned. Payouts for these bookings are frozen. Send evidence before the deadline.">
       {rows.length === 0 ? (
-        <div className="empty-state"><p className="text-sm text-muted">No chargebacks.</p></div>
+        <EmptyState icon={CircleCheck} title="No chargebacks">When a client&apos;s bank questions a payment, it appears here with its evidence deadline.</EmptyState>
       ) : (
         <div className="space-y-4">
           {rows.map((b) => (
@@ -32,7 +37,7 @@ export default async function AdminChargebacksPage() {
                 return (
                   <div key={d.id} className="mt-3 rounded-xl border border-line p-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-medium">{d.currency} {d.amount.toFixed(2)}</span>
+                      <span className="font-medium tabular-nums">{formatMoney(d.amount, d.currency)}</span>
                       <Badge variant={d.open ? "warning" : "secondary"}>{d.status.replace(/_/g, " ")}</Badge>
                       <span className="text-muted">reason: {d.reason.replace(/_/g, " ")}</span>
                       {d.submitted && <Badge variant="success">evidence sent</Badge>}

@@ -6,6 +6,8 @@ import { prisma } from "@/lib/db";
 import { OpenCallsManager } from "@/components/dashboard/open-calls-manager";
 import { openCallInclude, serializeCall } from "@/lib/open-calls";
 
+export const metadata = { title: "Open calls" };
+
 export default async function VenueJobsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -23,7 +25,7 @@ export default async function VenueJobsPage() {
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="venue" navItems={DASHBOARD_NAV_VENUE} />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
+        <div className="w-full">
           <OpenCallsManager listings={listings.map((listing) => serializeCall(listing))} />
         </div>
       </main>

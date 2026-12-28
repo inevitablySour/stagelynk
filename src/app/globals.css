@@ -1,29 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f3e4cb;
-  --foreground: #2f3526;
+  --background: #f7f1e8;
+  --foreground: #2a2124;
 }
 
 @theme {
+  /* Wide monitors: grids get an extra column. */
+  --breakpoint-wide: 112rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
+  --font-display: var(--font-league-spartan), var(--font-inter), system-ui, sans-serif;
 
   /* Semantic app tokens: change these first when rebranding. */
-  --color-page: #f3e4cb;
-  --color-page-muted: #ecd9b8;
-  --color-surface: #fffaf0;
-  --color-surface-strong: #fff3d8;
-  --color-line: #dcc49a;
-  --color-line-strong: #c7a775;
-  --color-ink: #2f3526;
-  --color-muted: #756b5b;
-  --color-brand: #556b2f;
-  --color-brand-hover: #465826;
-  --color-brand-soft: #e4ead3;
+  --color-page: #f7f1e8;
+  --color-page-muted: #efe6da;
+  --color-surface: #fffdf9;
+  --color-surface-strong: #f6efe5;
+  --color-line: #e5d9c8;
+  --color-line-strong: #cdbba3;
+  /* Form field borders: kept at 3:1 against surfaces so inputs read as inputs (WCAG 1.4.11). */
+  --color-field: #8d7a63;
+  --color-ink: #2a2124;
+  --color-muted: #62574d;
+  --color-brand: #7e1f3c;
+  --color-brand-hover: #661731;
+  --color-brand-soft: #f3dfe3;
+  /* Solid brand fills (buttons, logo tile) and the text that sits on them. Same as brand in light;
+     dark mode splits them so fills can stay deep wine while brand text stays readable. */
+  --color-brand-fill: #7e1f3c;
+  --color-brand-fill-hover: #661731;
+  --color-on-brand: #fffdf9;
   --color-accent: #d67b28;
   --color-accent-hover: #b9621f;
+  /* The accent at text strength: the raw accent is too light for small type on cream. */
+  --color-accent-ink: #a04d14;
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
 
@@ -31,21 +43,26 @@
   --color-stone-400: #6e6658;
   --color-stone-500: #5f574a;
 
-  --color-sand-50: #fffaf0;
-  --color-sand-100: #f3e4cb;
-  --color-sand-200: #e6cfaa;
-  --color-sand-300: #d7b982;
+  --color-sand-50: #fffdf9;
+  --color-sand-100: #f7f1e8;
+  --color-sand-200: #efe6da;
+  --color-sand-300: #e2d3bf;
 
-  --color-olive-50: #f3f5ec;
-  --color-olive-100: #e4ead3;
-  --color-olive-200: #ccd8ac;
-  --color-olive-300: #afc27d;
-  --color-olive-400: #8da653;
-  --color-olive-500: #6f873b;
-  --color-olive-600: #556b2f;
-  --color-olive-700: #465826;
-  --color-olive-800: #394720;
-  --color-olive-900: #2f3b1d;
+  /* Status text, a step darker than Tailwind's so it holds 4.5:1 on the cream page tints. */
+  --color-red-600: #be1e1e;
+  --color-emerald-700: #046c4e;
+
+  /* Wine: the brand hue. 600 is the brand itself. */
+  --color-wine-50: #fbf1f3;
+  --color-wine-100: #f3dfe3;
+  --color-wine-200: #e8bfca;
+  --color-wine-300: #d495a8;
+  --color-wine-400: #b8627e;
+  --color-wine-500: #9a3a59;
+  --color-wine-600: #7e1f3c;
+  --color-wine-700: #661731;
+  --color-wine-800: #521328;
+  --color-wine-900: #3f0f1f;
 
   --color-copper-100: #fde8cf;
   --color-copper-200: #f8ca93;
@@ -56,47 +73,54 @@
 
 
 /*
- * Dark theme: a warm-neutral charcoal base with a lighter olive and a brighter
+ * Dark theme: a warm plum-charcoal base with a rosé wine and a brighter
  * orange, tuned for contrast on dark surfaces. The semantic tokens and the
  * Tailwind scales the app uses are remapped here; light stays the default
  * palette above. Switched with <html data-theme="dark">.
  */
 html[data-theme="dark"] {
+  /* Neutrals carry a plum tint (OKLCH hue 335) so dark mode reads as the brand, not charcoal.
+     Lightness matches the old grey ramp, so contrast is unchanged or better. */
   color-scheme: dark;
-  --background: #141614;
-  --foreground: #eef1ea;
+  --background: #1a1118;
+  --foreground: #f3edee;
 
-  --color-page: #141614;
-  --color-page-muted: #1a1d1b;
-  --color-surface: #1e2220;
-  --color-surface-strong: #272c29;
-  --color-line: #343b37;
-  --color-line-strong: #46504a;
-  --color-ink: #eef1ea;
-  --color-muted: #a3aba2;
-  --color-brand: #a9c26f;
-  --color-brand-hover: #bdd388;
-  --color-brand-soft: #263122;
+  --color-page: #1a1118;
+  --color-page-muted: #20161e;
+  --color-surface: #261a23;
+  --color-surface-strong: #30222d;
+  --color-line: #42313e;
+  --color-line-strong: #584553;
+  --color-field: #897484;
+  --color-ink: #f3edee;
+  --color-muted: #b6a7b2;
+  --color-brand: #d98da0;
+  --color-brand-hover: #e6a6b7;
+  --color-brand-soft: #3a2029;
+  --color-brand-fill: #8e2a4a;
+  --color-brand-fill-hover: #a3355a;
+  --color-on-brand: #fbeef2;
   --color-accent: #ff8b3d;
   --color-accent-hover: #ffa05e;
+  --color-accent-ink: #ff8b3d;
   --color-danger: #b91c1c;
   --color-danger-hover: #991b1b;
 
-  --color-sand-50: #191c1a;
-  --color-sand-100: #141614;
-  --color-sand-200: #1a1d1b;
-  --color-sand-300: #272c29;
+  --color-sand-50: #1d141b;
+  --color-sand-100: #1a1118;
+  --color-sand-200: #20161e;
+  --color-sand-300: #30222d;
 
-  --color-olive-50: #222b1d;
-  --color-olive-100: #2a3524;
-  --color-olive-200: #3a4a2f;
-  --color-olive-300: #55693f;
-  --color-olive-400: #7d9652;
-  --color-olive-500: #98b363;
-  --color-olive-600: #a9c26f;
-  --color-olive-700: #bdd388;
-  --color-olive-800: #d0e1a6;
-  --color-olive-900: #e3edc9;
+  --color-wine-50: #2a1a20;
+  --color-wine-100: #3a2029;
+  --color-wine-200: #4f2a37;
+  --color-wine-300: #73394f;
+  --color-wine-400: #a85272;
+  --color-wine-500: #cc6f8f;
+  --color-wine-600: #e48aa5;
+  --color-wine-700: #eea3b9;
+  --color-wine-800: #f4c2d1;
+  --color-wine-900: #f9e0e8;
 
   --color-copper-100: #3a2a1b;
   --color-copper-200: #5b3b1f;
@@ -104,17 +128,17 @@ html[data-theme="dark"] {
   --color-copper-500: #ff8b3d;
   --color-copper-600: #ffa468;
 
-  --color-stone-50: #161816;
-  --color-stone-100: #1c1f1d;
-  --color-stone-200: #272c29;
-  --color-stone-300: #363d39;
-  --color-stone-400: #7d857c;
-  --color-stone-500: #a0a89f;
-  --color-stone-600: #b3bab2;
-  --color-stone-700: #c7cdc6;
-  --color-stone-800: #dce0da;
-  --color-stone-900: #eef1ea;
-  --color-stone-950: #f6f8f3;
+  --color-stone-50: #1c121a;
+  --color-stone-100: #22171f;
+  --color-stone-200: #30222d;
+  --color-stone-300: #42313e;
+  --color-stone-400: #978692;
+  --color-stone-500: #b6a7b2;
+  --color-stone-600: #c2b8bb;
+  --color-stone-700: #d3cbcd;
+  --color-stone-800: #e4dddf;
+  --color-stone-900: #f3edee;
+  --color-stone-950: #f9f5f6;
 
   --color-emerald-50: #12261b;
   --color-emerald-100: #173325;
@@ -148,8 +172,16 @@ html[data-theme="dark"] {
   --color-amber-900: #fef3c7;
 }
 
+/* Cover behind a profile with no banner image. Dark mode uses the deep end of the ramp, not pastels. */
+.banner-placeholder {
+  background-image: linear-gradient(to bottom right, var(--color-wine-800), var(--color-brand), var(--color-copper-500));
+}
+html[data-theme="dark"] .banner-placeholder {
+  background-image: linear-gradient(to bottom right, var(--color-brand-soft), var(--color-brand-fill), var(--color-copper-200));
+}
+
 html[data-theme="dark"] .section-brand {
-  background-image: linear-gradient(to bottom, #1d251a, #212c1c, #263322);
+  background-image: linear-gradient(to bottom, #2a141c, #301820, #3a1d27);
 }
 html[data-theme="dark"] .panel-soft,
 html[data-theme="dark"] .page-intro {
@@ -161,17 +193,20 @@ body {
   color: var(--foreground);
 }
 
-@layer components {
-  .brand-gradient {
-    @apply bg-gradient-to-r from-brand to-accent;
-  }
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+:where(p, li, dd) {
+  text-wrap: pretty;
+}
 
+@layer components {
   .section-surface {
     @apply bg-surface;
   }
 
   .section-brand {
-    @apply border-y border-accent/35 bg-gradient-to-b from-olive-900 via-olive-800 to-brand;
+    @apply border-y border-accent/35 bg-gradient-to-b from-wine-900 via-wine-800 to-brand;
   }
 
   .section-muted {
@@ -183,11 +218,11 @@ body {
   }
 
   .panel-soft {
-    @apply rounded-2xl border border-line bg-surface shadow-[0_24px_70px_-45px_rgba(47,59,29,0.55)];
+    @apply rounded-2xl border border-line bg-surface shadow-[0_24px_70px_-45px_rgba(63,15,31,0.45)];
   }
 
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-brand;
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand;
   }
 
 
@@ -211,8 +246,9 @@ body {
     @apply relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-8 sm:px-10 sm:py-12;
   }
 
+  /* Room for the dashboard bar under the site bar on small screens. */
   .dashboard-shell > div {
-    @apply min-w-0 pt-16 lg:pt-0;
+    @apply min-w-0 pt-12 lg:pt-0;
   }
 
   .dashboard-shell > div > main,
@@ -226,20 +262,38 @@ html {
   scroll-behavior: smooth;
 }
 
-:where(a, button, input, select, textarea, audio):focus-visible {
+:where(a, button, input, select, textarea, audio, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 4px;
 }
 
+/* Browser surfaces drawn from the palette instead of UA defaults. */
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 28%, transparent);
+  color: var(--color-ink);
+}
+:where(input, textarea) {
+  caret-color: var(--color-brand);
+}
+
+/*
+ * Reduced motion: colour and opacity transitions stay, because they carry state
+ * (hover, saved, selected). Movement and looping decoration stop. Spinners keep
+ * turning: they are the only sign that work is in progress.
+ */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
+    animation: none;
   }
 }
 
@@ -277,18 +331,79 @@ html {
   transform: none;
 }
 
-.spotlight {
-  background: radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%);
+/*
+ * Ambient glow: blurred colour blotches that drift slowly behind hero areas.
+ * Light mode multiplies rosé and apricot into the cream (a tint, never a haze);
+ * dark mode keeps the luminous accent and wine glow.
+ */
+:root {
+  --glow-1: rgb(214 140 162 / 0.42);
+  --glow-2: rgb(240 172 112 / 0.34);
+  --glow-3: rgb(126 31 60 / 0.14);
+  --glow-blend: multiply;
+}
+html[data-theme="dark"] {
+  --glow-1: rgb(255 139 61 / 0.18);
+  --glow-2: rgb(217 141 160 / 0.16);
+  --glow-3: rgb(142 42 74 / 0.32);
+  --glow-blend: normal;
+}
+.ambient-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient-blot {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(100px);
+  mix-blend-mode: var(--glow-blend);
+  animation: ambient-drift 26s ease-in-out infinite alternate;
+}
+.ambient-blot-1 {
+  top: -18%;
+  left: 50%;
+  width: min(640px, 110vw);
+  aspect-ratio: 1;
+  margin-left: calc(min(640px, 110vw) / -2);
+  background: var(--glow-1);
+}
+.ambient-blot-2 {
+  bottom: -22%;
+  left: -12%;
+  width: min(480px, 90vw);
+  aspect-ratio: 1;
+  background: var(--glow-2);
+  animation-duration: 32s;
+  animation-delay: -8s;
+}
+.ambient-blot-3 {
+  top: 20%;
+  right: -14%;
+  width: min(420px, 80vw);
+  aspect-ratio: 1;
+  background: var(--glow-3);
+  animation-duration: 38s;
+  animation-delay: -16s;
+}
+@keyframes ambient-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, 8%, 0) scale(1.08); }
+  100% { transform: translate3d(-5%, -4%, 0) scale(0.96); }
 }
 
+/* Moves left to right: the track starts shifted by one copy of the list and slides back to 0. */
 @keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 .marquee-track {
   animation: marquee 50s linear infinite;
 }
-.marquee:hover .marquee-track {
+.marquee:hover .marquee-track,
+.marquee[data-paused] .marquee-track {
   animation-play-state: paused;
 }
 
@@ -322,7 +437,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
-  .marquee-track, .float-slow, .hero-drift, .hero-fade { animation: none; }
+  .marquee-track, .float-slow, .hero-drift, .hero-fade, .ambient-blot { animation: none; }
   html { scroll-behavior: auto; }
 }
 
@@ -355,3 +470,22 @@ html {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 .track-seek::-moz-range-track { background: transparent; height: 4px; }
+
+/*
+ * Display headings: League Spartan on marketing surfaces (landing, pricing, about,
+ * contact, legal, sign-in). Product screens keep Inter for scanning.
+ */
+.display-headings h1,
+.display-headings h2,
+.display-headings .font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.display-headings h1 {
+  font-weight: 800;
+}
+
+/* Profile sections sit under two sticky bars on small screens and one on large. */
+.profile-sections > [id] { scroll-margin-top: 10rem; }
+@media (min-width: 64rem) { .profile-sections > [id] { scroll-margin-top: 8rem; } }

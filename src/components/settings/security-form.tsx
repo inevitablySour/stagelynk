@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-function PasswordSetup({ email }: { email: string }) {
+function PasswordSetup({ email, signInWith }: { email: string; signInWith: string[] }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -29,9 +29,9 @@ function PasswordSetup({ email }: { email: string }) {
       <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-strong/50 p-4">
         <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
         <div className="text-sm">
-          <p className="font-medium text-ink">You sign in with GitHub or Google</p>
+          <p className="font-medium text-ink">{signInWith.length > 0 ? `You sign in with ${signInWith.join(" or ")}` : "You don't have a password yet"}</p>
           <p className="mt-1 text-muted">
-            Add a password to also sign in with <span className="font-medium text-ink">{email}</span>. For your security, we&apos;ll email you a link to set it, which confirms the request came from you. You can keep using GitHub or Google either way.
+            Add a password to also sign in with <span className="font-medium text-ink">{email}</span>. For your security, we&apos;ll email you a link to set it, which confirms the request came from you. {signInWith.length > 0 ? `You can keep using ${signInWith.join(" or ")} either way.` : ""}
           </p>
         </div>
       </div>
@@ -47,7 +47,7 @@ function PasswordSetup({ email }: { email: string }) {
   );
 }
 
-export function SecurityForm({ hasPassword, email }: { hasPassword: boolean; email: string }) {
+export function SecurityForm({ hasPassword, email, signInWith = [] }: { hasPassword: boolean; email: string; signInWith?: string[] }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -94,7 +94,7 @@ export function SecurityForm({ hasPassword, email }: { hasPassword: boolean; ema
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-olive-100 text-olive-600">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-wine-100 text-wine-600">
             <Shield className="h-4 w-4" />
           </div>
           <div>
@@ -105,23 +105,23 @@ export function SecurityForm({ hasPassword, email }: { hasPassword: boolean; ema
       </CardHeader>
       <CardContent>
         {!hasPassword ? (
-          <PasswordSetup email={email} />
+          <PasswordSetup email={email} signInWith={signInWith} />
         ) : (
           <form className="space-y-4" onSubmit={submit}>
             <div>
-              <label htmlFor="current-password" className="block text-sm font-medium text-stone-700 mb-1.5">Current Password</label>
+              <label htmlFor="current-password" className="block text-sm font-medium text-ink mb-1.5">Current password</label>
               <Input id="current-password" type="password" placeholder="••••••••" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
             </div>
             <div>
-              <label htmlFor="new-password" className="block text-sm font-medium text-stone-700 mb-1.5">New Password</label>
+              <label htmlFor="new-password" className="block text-sm font-medium text-ink mb-1.5">New password</label>
               <Input id="new-password" type="password" placeholder="Min 8 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div>
-              <label htmlFor="confirm-password" className="block text-sm font-medium text-stone-700 mb-1.5">Confirm New Password</label>
+              <label htmlFor="confirm-password" className="block text-sm font-medium text-ink mb-1.5">Confirm new password</label>
               <Input id="confirm-password" type="password" placeholder="Min 8 characters" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
-            {saved && <p className="text-sm text-emerald-600">Password changed. Other sessions have been signed out.</p>}
+            {saved && <p className="text-sm text-emerald-700">Password changed. Other sessions have been signed out.</p>}
             <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
           </form>
         )}

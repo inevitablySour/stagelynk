@@ -46,9 +46,9 @@ export function ContactForm() {
     return (
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <CheckCircle2 className="h-10 w-10 text-emerald-500" />
-          <h2 className="text-lg font-semibold text-stone-900">Message sent</h2>
-          <p className="max-w-sm text-sm text-stone-500">
+          <CheckCircle2 className="h-10 w-10 text-emerald-700" />
+          <h2 className="text-lg font-semibold text-ink">Message sent</h2>
+          <p className="max-w-sm text-sm text-muted">
             Thanks for reaching out. We&apos;ll get back to you within 24 hours.
           </p>
         </CardContent>
@@ -71,24 +71,24 @@ export function ContactForm() {
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="contact-name" className="mb-1.5 block text-sm font-medium text-stone-700">Name</label>
+              <label htmlFor="contact-name" className="mb-1.5 block text-sm font-medium text-ink">Name</label>
               <Input id="contact-name" name="name" placeholder="Your name" required />
             </div>
             <div>
-              <label htmlFor="contact-email" className="mb-1.5 block text-sm font-medium text-stone-700">Email</label>
+              <label htmlFor="contact-email" className="mb-1.5 block text-sm font-medium text-ink">Email</label>
               <Input id="contact-email" name="email" type="email" placeholder="you@example.com" required />
             </div>
           </div>
           <div>
-            <label htmlFor="contact-subject" className="mb-1.5 block text-sm font-medium text-stone-700">Subject</label>
+            <label htmlFor="contact-subject" className="mb-1.5 block text-sm font-medium text-ink">Subject</label>
             <Input id="contact-subject" name="subject" placeholder="What is this about?" required />
           </div>
           <div>
-            <label htmlFor="contact-message" className="mb-1.5 block text-sm font-medium text-stone-700">Message</label>
+            <label htmlFor="contact-message" className="mb-1.5 block text-sm font-medium text-ink">Message</label>
             <textarea
               id="contact-message"
               name="message"
-              className="min-h-32 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="min-h-32 w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               placeholder="Tell us how we can help..."
               required
             />

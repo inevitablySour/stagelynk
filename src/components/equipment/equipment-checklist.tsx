@@ -72,7 +72,7 @@ export function EquipmentChecklist({ anchorId, title, description, mode, endpoin
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <EquipmentSummary catalog={catalog} value={selection} loading={loading} onOpen={() => setOpen(true)} />
         <p className="flex items-center gap-2 text-xs text-muted" role="status">
-          {justSaved ? <><CircleCheck className="h-4 w-4 text-emerald-600" /><span className="text-emerald-700">Saved</span></> : <>{selection.length} {selection.length === 1 ? "item" : "items"} listed</>}
+          {justSaved ? <><CircleCheck className="h-4 w-4 text-emerald-700" /><span className="text-emerald-700">Saved</span></> : <>{selection.length} {selection.length === 1 ? "item" : "items"} listed</>}
         </p>
       </CardContent>
       <EquipmentPickerDialog

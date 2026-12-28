@@ -5,7 +5,8 @@ import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Theme = "dark" | "light";
-const STORAGE_KEY = "theme";
+// Renamed from "theme" on 2026-12-14 so every visitor starts on dark, the default, once; a light choice made after that is kept.
+const STORAGE_KEY = "theme-preference";
 
 function read(): Theme {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";

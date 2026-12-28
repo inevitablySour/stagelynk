@@ -6,13 +6,16 @@ import { OfferedStructuresField } from "@/components/payments/payment-structure-
 import type { PaymentStructure } from "@prisma/client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Calendar, DollarSign, Users } from "lucide-react";
+import { Plus, Calendar, Euro, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/marketplace-fees";
 import type { JobListingStatus, JobApplicationStatus } from "@/types";
+import { formatDate } from "@/lib/utils";
+import { PaymentsTestNotice } from "@/components/common/payments-test-notice";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
 interface ProjectListingRow {
   id: string;
@@ -167,29 +170,31 @@ export function VenueProjectsManager({ listings }: { listings: ProjectListingRow
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-stone-900">Project listings</h2>
+        <h1 className="text-2xl font-bold text-ink">Projects</h1>
         <Button size="sm" onClick={() => setShowForm((v) => !v)}>
           <Plus className="mr-1.5 h-4 w-4" /> New project
         </Button>
       </div>
+      <PaymentsTestNotice className="mb-6" />
 
       {showForm && (
         <Card className="mb-6">
-          <CardContent className="space-y-3 p-5">
-            <Input placeholder="Title (e.g. Soundtrack for short film)" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <textarea
-              className="min-h-24 w-full rounded-lg border border-stone-300 bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive-500"
-              placeholder="Describe the deliverable (20+ characters)"
+          <CardContent className="space-y-4 p-5">
+            <div><label htmlFor="project-title" className="mb-1.5 block text-sm font-medium text-ink">Title</label><Input id="project-title" placeholder="e.g. Soundtrack for a short film" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+            <div><label htmlFor="project-description" className="mb-1.5 block text-sm font-medium text-ink">What you need made <span className="font-normal text-muted">(at least 20 characters)</span></label>
+            <textarea id="project-description"
+              className="min-h-24 w-full rounded-lg border border-field bg-sand-50 px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-500"
+              placeholder="What should the finished work be, and in what format?"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-            />
-            <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            /></div>
+            <div><label htmlFor="project-deadline" className="mb-1.5 block text-sm font-medium text-ink">Deadline</label><Input id="project-deadline" type="date" min={new Date().toISOString().slice(0, 10)} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></div>
             <div className="grid grid-cols-2 gap-3">
-              <Input type="number" placeholder="Budget min" value={budgetMin} onChange={(e) => setBudgetMin(e.target.value)} />
-              <Input type="number" placeholder="Budget max" value={budgetMax} onChange={(e) => setBudgetMax(e.target.value)} />
+              <div><label htmlFor="project-budget-min" className="mb-1.5 block text-sm font-medium text-ink">Budget from (€)</label><Input id="project-budget-min" type="number" inputMode="numeric" min={0} value={budgetMin} onChange={(e) => setBudgetMin(e.target.value)} /></div>
+              <div><label htmlFor="project-budget-max" className="mb-1.5 block text-sm font-medium text-ink">Budget up to (€)</label><Input id="project-budget-max" type="number" inputMode="numeric" min={0} value={budgetMax} onChange={(e) => setBudgetMax(e.target.value)} /></div>
             </div>
-            <label className="flex items-center gap-2 text-sm text-stone-600">
-              <input type="checkbox" checked={hideBudget} onChange={(e) => setHideBudget(e.target.checked)} className="h-4 w-4 rounded border-stone-300 text-olive-600 focus:ring-olive-500" />
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" checked={hideBudget} onChange={(e) => setHideBudget(e.target.checked)} className="h-4 w-4 rounded border-field text-wine-600 focus:ring-wine-500" />
               Hide this budget range from applicants
             </label>
             <OfferedStructuresField value={structures} onChange={setStructures} depositPercent={depositPercent} onDepositPercentChange={setDepositPercent} />
@@ -209,26 +214,26 @@ export function VenueProjectsManager({ listings }: { listings: ProjectListingRow
       {actionError && <p className="mb-4 text-sm text-red-600">{actionError}</p>}
 
       <div className="space-y-4">
-        {listings.length === 0 && <p className="py-10 text-center text-sm text-stone-500">No project listings yet.</p>}
+        {listings.length === 0 && <EmptyState title="No projects yet">Post one when you need something made, like a video edit, a mix or a set of photos. Creatives apply with their fee and you pick one.</EmptyState>}
         {listings.map((listing) => (
           <Card key={listing.id}>
             <CardContent className="p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex items-center gap-2">
-                    <h3 className="font-semibold text-stone-900">{listing.title}</h3>
+                    <h3 className="font-semibold text-ink">{listing.title}</h3>
                     <Badge variant={statusVariant(listing.status)}>{listing.status}</Badge>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-stone-500">
+                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted">
                     {listing.deadline && (
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        Due {new Date(listing.deadline).toLocaleDateString()}
+                        Due {formatDate(listing.deadline)}
                       </span>
                     )}
                     {!listing.hideBudget && (listing.budgetMin > 0 || listing.budgetMax > 0) && (
                       <span className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />
+                        <Euro className="h-3 w-3" />
                         {formatMoney(listing.budgetMin, listing.currency)} – {formatMoney(listing.budgetMax, listing.currency)}
                       </span>
                     )}
@@ -251,21 +256,21 @@ export function VenueProjectsManager({ listings }: { listings: ProjectListingRow
               </div>
 
               {expandedId === listing.id && (
-                <div className="mt-4 space-y-3 border-t border-stone-100 pt-4">
-                  {loadingApplicants && <p className="text-sm text-stone-500">Loading…</p>}
-                  {!loadingApplicants && applicants.length === 0 && <p className="text-sm text-stone-500">No applicants yet.</p>}
+                <div className="mt-4 space-y-3 border-t border-line pt-4">
+                  {loadingApplicants && <p className="text-sm text-muted">Loading…</p>}
+                  {!loadingApplicants && applicants.length === 0 && <p className="text-sm text-muted">No applicants yet.</p>}
                   {applicants.map((a) => (
-                    <div key={a.id} className="rounded-lg border border-stone-100 p-3">
+                    <div key={a.id} className="rounded-lg border border-line p-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-medium text-stone-900">{a.musician.stageName}</p>
-                          <p className="text-xs text-stone-500">{a.musician.location}</p>
+                          <p className="font-medium text-ink">{a.musician.stageName}</p>
+                          <p className="text-xs text-muted">{a.musician.location}</p>
                         </div>
                         <Badge variant={a.status === "accepted" ? "success" : a.status === "declined" ? "destructive" : "secondary"}>{a.status}</Badge>
                       </div>
-                      {a.coverMessage && <p className="mt-2 text-sm text-stone-600">{a.coverMessage}</p>}
-                      {a.proposedFee != null && <p className="mt-1 text-sm font-medium text-stone-900">Proposed: {formatMoney(a.proposedFee)}</p>}
-                      {a.selectedPaymentStructure && a.selectedPaymentStructure !== "full_sum" && <p className="mt-1 text-xs text-stone-600">Payment: {PAYMENT_STRUCTURE_LABELS[a.selectedPaymentStructure]}{a.selectedPaymentStructure === "milestone" && a.proposedMilestones ? ` (${a.proposedMilestones.map((m) => `${m.label} ${formatMoney(m.amount)}`).join(", ")})` : ""}</p>}
+                      {a.coverMessage && <p className="mt-2 text-sm text-muted">{a.coverMessage}</p>}
+                      {a.proposedFee != null && <p className="mt-1 text-sm font-medium text-ink">Proposed: {formatMoney(a.proposedFee)}</p>}
+                      {a.selectedPaymentStructure && a.selectedPaymentStructure !== "full_sum" && <p className="mt-1 text-xs text-muted">Payment: {PAYMENT_STRUCTURE_LABELS[a.selectedPaymentStructure]}{a.selectedPaymentStructure === "milestone" && a.proposedMilestones ? ` (${a.proposedMilestones.map((m) => `${m.label} ${formatMoney(m.amount)}`).join(", ")})` : ""}</p>}
                       {a.status === "submitted" && (
                         <div className="mt-2 flex gap-2">
                           <Button size="sm" variant="outline" onClick={() => decide(a.id, "decline")} disabled={busyId === a.id}>

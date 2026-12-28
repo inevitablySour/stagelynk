@@ -24,12 +24,13 @@ export function ProfileCompletionCard({ summary, title = "Finish your profile", 
           <div className="h-full rounded-full bg-gradient-to-r from-brand to-accent transition-[width] duration-700" style={{ width: `${Math.max(summary.percent, 8)}%` }} />
         </div>
         {!compact && (
-          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
             {summary.steps.map((step) => (
-              <li key={step.key}>
-                <Link href={step.href} className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-surface-strong ${step.done ? "text-muted" : "font-medium text-ink"}`}>
+              // On phones, finished steps are left out so the list stays short.
+              <li key={step.key} className={step.done ? "hidden sm:block" : undefined}>
+                <Link href={step.href} className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-surface-strong pointer-coarse:py-2.5 ${step.done ? "text-muted" : "font-medium text-ink"}`}>
                   {step.done
-                    ? <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-surface"><Check className="h-3 w-3" strokeWidth={3} /></span>
+                    ? <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-fill text-on-brand"><Check className="h-3 w-3" strokeWidth={3} /></span>
                     : <Circle className="h-5 w-5 shrink-0 text-line-strong" />}
                   <span className={step.done ? "line-through decoration-line-strong" : ""}>{step.label}</span>
                 </Link>

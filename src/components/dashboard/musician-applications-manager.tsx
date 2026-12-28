@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { MapPin, DollarSign, Clock } from "lucide-react";
+import { MapPin, Euro, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/marketplace-fees";
 import type { JobApplicationStatus } from "@/types";
+import { formatDate } from "@/lib/utils";
 
 export interface ApplicationRow {
   id: string;
@@ -22,6 +24,8 @@ export interface ApplicationRow {
   bookingId: string | null;
 }
 
+const STATUS_COUNT_LABEL: Partial<Record<JobApplicationStatus, string>> = { submitted: "Sent", shortlisted: "Shortlisted", accepted: "Accepted", declined: "Not picked" };
+
 function statusVariant(s: JobApplicationStatus) {
   if (s === "accepted") return "success" as const;
   if (s === "shortlisted") return "warning" as const;
@@ -30,12 +34,14 @@ function statusVariant(s: JobApplicationStatus) {
 }
 
 export function MusicianApplicationsManager({ applications }: { applications: ApplicationRow[] }) {
+  const [ask, askDialog] = useConfirm();
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rows, setRows] = useState(applications);
   const [error, setError] = useState("");
 
   const withdraw = async (id: string) => {
+    if (!(await ask({ title: "Withdraw this application?", body: "The client can no longer pick you for this open call. You can apply again while it's still open.", confirmLabel: "Withdraw application", destructive: true }))) return;
     setBusyId(id);
     setError("");
     try {
@@ -58,37 +64,38 @@ export function MusicianApplicationsManager({ applications }: { applications: Ap
 
   return (
     <>
+      {askDialog}
       {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <div className="grid gap-3 sm:grid-cols-4 mb-6">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(["submitted", "shortlisted", "accepted", "declined"] as JobApplicationStatus[]).map((s) => (
           <Card key={s}>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-stone-900">{rows.filter((a) => a.status === s).length}</p>
-              <p className="text-xs text-stone-500 capitalize">{s}</p>
+              <p className="text-2xl font-bold text-ink">{rows.filter((a) => a.status === s).length}</p>
+              <p className="text-xs text-muted">{STATUS_COUNT_LABEL[s]}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <Card>
-        <CardHeader><CardTitle>All Applications</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Open calls from clients</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          {rows.length === 0 && <p className="text-sm text-stone-500 text-center py-6">You haven&apos;t applied to any listings yet.</p>}
+          {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">None yet. <a href="/musician/jobs" className="font-medium text-brand hover:underline">Browse open calls</a></p>}
           {rows.map((app) => (
-            <div key={app.id} className="rounded-xl border border-stone-100 p-4">
+            <div key={app.id} className="rounded-xl border border-line p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold text-stone-900">{app.jobTitle}</h3>
+                    <h3 className="font-semibold text-ink">{app.jobTitle}</h3>
                     <Badge variant={statusVariant(app.status)}>{app.status === "submitted" ? "Application pending" : app.status === "accepted" ? "Booking confirmed" : app.status}</Badge>
                   </div>
-                  <p className="text-sm text-stone-600">{app.venueName}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-stone-500">
+                  <p className="text-sm text-muted">{app.venueName}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-muted">
                     {app.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{app.location}</span>}
                     {app.proposedFee != null && (
-                      <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />Proposed: {formatMoney(app.proposedFee, app.currency)}</span>
+                      <span className="flex items-center gap-1"><Euro className="h-3 w-3" />Proposed: {formatMoney(app.proposedFee, app.currency)}</span>
                     )}
-                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" />Applied {new Date(app.appliedAt).toLocaleDateString()}</span>
+                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" />Applied {formatDate(app.appliedAt)}</span>
                   </div>
                 </div>
                 <div className="flex gap-2">

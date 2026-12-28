@@ -28,6 +28,9 @@ const bookingsLink = (role?: EmailRole) => appUrl(role === "creator" ? "/musicia
 
 const SUPPORT = MAIL_FROM.support;
 
+/** A display name made safe for subject lines and bold text: no formatting marks or line breaks, and capped. */
+const plainName = (name: string) => name.replace(/[*\r\n<>]/g, "").trim().slice(0, 60) || "Someone";
+
 interface BuiltEmail {
   /** Accounts and security mail comes from the accounts address; everything else from no-reply. */
   sender: "accounts" | "noreply";
@@ -404,6 +407,22 @@ export const emailBuilders = {
     },
   }),
 
+  // Never includes what the message says: emails are easy to forward and spoof, and
+  // keeping the text in the app means it stays encrypted and covered by the safety checks.
+  unreadMessages: (d: { fromName: string; count: number; recipientRole: EmailRole }): BuiltEmail => ({
+    sender: "noreply",
+    subject: `New message from ${plainName(d.fromName)}`,
+    content: {
+      eyebrow: "Messages",
+      heading: d.count > 1 ? `You have ${d.count} unread messages` : "You have an unread message",
+      paragraphs: [
+        `**${plainName(d.fromName)}** sent you ${d.count > 1 ? `${d.count} messages` : "a message"} on ${APP_NAME}. Read and reply in your messages.`,
+        `We never put message text in emails, and we'll never ask you to pay or share your password over email.`,
+      ],
+      button: { label: "Open messages", url: appUrl(d.recipientRole === "creator" ? "/musician/p2p/messages" : "/venue/messages") },
+    },
+  }),
+
   balanceCharged: (d: { otherPartyName: string; eventDate: Date; amount: number; currency: string; recipientRole?: EmailRole }): BuiltEmail => ({
     sender: "noreply",
     subject: "Balance payment received",
@@ -476,6 +495,7 @@ export const sendDisputeFiledEmail = (to: Recipient, d: Parameters<typeof emailB
 export const sendDisputeResolvedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.disputeResolved>[0]) => deliver(to, emailBuilders.disputeResolved(d));
 export const sendAccountLinkedEmail = (to: Recipient, provider: "github" | "google") => deliver(to, emailBuilders.accountLinked(provider));
 export const sendArtistCallApplicationEmail = (to: Recipient, d: Parameters<typeof emailBuilders.artistCallApplication>[0]) => deliver(to, emailBuilders.artistCallApplication(d));
+export const sendUnreadMessagesEmail = (to: Recipient, d: Parameters<typeof emailBuilders.unreadMessages>[0]) => deliver(to, emailBuilders.unreadMessages(d));
 export const sendBalanceChargedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.balanceCharged>[0]) => deliver(to, emailBuilders.balanceCharged(d));
 export const sendBalanceFailedEmail = (to: Recipient, d: Parameters<typeof emailBuilders.balanceFailed>[0]) => deliver(to, emailBuilders.balanceFailed(d));
 export const sendMilestoneEmail = (to: Recipient, d: Parameters<typeof emailBuilders.milestone>[0]) => deliver(to, emailBuilders.milestone(d));

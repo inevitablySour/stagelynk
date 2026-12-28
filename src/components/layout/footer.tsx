@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { Music } from "lucide-react";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { APP_NAME } from "@/config";
+import { paymentsInTestMode } from "@/components/common/payments-test-notice";
 
 const footerSections = [
   {
     title: "Platform",
     links: [
-      { label: "Discover Talent", href: "/artists" },
-      { label: "For Clients", href: "/pricing" },
-      { label: "For Creatives", href: "/register" },
-      { label: "Pricing", href: "/pricing" },
+      { label: "Browse talent", href: "/artists" },
+      { label: "Open calls", href: "/jobs" },
+      { label: "Join as a creative", href: "/register?role=musician" },
+      { label: "Hire a creative", href: "/register?role=venue" },
+      { label: "Pricing and FAQ", href: "/pricing" },
     ],
   },
   {
@@ -36,21 +38,21 @@ export function Footer() {
           {/* Brand column */}
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2 font-bold text-lg">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-surface">
-                <Music className="h-4 w-4" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-fill text-on-brand">
+                <LogoMark className="h-5 w-5" />
               </div>
-              <span className="brand-gradient bg-clip-text text-transparent">
+              <span className="text-brand">
                 {APP_NAME}
               </span>
             </Link>
-            <p className="mt-3 text-sm text-stone-500 max-w-xs">
+            <p className="mt-3 text-sm text-muted max-w-xs">
               The marketplace connecting creative talent with clients who need them.
             </p>
           </div>
 
           {footerSections.map((section) => (
             <div key={section.title}>
-              <h3 className="text-sm font-semibold text-stone-900">
+              <h3 className="text-sm font-semibold text-ink">
                 {section.title}
               </h3>
               <ul className="mt-3 space-y-2">
@@ -58,7 +60,7 @@ export function Footer() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-sm text-stone-500 transition-colors hover:text-stone-900"
+                      className="text-sm text-muted transition-colors hover:text-ink"
                     >
                       {link.label}
                     </Link>
@@ -70,7 +72,10 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t border-line pt-6">
-          <p className="text-center text-xs text-stone-400">
+          {paymentsInTestMode() && (
+            <p className="mb-2 text-center text-xs text-muted">{APP_NAME} is in beta. Payments are in test mode, so no real money moves yet.</p>
+          )}
+          <p className="text-center text-xs text-muted">
             &copy; {new Date().getFullYear()} {APP_NAME}. All rights reserved.
           </p>
         </div>

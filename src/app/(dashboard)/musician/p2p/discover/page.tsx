@@ -8,6 +8,8 @@ import { prisma } from "@/lib/db";
 import { MatchSuggestions } from "@/components/p2p/match-suggestions";
 import { MatchesList, type MatchRow } from "@/components/p2p/matches-list";
 
+export const metadata = { title: "Collaborate" };
+
 export default async function P2PDiscoverPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -39,29 +41,29 @@ export default async function P2PDiscoverPage() {
   return (
     <div className="flex min-h-screen bg-sand-100">
       <Sidebar role="musician" navItems={DASHBOARD_NAV_MUSICIAN} />
-      <div className="flex-1 lg:pl-0">
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="min-w-0 flex-1">
+        <div className="px-4 py-8 sm:px-6 lg:px-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-stone-900">Collaborate</h1>
-              <p className="mt-1 text-stone-500">Find other creatives to work with directly. Cash deals carry a reduced platform fee, and 50/50 splits are free.</p>
+              <h1 className="text-2xl font-bold text-ink">Collaborate</h1>
+              <p className="mt-1 text-muted">Find other creatives to work with directly. Paid collaborations carry a lower platform fee than bookings, and 50/50 splits are free.</p>
             </div>
             <Button variant="outline" size="sm" asChild>
-              <Link href="/musician/p2p/questionnaire">Compatibility questionnaire</Link>
+              <Link href="/musician/p2p/questionnaire">Collaboration questionnaire</Link>
             </Button>
           </div>
 
           <section className="mb-10">
-            <h2 className="mb-4 text-lg font-semibold text-stone-900">Suggestions</h2>
+            <h2 className="mb-4 text-lg font-semibold text-ink">Suggestions</h2>
             <MatchSuggestions />
           </section>
 
           <section>
-            <h2 className="mb-4 text-lg font-semibold text-stone-900">Your matches</h2>
+            <h2 className="mb-4 text-lg font-semibold text-ink">Your matches</h2>
             <MatchesList matches={matchRows} />
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

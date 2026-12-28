@@ -7,6 +7,8 @@ import { getRequestMetadata } from "@/lib/request-context";
 import { sendArtistCallApplicationEmail } from "@/lib/email-templates";
 import { broadcastMessage } from "@/lib/supabase-admin";
 import { getLogger } from "@/lib/logger";
+import { encryptMessage } from "@/lib/message-crypto";
+import { cleanMessage, sameOrigin } from "@/lib/message-safety";
 
 const log = getLogger("api-artist-call-apply");
 
@@ -15,7 +17,8 @@ function profileUrl(musicianId: string) {
   return `${origin}/artists/${musicianId}`;
 }
 
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!sameOrigin(request)) return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
   const session = await auth();
   if (!session?.user || session.user.role !== "musician") {
     return NextResponse.json({ success: false, message: "Sign in as a creative to apply." }, { status: 401 });
@@ -30,7 +33,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
   const call = await prisma.artistOpenCall.findFirst({
     where: { id, status: "published", poster: { user: { deletedAt: null } } },
-    include: { poster: { select: { id: true, stageName: true, user: { select: { email: true, notificationPreference: { select: { jobAlerts: true } } } } } } },
+    include: { poster: { select: { id: true, userId: true, stageName: true, user: { select: { email: true, notificationPreference: { select: { jobAlerts: true } } } } } } },
   });
   if (!call) return NextResponse.json({ success: false, message: "This open call is no longer available." }, { status: 404 });
   if (call.posterId === me.id) return NextResponse.json({ success: false, message: "You can't apply to your own open call." }, { status: 400 });
@@ -46,10 +49,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   try {
     result = await prisma.$transaction(async (tx) => {
       const conversation = await tx.conversation.create({
-        data: { kind: "open_call", participants: { create: [{ musicianId: me.id }, { musicianId: call.posterId }] } },
+        data: { kind: "open_call", participants: { create: [{ userId: me.userId }, { userId: call.poster.userId }] } },
       });
       await tx.artistOpenCallApplication.create({ data: { callId: call.id, applicantId: me.id, conversationId: conversation.id } });
-      const message = await tx.message.create({ data: { conversationId: conversation.id, senderId: me.id, body } });
+      const message = await tx.message.create({ data: { conversationId: conversation.id, senderId: me.userId, body: encryptMessage(cleanMessage(body), conversation.id) } });
       await tx.conversation.update({ where: { id: conversation.id }, data: { lastMessageAt: message.createdAt } });
       return { conversationId: conversation.id, message };
     });
@@ -60,7 +63,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     throw error;
   }
 
-  broadcastMessage(result.conversationId, result.message).catch((err) => log.error({ err }, "Failed to broadcast open-call message"));
+  broadcastMessage(result.conversationId, { conversationId: result.conversationId, messageId: result.message.id }).catch((err) => log.error({ err }, "Failed to broadcast open-call message"));
 
   const requestMetadata = await getRequestMetadata();
   await writeAuditLog({

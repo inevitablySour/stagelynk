@@ -11,6 +11,7 @@ import { writeAuditLog } from "@/lib/audit-log";
 import { getLogger } from "@/lib/logger";
 import { recordVenueCard } from "@/lib/p2p-policy";
 import { planPayment, balanceDueAt, type MilestoneInput } from "@/lib/payment-structures";
+import { ensureBookingConversation } from "@/lib/conversations";
 
 const log = getLogger("api-venues-project-applications");
 
@@ -147,6 +148,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           payoutReleaseAt: new Date(deadlineDate.getTime() + 86400000),
         },
       });
+      await ensureBookingConversation(booking.id, tx);
       await tx.projectApplication.update({ where: { id: application.id }, data: { status: "accepted" } });
       await tx.projectListing.update({ where: { id: application.projectListingId }, data: { status: "filled" } });
       if (structure === "milestone") {

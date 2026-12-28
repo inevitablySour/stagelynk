@@ -48,18 +48,18 @@ const STATUS_STYLES: Record<ItemStatus, string> = {
   active: "bg-emerald-100 text-emerald-800",
   pending: "bg-amber-100 text-amber-800",
   rejected: "bg-red-100 text-red-700",
-  hidden: "bg-stone-200 text-stone-700",
-  retired: "border border-dashed border-stone-300 text-stone-500",
+  hidden: "bg-line text-ink",
+  retired: "border border-dashed border-line-strong text-muted",
 };
 
 export function StatusBadge({ status }: { status: ItemStatus }) {
-  return <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", STATUS_STYLES[status])}>{status}</span>;
+  return <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-semibold capitalize", STATUS_STYLES[status])}>{status}</span>;
 }
 
 const SOURCE_LABEL: Record<ItemSource, string> = { custom: "Custom", shopify: "Shopify", wikidata: "Wikidata" };
 
 export function SourceBadge({ source, externalId }: { source: ItemSource; externalId: string | null }) {
-  const content = <span className="inline-flex rounded-md border border-line bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted">{SOURCE_LABEL[source]}</span>;
+  const content = <span className="inline-flex rounded-md border border-line bg-surface px-1.5 py-0.5 text-xs font-medium text-muted">{SOURCE_LABEL[source]}</span>;
   if (source === "wikidata" && externalId) {
     return <a href={`https://www.wikidata.org/wiki/${externalId}`} target="_blank" rel="noreferrer" className="hover:opacity-80" title={`Open ${externalId} on Wikidata`}>{content}</a>;
   }
@@ -67,7 +67,7 @@ export function SourceBadge({ source, externalId }: { source: ItemSource; extern
 }
 
 export function selectClass() {
-  return "h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+  return "h-10 w-full rounded-lg border border-field bg-surface px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 }
 
 /** Edit form for a single item. Saving name/category/group locks synced items. */
@@ -124,7 +124,7 @@ export function ItemEditor({
       </div>
       <label className="block space-y-1 text-xs font-medium text-muted">
         Description <span className="font-normal">(admin reference only)</span>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} rows={2} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} rows={2} className="w-full rounded-lg border border-field bg-surface px-3 py-2 text-sm text-ink shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
       </label>
       {item.source !== "custom" && (
         <p className="flex items-start gap-2 rounded-lg bg-surface-strong px-3 py-2 text-xs text-muted">

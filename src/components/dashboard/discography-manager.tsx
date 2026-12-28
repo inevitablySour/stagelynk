@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { Apple, Music2, Plus, LinkIcon, Disc3, Trash2, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -29,6 +30,7 @@ export interface AlbumRow {
 }
 
 export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
+  const [ask, askDialog] = useConfirm();
   const router = useRouter();
   const [mode, setMode] = useState<"connect" | "manual">("connect");
   const [albumTitle, setAlbumTitle] = useState("");
@@ -148,14 +150,19 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
   };
 
   const handleDelete = async (albumId: string) => {
+    const album = rows.find((a) => a.id === albumId);
+    if (!(await ask({ title: `Remove ${album ? `"${album.title}"` : "this work"} from your portfolio?`, body: "Its tracks and clips are removed from your profile too.", confirmLabel: "Remove", destructive: true, irreversible: true }))) return;
     setDeletingId(albumId);
+    setError(null);
     try {
       const res = await fetch(`/api/discography/${albumId}`, { method: "DELETE" });
-      const json = await res.json();
-      if (json.success) {
+      const json = await res.json().catch(() => null);
+      if (json?.success) {
         setRows((prev) => prev.filter((a) => a.id !== albumId));
         router.refresh();
-      }
+      } else setError(json?.message ?? "That couldn't be removed. Try again.");
+    } catch {
+      setError("That couldn't be removed. Check your connection and try again.");
     } finally {
       setDeletingId(null);
     }
@@ -163,22 +170,23 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
 
   return (
     <>
+      {askDialog}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <button
           onClick={() => setMode("connect")}
-          className={`rounded-xl border p-4 text-left transition-colors ${mode === "connect" ? "border-olive-500 bg-olive-50" : "border-stone-200 bg-sand-50"}`}
+          className={`rounded-xl border p-4 text-left transition-colors ${mode === "connect" ? "border-wine-500 bg-wine-50" : "border-line bg-sand-50"}`}
         >
-          <LinkIcon className="h-6 w-6 text-olive-600" />
+          <LinkIcon className="h-6 w-6 text-wine-600" />
           <h3 className="mt-3 font-semibold">Connect platforms</h3>
-          <p className="mt-1 text-sm text-stone-500">Import albums, tracks, artwork, and metadata automatically.</p>
+          <p className="mt-1 text-sm text-muted">Import albums, tracks, artwork, and metadata automatically.</p>
         </button>
         <button
           onClick={() => setMode("manual")}
-          className={`rounded-xl border p-4 text-left transition-colors ${mode === "manual" ? "border-olive-500 bg-olive-50" : "border-stone-200 bg-sand-50"}`}
+          className={`rounded-xl border p-4 text-left transition-colors ${mode === "manual" ? "border-wine-500 bg-wine-50" : "border-line bg-sand-50"}`}
         >
-          <Disc3 className="h-6 w-6 text-olive-600" />
+          <Disc3 className="h-6 w-6 text-wine-600" />
           <h3 className="mt-3 font-semibold">Manual entry</h3>
-          <p className="mt-1 text-sm text-stone-500">Add your own album and track listing.</p>
+          <p className="mt-1 text-sm text-muted">Add your own album and track listing.</p>
         </button>
       </div>
 
@@ -189,16 +197,16 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
             <CardDescription>Import your public catalog using your artist ID on each platform.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg border border-stone-200 p-4">
+            <div className="rounded-lg border border-line p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 text-green-700 shrink-0"><Music2 className="h-5 w-5" /></div>
                 <div className="flex-1 min-w-0">
                   <h4 className="font-medium">Spotify</h4>
-                  <p className="text-sm text-stone-500">Paste your Spotify artist ID to pull albums, tracks, artwork, and preview URLs.</p>
+                  <p className="text-sm text-muted">Paste your Spotify artist ID to pull albums, tracks, artwork, and preview URLs.</p>
                 </div>
               </div>
               <div className="mt-3 flex gap-2">
-                <Input
+                <Input aria-label="Spotify artist ID (from open.spotify.com/artist/...)"
                   placeholder="Spotify artist ID (from open.spotify.com/artist/...)"
                   value={spotifyArtistId}
                   onChange={(e) => setSpotifyArtistId(e.target.value)}
@@ -209,15 +217,15 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
                 </Button>
               </div>
               {importMessage && (
-                <p className={`mt-2 text-sm ${importMessage.ok ? "text-emerald-600" : "text-red-600"}`}>{importMessage.text}</p>
+                <p className={`mt-2 text-sm ${importMessage.ok ? "text-emerald-700" : "text-red-600"}`}>{importMessage.text}</p>
               )}
             </div>
-            <div className="rounded-lg border border-stone-200 p-4">
+            <div className="rounded-lg border border-line p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-900"><Apple className="h-5 w-5" /></div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-strong text-ink"><Apple className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1 basis-40">
                   <h4 className="font-medium">Apple Music</h4>
-                  <p className="text-sm text-stone-500">Pull releases, artwork, tracklists, and Apple Music catalog links.</p>
+                  <p className="text-sm text-muted">Pull releases, artwork, tracklists, and Apple Music catalog links.</p>
                 </div>
                 <Button variant="outline" className="shrink-0" disabled>Coming soon</Button>
               </div>
@@ -234,11 +242,11 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Album / EP title</label>
-                <Input placeholder="Dawn Patterns" value={albumTitle} onChange={(e) => setAlbumTitle(e.target.value)} />
+                <Input aria-label="Album / EP title" placeholder="Dawn Patterns" value={albumTitle} onChange={(e) => setAlbumTitle(e.target.value)} />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Release year</label>
-                <Input type="number" value={releaseYear} onChange={(e) => setReleaseYear(e.target.value)} />
+                <Input aria-label="Release year" type="number" value={releaseYear} onChange={(e) => setReleaseYear(e.target.value)} />
               </div>
             </div>
 
@@ -256,12 +264,13 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
                 <div key={i} className="space-y-2 rounded-xl border border-line p-3">
                   <div className="flex gap-2">
                     <Input
+                      aria-label={`Track ${i + 1} title`}
                       placeholder={`Track ${i + 1} title`}
                       value={track.title}
                       onChange={(e) => updateTrack(i, "title", e.target.value)}
                       className="flex-1"
                     />
-                    <Input
+                    <Input aria-label={`Track ${i + 1} genre (optional)`}
                       placeholder="Genre (optional)"
                       value={track.genre}
                       onChange={(e) => updateTrack(i, "genre", e.target.value)}
@@ -295,13 +304,13 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
       <Card className="mt-6">
         <CardHeader><CardTitle>Existing releases</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {rows.length === 0 && <p className="text-sm text-stone-500 text-center py-6">No releases yet. Add your first album above.</p>}
+          {rows.length === 0 && <p className="text-sm text-muted text-center py-6">No releases yet. Add your first album above.</p>}
           {rows.map((album) => (
-            <div key={album.id} className="rounded-lg border border-stone-100 p-3">
+            <div key={album.id} className="rounded-lg border border-line p-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-medium">{album.title}</h4>
-                  <p className="text-sm text-stone-500">{album.tracks.length} track{album.tracks.length !== 1 ? "s" : ""}{album.genreSlugs.length > 0 ? ` · ${album.genreSlugs.length} genre tag${album.genreSlugs.length !== 1 ? "s" : ""}` : ""}</p>
+                  <p className="text-sm text-muted">{album.tracks.length} track{album.tracks.length !== 1 ? "s" : ""}{album.genreSlugs.length > 0 ? ` · ${album.genreSlugs.length} genre tag${album.genreSlugs.length !== 1 ? "s" : ""}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={album.source === "spotify" ? "default" : album.source === "apple_music" ? "secondary" : "outline"}>
@@ -314,12 +323,12 @@ export function DiscographyManager({ albums }: { albums: AlbumRow[] }) {
                 </div>
               </div>
               {tagging === album.id && (
-                <div className="mt-3 space-y-3 border-t border-stone-100 pt-3">
-                  <div><p className="mb-1.5 text-xs font-medium text-stone-500">Release genres (they make it appear in genre searches)</p><GenreTagPicker value={album.genreSlugs} onChange={(next) => setAlbumTags(album.id, next)} /></div>
+                <div className="mt-3 space-y-3 border-t border-line pt-3">
+                  <div><p className="mb-1.5 text-xs font-medium text-muted">Release genres (they make it appear in genre searches)</p><GenreTagPicker value={album.genreSlugs} onChange={(next) => setAlbumTags(album.id, next)} /></div>
                   {album.tracks.map((t) => (
-                    <div key={t.id}><p className="mb-1 text-xs text-stone-500">{t.title}</p><GenreTagPicker value={t.genreSlugs} onChange={(next) => setTrackTags(album.id, t.id, next)} label="track genres" /></div>
+                    <div key={t.id}><p className="mb-1 text-xs text-muted">{t.title}</p><GenreTagPicker value={t.genreSlugs} onChange={(next) => setTrackTags(album.id, t.id, next)} label="track genres" /></div>
                   ))}
-                  <div className="flex items-center gap-3"><Button size="sm" onClick={() => saveTags(album)}>Save tags</Button>{tagMessage && <span className="text-xs text-stone-500">{tagMessage}</span>}</div>
+                  <div className="flex items-center gap-3"><Button size="sm" onClick={() => saveTags(album)}>Save tags</Button>{tagMessage && <span className="text-xs text-muted">{tagMessage}</span>}</div>
                 </div>
               )}
             </div>

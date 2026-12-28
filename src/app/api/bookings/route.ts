@@ -14,6 +14,7 @@ import { recordVenueCard } from "@/lib/p2p-policy";
 import { planPayment, DEFAULT_DEPOSIT_PERCENT } from "@/lib/payment-structures";
 import { bankPaymentOffer } from "@/lib/bank-payments";
 import { combineEventDateAndStartTime } from "@/lib/event-datetime";
+import { ensureBookingConversation } from "@/lib/conversations";
 
 const log = getLogger("api-bookings-post");
 const NEGOTIATION_RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -205,6 +206,8 @@ export async function POST(request: Request) {
       responseDeadline: new Date(Date.now() + NEGOTIATION_RESPONSE_WINDOW_MS),
     },
   });
+  // Each booking request opens a conversation between the client and the creative.
+  await ensureBookingConversation(booking.id).catch((err) => log.error({ err }, "Failed to open booking conversation"));
 
   const requestMetadata = await getRequestMetadata();
   await writeAuditLog({

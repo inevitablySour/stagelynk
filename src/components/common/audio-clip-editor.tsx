@@ -121,15 +121,26 @@ export function AudioClipEditor({ onUploaded, hasFile, current }: { onUploaded: 
   return (
     <div className="w-full space-y-3 rounded-xl border border-line bg-surface-strong/30 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="min-w-0 truncate font-medium text-ink"><Scissors className="mr-1.5 inline h-4 w-4 text-accent" />{track.name}</p>
+        <p className="min-w-0 truncate font-medium text-ink"><Scissors className="mr-1.5 inline h-4 w-4 text-accent-ink" />{track.name}</p>
         <label className="flex items-center gap-2 text-xs text-muted">Clip length
-          <select value={length} onChange={(e) => { const next = Number(e.target.value); setLength(next); setStart((s) => clampStart(s, next, duration)); }} className="h-8 rounded-lg border border-line bg-surface px-2 text-sm text-ink">
+          <select value={length} onChange={(e) => { const next = Number(e.target.value); setLength(next); setStart((s) => clampStart(s, next, duration)); }} className="h-8 rounded-lg border border-field bg-surface px-2 text-sm text-ink">
             {CLIP_LENGTHS.map((l) => <option key={l} value={l}>{l} seconds</option>)}
           </select>
         </label>
       </div>
-      <canvas ref={canvas} className="h-20 w-full cursor-pointer rounded-lg bg-page-muted" aria-hidden
-        onPointerDown={(e) => { const rect = e.currentTarget.getBoundingClientRect(); const move = (x: number) => setStart(clampStart(((x - rect.left) / rect.width) * duration - effectiveLength / 2, effectiveLength, duration)); move(e.clientX); e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.onpointermove = (ev) => move(ev.clientX); e.currentTarget.onpointerup = () => { e.currentTarget.onpointermove = null; }; }} />
+      <canvas ref={canvas} className="h-20 w-full cursor-pointer touch-pan-y rounded-lg bg-page-muted" aria-hidden
+        onPointerDown={(e) => {
+          const node = e.currentTarget;
+          const rect = node.getBoundingClientRect();
+          const move = (x: number) => setStart(clampStart(((x - rect.left) / rect.width) * duration - effectiveLength / 2, effectiveLength, duration));
+          const end = () => { node.onpointermove = null; node.onpointerup = null; node.onpointercancel = null; node.onlostpointercapture = null; };
+          move(e.clientX);
+          node.setPointerCapture(e.pointerId);
+          node.onpointermove = (ev) => move(ev.clientX);
+          node.onpointerup = end;
+          node.onpointercancel = end;
+          node.onlostpointercapture = end;
+        }} />
       <input type="range" aria-label="Clip start" min={0} max={Math.max(0, duration - effectiveLength)} step={0.1} value={start} onChange={(e) => setStart(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={togglePreview}>{isPlaying ? <><Pause className="mr-1.5 h-4 w-4" />Stop</> : <><Play className="mr-1.5 h-4 w-4" />Preview</>}</Button>

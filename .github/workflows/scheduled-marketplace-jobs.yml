@@ -54,3 +54,10 @@ jobs:
           curl --fail-with-body --silent --show-error --max-time 150 \
             --header "Authorization: Bearer $CRON_SECRET" \
             "$SITE_ORIGIN/api/cron/balance-charges"
+      - name: Email about unread messages
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 150 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_ORIGIN/api/cron/message-alerts"

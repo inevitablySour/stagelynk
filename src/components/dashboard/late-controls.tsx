@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "n
 
 /** Deadline, extra time and late-fee controls for a project or one milestone. */
 export function LateControls({ bookingId, milestoneId, late, role }: { bookingId: string; milestoneId?: string; late: LateView; role: "musician" | "venue" }) {
+  const [ask, askDialog] = useConfirm();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export function LateControls({ bookingId, milestoneId, late, role }: { bookingId
 
   return (
     <div className="mt-1 space-y-1.5 text-xs text-muted">
+      {askDialog}
       <p>
         Due {fmt(late.currentDue)}
         {late.extensions.some((e) => e.status === "accepted") && ` (originally ${fmt(late.originalDue)})`}
@@ -61,7 +64,7 @@ export function LateControls({ bookingId, milestoneId, late, role }: { bookingId
           </div>
         </div>
       ) : <Button size="sm" variant="outline" onClick={() => setAsking(true)}>Ask for more time</Button>)}
-      {canWaive && lateStage && <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (window.confirm("Waive the late fee for this period? This can't be undone.")) send({ action: "waive", stage: lateStage }); }}>Waive late fee</Button>}
+      {canWaive && lateStage && <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await ask({ title: "Waive the late fee?", body: "The creative keeps the full amount for this period instead of you getting the late fee back.", confirmLabel: "Waive late fee", irreversible: true })) send({ action: "waive", stage: lateStage }); }}>Waive late fee</Button>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
     </div>
   );

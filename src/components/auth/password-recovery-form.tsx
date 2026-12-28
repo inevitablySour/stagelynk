@@ -41,7 +41,7 @@ export function PasswordRecoveryForm({ mode, token = "", setup = false }: { mode
   return <Card className="rounded-2xl">
     <CardHeader className="text-center">
       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">{done ? <CheckCircle2 className="h-6 w-6" /> : isReset ? <LockKeyhole className="h-6 w-6" /> : <Mail className="h-6 w-6" />}</div>
-      <CardTitle className="text-2xl">{done ? isReset ? (setup ? "Password set" : "Password updated") : "Check your inbox" : isReset ? (setup ? "Set your password" : "Choose a new password") : "Forgot your password?"}</CardTitle>
+      <CardTitle as="h1" className="text-2xl">{done ? isReset ? (setup ? "Password set" : "Password updated") : "Check your inbox" : isReset ? (setup ? "Set your password" : "Choose a new password") : "Forgot your password?"}</CardTitle>
       <CardDescription className="pt-2 leading-6">{isReset ? (setup ? "Add a password so you can also sign in with your email. GitHub or Google sign-in keeps working." : "Choose a strong password that you don't use elsewhere.") : "Enter your account email and we'll help you get back in."}</CardDescription>
     </CardHeader>
     <CardContent>

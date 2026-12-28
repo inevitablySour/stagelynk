@@ -67,7 +67,7 @@ export function NotificationPreferencesForm() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-olive-100 text-olive-600">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-wine-100 text-wine-600">
             <Bell className="h-4 w-4" />
           </div>
           <div>
@@ -78,25 +78,25 @@ export function NotificationPreferencesForm() {
       </CardHeader>
       <CardContent className="space-y-4">
         {!preferences ? (
-          <p className="text-sm text-stone-500">Loading…</p>
+          <p className="text-sm text-muted">Loading…</p>
         ) : (
           <>
             {ITEMS.map((item) => (
               <div key={item.key} className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-stone-900">{item.label}</p>
-                  <p className="text-xs text-stone-500">{item.description}</p>
+                  <p className="text-sm font-medium text-ink">{item.label}</p>
+                  <p className="text-xs text-muted">{item.description}</p>
                 </div>
                 <input
                   type="checkbox"
                   checked={preferences[item.key]}
                   onChange={(e) => setPreferences((prev) => (prev ? { ...prev, [item.key]: e.target.checked } : prev))}
-                  className="h-4 w-4 rounded border-stone-300 text-olive-600 focus:ring-olive-500"
+                  className="h-4 w-4 rounded border-field text-wine-600 focus:ring-wine-500"
                 />
               </div>
             ))}
             {error && <p className="text-sm text-red-600">{error}</p>}
-            {saved && <p className="text-sm text-emerald-600">Preferences saved.</p>}
+            {saved && <p className="text-sm text-emerald-700">Preferences saved.</p>}
             <Button onClick={save} disabled={saving}>{saving ? "Saving..." : "Save preferences"}</Button>
           </>
         )}

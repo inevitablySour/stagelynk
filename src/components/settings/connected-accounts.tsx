@@ -39,16 +39,16 @@ interface ProviderRowProps {
 
 function ProviderRow({ provider, label, icon, linked }: ProviderRowProps) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-stone-100 p-3">
+    <div className="flex items-center justify-between rounded-lg border border-line p-3">
       <div className="flex items-center gap-3">
         {icon}
         <div>
-          <p className="text-sm font-medium text-stone-900">{label}</p>
-          <p className="text-xs text-stone-500">{linked ? "Connected" : "Not connected"}</p>
+          <p className="text-sm font-medium text-ink">{label}</p>
+          <p className="text-xs text-muted">{linked ? "Connected" : "Not connected"}</p>
         </div>
       </div>
       {linked ? (
-        <span className="flex items-center gap-1 text-sm text-emerald-600">
+        <span className="flex items-center gap-1 text-sm text-emerald-700">
           <CheckCircle2 className="h-4 w-4" /> Connected
         </span>
       ) : (
@@ -85,18 +85,18 @@ export function ConnectedAccounts({
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-olive-100 text-olive-600">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-wine-100 text-wine-600">
             <Link2 className="h-4 w-4" />
           </div>
           <div>
-            <CardTitle>Connected Accounts</CardTitle>
+            <CardTitle>Connected accounts</CardTitle>
             <CardDescription>Link other ways to sign in to your account</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {message && (
-          <p className={`text-sm ${message.ok ? "text-emerald-600" : "text-red-600"}`}>{message.text}</p>
+          <p className={`text-sm ${message.ok ? "text-emerald-700" : "text-red-600"}`}>{message.text}</p>
         )}
         <ProviderRow provider="github" label="GitHub" icon={GITHUB_ICON} linked={githubLinked} />
         <ProviderRow provider="google" label="Google" icon={GOOGLE_ICON} linked={googleLinked} />
