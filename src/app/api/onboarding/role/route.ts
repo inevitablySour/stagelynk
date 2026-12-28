@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      redirectTo: parsed.data.role === "venue" ? "/venue" : "/musician",
+      redirectTo: parsed.data.role === "venue" ? "/venue" : "/creative",
     });
   } catch (error) {
     log.error({ err: error }, "Onboarding role selection failed");

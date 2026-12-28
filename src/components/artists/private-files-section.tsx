@@ -31,7 +31,7 @@ export function PrivateFilesSection({ access, files, count, name }: { access: Pr
       {access && (
         <CardContent>
           {files.length === 0 ? (
-            <p className="text-sm text-muted">No private files yet. <Link href="/musician/discography#private-files" className="font-medium text-brand hover:underline">Add one on your Portfolio page</Link>.</p>
+            <p className="text-sm text-muted">No private files yet. <Link href="/creative/discography#private-files" className="font-medium text-brand hover:underline">Add one on your Portfolio page</Link>.</p>
           ) : (
             <ul className="divide-y divide-line">
               {files.map((file) => (
@@ -47,7 +47,7 @@ export function PrivateFilesSection({ access, files, count, name }: { access: Pr
               ))}
             </ul>
           )}
-          {access === "owner" && files.length > 0 && <p className="mt-4 text-xs text-muted"><Link href="/musician/discography#private-files" className="font-medium text-brand hover:underline">Edit private files</Link></p>}
+          {access === "owner" && files.length > 0 && <p className="mt-4 text-xs text-muted"><Link href="/creative/discography#private-files" className="font-medium text-brand hover:underline">Edit private files</Link></p>}
         </CardContent>
       )}
     </Card>

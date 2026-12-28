@@ -12,7 +12,7 @@ export default async function PostOpenCallPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const calls = await prisma.artistOpenCall.findMany({
     where: { posterId: musician.id }, include: { ...artistCallInclude, applications: { orderBy: { createdAt: "desc" }, include: { applicant: { select: { id: true, stageName: true } } } } }, orderBy: { createdAt: "desc" },

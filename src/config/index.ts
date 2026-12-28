@@ -18,20 +18,20 @@ export const NAV_LINKS = [
  * Settings and Help live in the sidebar footer, not here.
  */
 export const DASHBOARD_NAV_MUSICIAN = [
-  { label: "Overview", href: "/musician", icon: "LayoutDashboard" },
-  { label: "Bookings", href: "/musician/bookings", icon: "Calendar", group: "Work" },
-  { label: "Open calls", href: "/musician/jobs", icon: "Briefcase", group: "Work" },
-  { label: "Projects", href: "/musician/projects", icon: "FolderOpen", group: "Work" },
-  { label: "Applications", href: "/musician/applications", icon: "Send", group: "Work" },
-  { label: "Post an open call", href: "/musician/post-call", icon: "Megaphone", group: "Work" },
-  { label: "Messages", href: "/musician/p2p/messages", icon: "MessageCircle", group: "Network" },
-  { label: "Collaborate", href: "/musician/p2p/discover", icon: "Users", group: "Network" },
-  { label: "Payouts", href: "/musician/payouts", icon: "Wallet", group: "Money" },
-  { label: "Payment methods", href: "/musician/payment-methods", icon: "CreditCard", group: "Money" },
-  { label: "Profile", href: "/musician/profile", icon: "User", group: "Profile" },
-  { label: "Portfolio", href: "/musician/discography", icon: "Music", group: "Profile" },
-  { label: "Reviews", href: "/musician/reviews", icon: "Star", group: "Profile" },
-  { label: "Endorsements", href: "/musician/endorsements", icon: "Award", group: "Profile" },
+  { label: "Overview", href: "/creative", icon: "LayoutDashboard" },
+  { label: "Bookings", href: "/creative/bookings", icon: "Calendar", group: "Work" },
+  { label: "Open calls", href: "/creative/jobs", icon: "Briefcase", group: "Work" },
+  { label: "Projects", href: "/creative/projects", icon: "FolderOpen", group: "Work" },
+  { label: "Applications", href: "/creative/applications", icon: "Send", group: "Work" },
+  { label: "Post an open call", href: "/creative/post-call", icon: "Megaphone", group: "Work" },
+  { label: "Messages", href: "/creative/p2p/messages", icon: "MessageCircle", group: "Network" },
+  { label: "Collaborate", href: "/creative/p2p/discover", icon: "Users", group: "Network" },
+  { label: "Payouts", href: "/creative/payouts", icon: "Wallet", group: "Money" },
+  { label: "Payment methods", href: "/creative/payment-methods", icon: "CreditCard", group: "Money" },
+  { label: "Profile", href: "/creative/profile", icon: "User", group: "Profile" },
+  { label: "Portfolio", href: "/creative/discography", icon: "Music", group: "Profile" },
+  { label: "Reviews", href: "/creative/reviews", icon: "Star", group: "Profile" },
+  { label: "Endorsements", href: "/creative/endorsements", icon: "Award", group: "Profile" },
 ] as const;
 
 export const DASHBOARD_NAV_VENUE = [

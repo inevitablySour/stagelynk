@@ -180,7 +180,7 @@ export function ArtistCallManager({ calls, applicants = {} }: { calls: ArtistCal
                       {applicants[call.id].map((a) => (
                         <li key={a.id} className="flex items-center justify-between gap-3 text-sm">
                           <Link href={`/artists/${a.musicianId}`} className="font-medium text-brand hover:underline">{a.stageName}</Link>
-                          {a.conversationId && <Link href={`/musician/p2p/messages?c=${a.conversationId}`} className="text-muted hover:text-ink hover:underline">Open chat</Link>}
+                          {a.conversationId && <Link href={`/creative/p2p/messages?c=${a.conversationId}`} className="text-muted hover:text-ink hover:underline">Open chat</Link>}
                         </li>
                       ))}
                     </ul>

@@ -43,7 +43,7 @@ export default async function OpenCallPage({ params }: { params: Promise<{ id: s
   const session = await auth();
   const viewerRole = session?.user?.role;
   // Where a creative lands after signing up or logging in: the application form for this call.
-  const applyPath = `/musician/jobs?apply=${encodeURIComponent(id)}`;
+  const applyPath = `/creative/jobs?apply=${encodeURIComponent(id)}`;
   const budget = call.hideBudget || (call.budgetMin <= 0 && call.budgetMax <= 0) ? "Discuss with client" : `${formatMoney(call.budgetMin, call.currency)} – ${formatMoney(call.budgetMax, call.currency)}`;
 
   return (

@@ -24,7 +24,7 @@ interface Recipient {
 
 /** Which side of a booking the recipient is, so links go to the right dashboard. */
 export type EmailRole = "client" | "creator";
-const bookingsLink = (role?: EmailRole) => appUrl(role === "creator" ? "/musician/bookings" : role === "client" ? "/venue/bookings" : "/");
+const bookingsLink = (role?: EmailRole) => appUrl(role === "creator" ? "/creative/bookings" : role === "client" ? "/venue/bookings" : "/");
 
 const SUPPORT = MAIL_FROM.support;
 
@@ -55,7 +55,7 @@ export const emailBuilders = {
       eyebrow: "Account",
       heading: "Your profile is ready",
       paragraphs: ["Your account setup is complete. You can now use your dashboard and keep your public profile up to date."],
-      button: { label: "Open your dashboard", url: appUrl(role === "venue" ? "/venue" : "/musician") },
+      button: { label: "Open your dashboard", url: appUrl(role === "venue" ? "/venue" : "/creative") },
     },
   }),
 
@@ -120,7 +120,7 @@ export const emailBuilders = {
           ? "Your account is ready. You can now search for creative talent and start sending booking requests."
           : "Your account is ready. Build out your profile and portfolio so clients can find and book you.",
       ],
-      button: { label: role ? "Go to your dashboard" : "Complete your profile", url: appUrl(role === "venue" ? "/venue" : role === "musician" ? "/musician" : "/onboarding/role") },
+      button: { label: role ? "Go to your dashboard" : "Complete your profile", url: appUrl(role === "venue" ? "/venue" : role === "musician" ? "/creative" : "/onboarding/role") },
     },
   }),
 
@@ -147,7 +147,7 @@ export const emailBuilders = {
       heading: "You have a new booking request",
       paragraphs: [`**${d.venueName}** would like to book you. You have 48 hours to accept, decline or send a counter-offer.`],
       facts: [{ label: "Client", value: d.venueName }, { label: "Date", value: formatEmailDate(d.eventDate) }, { label: "Fee", value: formatMoney(d.fee, d.currency) }],
-      button: { label: "Review request", url: appUrl("/musician/bookings") },
+      button: { label: "Review request", url: appUrl("/creative/bookings") },
     },
   }),
 
@@ -191,7 +191,7 @@ export const emailBuilders = {
       eyebrow: "Projects",
       heading: "Your delivery was approved",
       paragraphs: [d.auto ? `The client didn't respond within the review window, so **${d.projectTitle}** was approved automatically.` : `The client approved **${d.projectTitle}**.`, ...(d.lateFeePercent ? [`Because the work was late, a late fee of ${Math.round(d.lateFeePercent * 100)}% was returned to the client.`] : []), `Your payout is expected on ${formatEmailDate(d.payoutAt)}.`],
-      button: { label: "View your bookings", url: appUrl("/musician/bookings") },
+      button: { label: "View your bookings", url: appUrl("/creative/bookings") },
     },
   }),
 
@@ -216,7 +216,7 @@ export const emailBuilders = {
       paragraphs: d.accepted
         ? [`The client approved your new date of ${formatEmailDate(d.newDate)} for **${d.title}**.`, d.waived ? "They also waived the late fee for this period." : "A late fee still applies if you deliver after the original date, unless the client waives it. If you're still late after the new date, the fee doubles."]
         : [`The client declined your request for more time on **${d.title}**. The original deadline still stands.`],
-      button: { label: "View your bookings", url: appUrl("/musician/bookings") },
+      button: { label: "View your bookings", url: appUrl("/creative/bookings") },
     },
   }),
 
@@ -259,7 +259,7 @@ export const emailBuilders = {
       paragraphs: d.recipientRole === "client"
         ? [`The payment for your booking with **${d.artistName}** on ${formatEmailDate(d.eventDate)} wasn't completed in time, so the booking was cancelled. Nothing was charged.`]
         : [`The client didn't pay for your booking on ${formatEmailDate(d.eventDate)} in time, so it was cancelled and the date is free again.`],
-      button: { label: d.recipientRole === "client" ? "Find more creatives" : "View your bookings", url: appUrl(d.recipientRole === "client" ? "/artists" : "/musician/bookings") },
+      button: { label: d.recipientRole === "client" ? "Find more creatives" : "View your bookings", url: appUrl(d.recipientRole === "client" ? "/artists" : "/creative/bookings") },
     },
   }),
 
@@ -327,7 +327,7 @@ export const emailBuilders = {
       heading: "Your payout is on its way",
       paragraphs: ["A payout has been sent to your connected Stripe account. When it reaches your bank depends on your Stripe payout schedule."],
       facts: [{ label: "Amount", value: formatMoney(d.amount, d.currency) }, { label: "Booking with", value: d.venueName }],
-      button: { label: "View payouts", url: appUrl("/musician/payouts") },
+      button: { label: "View payouts", url: appUrl("/creative/payouts") },
     },
   }),
 
@@ -351,7 +351,7 @@ export const emailBuilders = {
         eyebrow: "Applications",
         heading: accepted ? "Your application was accepted" : "An update on your application",
         paragraphs: [accepted ? `**${d.venueName}** accepted your application for **${d.jobTitle}**.` : `**${d.venueName}** has decided not to go ahead with your application for **${d.jobTitle}**. Keep an eye on new open calls, there are more coming.`],
-        button: { label: "View applications", url: appUrl("/musician/applications") },
+        button: { label: "View applications", url: appUrl("/creative/applications") },
       },
     };
   },
@@ -403,7 +403,7 @@ export const emailBuilders = {
       eyebrow: "Open calls",
       heading: "New applicant on your open call",
       paragraphs: [`**${d.applicantName}** applied to your open call **${d.callTitle}** with their profile attached. A chat is waiting for you in your messages.`],
-      button: { label: "Open messages", url: appUrl("/musician/p2p/messages") },
+      button: { label: "Open messages", url: appUrl("/creative/p2p/messages") },
     },
   }),
 
@@ -419,7 +419,7 @@ export const emailBuilders = {
         `**${plainName(d.fromName)}** sent you ${d.count > 1 ? `${d.count} messages` : "a message"} on ${APP_NAME}. Read and reply in your messages.`,
         `We never put message text in emails, and we'll never ask you to pay or share your password over email.`,
       ],
-      button: { label: "Open messages", url: appUrl(d.recipientRole === "creator" ? "/musician/p2p/messages" : "/venue/messages") },
+      button: { label: "Open messages", url: appUrl(d.recipientRole === "creator" ? "/creative/p2p/messages" : "/venue/messages") },
     },
   }),
 

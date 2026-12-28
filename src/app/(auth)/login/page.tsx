@@ -86,7 +86,7 @@ export default function LoginPage() {
             <LoginOAuthError />
           </Suspense>
 
-          <OAuthButtons callbackUrl={() => callbackFromLocation() ?? "/musician"} />
+          <OAuthButtons callbackUrl={() => callbackFromLocation() ?? "/creative"} />
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">

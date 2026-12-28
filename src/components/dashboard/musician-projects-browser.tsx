@@ -82,7 +82,7 @@ export function MusicianProjectsBrowser({ projects }: { projects: ProjectRow[] }
 
   if (projects.length === 0) {
     return (
-      <EmptyState title="No open projects right now" action={{ href: "/musician/jobs", label: "Browse open calls" }}>
+      <EmptyState title="No open projects right now" action={{ href: "/creative/jobs", label: "Browse open calls" }}>
         Projects are one-off jobs from clients, like a video edit, a mix or a cover design. New ones appear here as soon as they&apos;re posted.
       </EmptyState>
     );

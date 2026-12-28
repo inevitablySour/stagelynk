@@ -12,7 +12,7 @@ export default async function MusicianEndorsementsPage({ searchParams }: { searc
   const session = await auth();
   if (!session?.user) redirect("/login");
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
   const { invites, endorsements, works } = await endorsementDashboard(musician.id);
   const { work } = await searchParams;
   return (

@@ -36,8 +36,8 @@ test("bold markers become emphasis only on text that was escaped first", () => {
 
 test("emails go to the right dashboard for each role", () => {
   assert.ok(samples.cancelledClient.content.button!.url.endsWith("/venue/bookings"));
-  assert.ok(samples.cancelledCreator.content.button!.url.endsWith("/musician/bookings"));
-  assert.ok(samples.disputeFiled.content.button!.url.endsWith("/musician/bookings"));
+  assert.ok(samples.cancelledCreator.content.button!.url.endsWith("/creative/bookings"));
+  assert.ok(samples.disputeFiled.content.button!.url.endsWith("/creative/bookings"));
 });
 
 test("a cancelled booking tells each side what happens to the money", () => {

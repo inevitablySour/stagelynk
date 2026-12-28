@@ -204,7 +204,7 @@ export function MusicianBookingsManager({ bookings, paidOut = 0 }: { bookings: B
               </button>
               {open && (
                 <CardContent id={`${booking.id}-details`} className="border-t border-line px-5 pb-5 pt-4">
-                  <div className="mb-4"><MessageBookingButton bookingId={booking.id} name={booking.venueName} messagesPath="/musician/p2p/messages" /></div>
+                  <div className="mb-4"><MessageBookingButton bookingId={booking.id} name={booking.venueName} messagesPath="/creative/p2p/messages" /></div>
                   <div className="grid gap-6 md:grid-cols-2">
                     <div>
                       <h4 className="text-sm font-semibold text-ink mb-3">Event Information</h4>

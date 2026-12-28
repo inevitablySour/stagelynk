@@ -88,7 +88,7 @@ export default async function MusicianDashboard() {
             <h1 className="text-2xl font-bold text-ink">Welcome back, {musician.stageName}</h1>
             <p className="mt-1 text-muted">
               {next
-                ? <>Next up: <Link href={`/musician/bookings#${next.id}`} className="font-medium text-ink underline-offset-4 hover:underline">{next.venue.venueName}</Link> on {formatDate(next.eventDate)}, {next.startTime}.</>
+                ? <>Next up: <Link href={`/creative/bookings#${next.id}`} className="font-medium text-ink underline-offset-4 hover:underline">{next.venue.venueName}</Link> on {formatDate(next.eventDate)}, {next.startTime}.</>
                 : bookingCount === 0 ? "Here's where your bookings, messages and earnings will show up." : "No bookings coming up right now."}
             </p>
           </header>
@@ -99,7 +99,7 @@ export default async function MusicianDashboard() {
                 <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" aria-hidden />
                 <span><span className="font-semibold">Set up payouts to receive {formatMoney(earnings.upcoming)}.</span> We can&apos;t send your fees until Stripe has your bank details.</span>
               </p>
-              <Button asChild size="sm"><Link href="/musician/payouts">Set up payouts<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link></Button>
+              <Button asChild size="sm"><Link href="/creative/payouts">Set up payouts<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link></Button>
             </div>
           )}
 
@@ -119,10 +119,10 @@ export default async function MusicianDashboard() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="panel-soft lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Upcoming bookings</CardTitle><Button variant="ghost" size="sm" asChild><Link href="/musician/bookings">View all</Link></Button></CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Upcoming bookings</CardTitle><Button variant="ghost" size="sm" asChild><Link href="/creative/bookings">View all</Link></Button></CardHeader>
               <CardContent>
                 {upcomingGigs.length === 0 ? (
-                  <EmptyState icon={Calendar} title="No bookings coming up" action={{ href: "/musician/jobs", label: openJobListingsCount > 0 ? `Browse ${openJobListingsCount} open call${openJobListingsCount === 1 ? "" : "s"}` : "Browse open calls" }}>
+                  <EmptyState icon={Calendar} title="No bookings coming up" action={{ href: "/creative/jobs", label: openJobListingsCount > 0 ? `Browse ${openJobListingsCount} open call${openJobListingsCount === 1 ? "" : "s"}` : "Browse open calls" }}>
                     Confirmed bookings appear here with the date, the client and what you&apos;ll be paid.
                   </EmptyState>
                 ) : (

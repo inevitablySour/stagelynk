@@ -72,7 +72,7 @@ export function MatchesList({ matches }: { matches: MatchRow[] }) {
             </div>
             {m.status === "mutual" && m.conversationId && (
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/musician/p2p/messages?c=${m.conversationId}`}>
+                <Link href={`/creative/p2p/messages?c=${m.conversationId}`}>
                   <MessageCircle className="mr-1.5 h-4 w-4" /> Message
                 </Link>
               </Button>

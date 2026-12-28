@@ -17,7 +17,7 @@ export default async function MusicianBookingsPage() {
   if (!session?.user) redirect("/login");
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const payouts = await prisma.payout.findMany({ where: { musicianId: musician.id }, select: { status: true, amount: true, reversedAmount: true } });
   const { paidOut } = creativeEarnings([], payouts);

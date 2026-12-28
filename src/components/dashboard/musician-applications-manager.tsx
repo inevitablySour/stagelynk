@@ -80,7 +80,7 @@ export function MusicianApplicationsManager({ applications }: { applications: Ap
       <Card>
         <CardHeader><CardTitle>Open calls from clients</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">None yet. <a href="/musician/jobs" className="font-medium text-brand hover:underline">Browse open calls</a></p>}
+          {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">None yet. <a href="/creative/jobs" className="font-medium text-brand hover:underline">Browse open calls</a></p>}
           {rows.map((app) => (
             <div key={app.id} className="rounded-xl border border-line p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -105,7 +105,7 @@ export function MusicianApplicationsManager({ applications }: { applications: Ap
                     </Button>
                   )}
                   {app.status === "accepted" && app.bookingId && (
-                    <Button size="sm" asChild><Link href="/musician/bookings">View Booking</Link></Button>
+                    <Button size="sm" asChild><Link href="/creative/bookings">View Booking</Link></Button>
                   )}
                 </div>
               </div>

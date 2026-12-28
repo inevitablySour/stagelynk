@@ -14,7 +14,7 @@ export default async function PayoutsPage() {
   if (!session?.user) redirect("/login");
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const [payouts, confirmed] = await Promise.all([
     prisma.payout.findMany({

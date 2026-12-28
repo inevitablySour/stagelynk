@@ -217,7 +217,7 @@ export function MusicianJobsBrowser({ jobs, appliedJobIds, quotedFee, artistCall
 
       {applied.length > 0 && jobs.some((j) => applied.includes(j.id)) && (
         <p className="mt-6 text-xs text-muted text-center">
-          {(() => { const n = jobs.filter((j) => applied.includes(j.id)).length; return <>{n} open call{n === 1 ? "" : "s"} you&apos;ve applied to {n === 1 ? "is" : "are"} hidden here. <a href="/musician/applications" className="font-medium text-brand hover:underline">See your applications</a></>; })()}
+          {(() => { const n = jobs.filter((j) => applied.includes(j.id)).length; return <>{n} open call{n === 1 ? "" : "s"} you&apos;ve applied to {n === 1 ? "is" : "are"} hidden here. <a href="/creative/applications" className="font-medium text-brand hover:underline">See your applications</a></>; })()}
         </p>
       )}
     </>}

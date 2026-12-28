@@ -42,7 +42,7 @@ export interface MusicianCompletionInput {
   profileShared?: boolean;
 }
 
-const BASE = "/musician/profile";
+const BASE = "/creative/profile";
 
 export function musicianCompletion(m: MusicianCompletionInput): CompletionSummary {
   const hasLink = Object.values(m.socialLinks).some((value) => Boolean(value?.trim()));
@@ -54,9 +54,9 @@ export function musicianCompletion(m: MusicianCompletionInput): CompletionSummar
     { key: "photo", label: "Add a profile photo", why: "Profiles with a face or artwork feel real and get opened more.", done: Boolean(m.profileImage), href: `${BASE}#discovery` },
     { key: "work", label: "Show your work", why: "Link a stream, reel or portfolio, or import your releases.", done: hasLink || m.albumCount > 0, href: `${BASE}#links` },
     { key: "rates", label: "Share your rates", why: "Clients can filter by budget. Leave it blank if you'd rather discuss.", done: [m.performanceFee, m.hourlyFee, m.dayFee].some((fee) => fee != null && fee > 0), href: `${BASE}#discovery` },
-    { key: "payouts", label: "Set up payouts", why: "Where your fee is sent after each booking. It takes about five minutes with Stripe.", done: Boolean(m.payoutsReady), href: "/musician/payouts" },
+    { key: "payouts", label: "Set up payouts", why: "Where your fee is sent after each booking. It takes about five minutes with Stripe.", done: Boolean(m.payoutsReady), href: "/creative/payouts" },
     { key: "rider", label: "List your technical requirements", why: "Clients see what you need and whether their setup covers it.", done: m.riderCount > 0, href: `${BASE}#rider` },
-    { key: "share", label: "Share your profile", why: "Put your short link in your bio or send it to people who hire you. They can book you straight from it.", done: Boolean(m.profileShared), href: "/musician#share-profile" },
+    { key: "share", label: "Share your profile", why: "Put your short link in your bio or send it to people who hire you. They can book you straight from it.", done: Boolean(m.profileShared), href: "/creative#share-profile" },
   ]);
 }
 

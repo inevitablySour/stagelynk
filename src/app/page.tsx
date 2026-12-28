@@ -20,7 +20,7 @@ import type { UserRole } from "@prisma/client";
 
 function getDashboardHref(role?: UserRole) {
   if (role === "admin") return "/admin/disputes";
-  return role === "venue" ? "/venue" : "/musician";
+  return role === "venue" ? "/venue" : "/creative";
 }
 
 /** A mix of real roles from every discipline, interleaved so no single field dominates the row. */

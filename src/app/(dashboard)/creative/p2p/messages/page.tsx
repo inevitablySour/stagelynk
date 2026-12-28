@@ -26,8 +26,8 @@ export default async function CreativeMessagesPage({ searchParams }: { searchPar
           <MessagesScreen
             userId={session.user.id}
             viewer="creative"
-            basePath="/musician/p2p/messages"
-            bookingsPath="/musician/bookings"
+            basePath="/creative/p2p/messages"
+            bookingsPath="/creative/bookings"
             activeId={c}
             intro="Clients you're booked with, creatives you've matched with, and open calls."
             emptyText="No conversations yet. A thread opens with each booking request, match or open-call application."

@@ -111,7 +111,7 @@ export function MatchSuggestions() {
     return (
       <div className="space-y-3">
         {notices}
-        <EmptyState title="No new suggestions right now" action={{ href: "/musician/p2p/questionnaire", label: "Update what you're looking for" }}>
+        <EmptyState title="No new suggestions right now" action={{ href: "/creative/p2p/questionnaire", label: "Update what you're looking for" }}>
           Suggestions come from your answers about who you want to work with. Check back soon, or widen what you&apos;re looking for.
         </EmptyState>
       </div>

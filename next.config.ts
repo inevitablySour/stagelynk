@@ -23,6 +23,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // The creative dashboard moved from /musician to /creative. Links in emails
+  // already sent, bookmarks and Stripe onboarding started before the move still land.
+  async redirects() {
+    return [
+      { source: "/musician", destination: "/creative", permanent: true },
+      { source: "/musician/:path*", destination: "/creative/:path*", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

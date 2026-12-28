@@ -25,9 +25,9 @@ export function BookingRequestCard({ musicianId, stageName, viewer }: BookingReq
   const action = state === "client"
     ? { href: `/book/${musicianId}`, label: "Request a booking" }
     : state === "owner"
-      ? { href: viewer?.role === "venue" ? "/venue/profile" : "/musician/profile", label: "Manage your profile" }
+      ? { href: viewer?.role === "venue" ? "/venue/profile" : "/creative/profile", label: "Manage your profile" }
       : state === "creative"
-        ? { href: "/musician/p2p/discover", label: "Collaborate" }
+        ? { href: "/creative/p2p/discover", label: "Collaborate" }
         : state === "admin"
           ? { href: "/settings", label: "Account settings" }
           : { href: "/login", label: "Sign in to book" };

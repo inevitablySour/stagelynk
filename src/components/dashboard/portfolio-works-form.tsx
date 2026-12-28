@@ -64,7 +64,7 @@ export function PortfolioWorksForm({ initial }: { initial: WorkDraft[] }) {
                 <Button type="button" variant="outline" size="icon" aria-label="Remove work" onClick={() => setItems((prev) => prev.filter((_, i) => i !== index))}><X className="h-4 w-4" /></Button>
               </div>
               {item.url.trim() && <p className={`text-xs ${media ? "text-emerald-700 dark:text-emerald-400" : isBandcampPageWithoutId(item.url) ? "text-amber-700 dark:text-amber-300" : "text-red-700 dark:text-red-300"}`}>{media ? `${MEDIA_PROVIDER_LABELS[media.provider]} ${media.provider === "bandcamp" ? "player" : "link"} recognised` : mediaLinkProblem(item.url)}</p>}
-              {item.id && <Link href={`/musician/endorsements?work=${item.id}#ask`} className="inline-flex items-center gap-1.5 text-xs font-medium text-brand underline-offset-2 hover:underline"><MessageSquareQuote className="h-3.5 w-3.5" aria-hidden />Ask someone to endorse this work</Link>}
+              {item.id && <Link href={`/creative/endorsements?work=${item.id}#ask`} className="inline-flex items-center gap-1.5 text-xs font-medium text-brand underline-offset-2 hover:underline"><MessageSquareQuote className="h-3.5 w-3.5" aria-hidden />Ask someone to endorse this work</Link>}
               <div className="grid gap-2 sm:grid-cols-[1fr_90px_1fr]">
                 <Input aria-label={`Work ${index + 1} title`} placeholder="Title" maxLength={100} value={item.title} onChange={(e) => update(index, { title: e.target.value })} />
                 <Input aria-label={`Work ${index + 1} year`} type="number" placeholder="Year" min={1950} max={new Date().getFullYear() + 1} value={item.year} onChange={(e) => update(index, { year: e.target.value })} />

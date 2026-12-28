@@ -21,7 +21,7 @@ export default async function MusicianApplicationsPage() {
   if (!session?.user) redirect("/login");
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const [applications, projectApplications, callApplications] = await Promise.all([
     prisma.jobApplication.findMany({
@@ -52,7 +52,7 @@ export default async function MusicianApplicationsPage() {
           </div>
 
           {applications.length + projectApplications.length + callApplications.length === 0 ? (
-            <EmptyState icon={Send} title="You haven't applied to anything yet" action={{ href: "/musician/jobs", label: "Browse open calls" }}>
+            <EmptyState icon={Send} title="You haven't applied to anything yet" action={{ href: "/creative/jobs", label: "Browse open calls" }}>
               When you apply to an open call or a project, it shows up here with where it stands: sent, shortlisted, or booked.
             </EmptyState>
           ) : (
@@ -78,7 +78,7 @@ export default async function MusicianApplicationsPage() {
                 {projectApplications.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3 text-sm">
                     <div className="min-w-0">
-                      <Link href="/musician/projects" className="font-medium text-ink hover:text-brand hover:underline">{a.projectListing.title}</Link>
+                      <Link href="/creative/projects" className="font-medium text-ink hover:text-brand hover:underline">{a.projectListing.title}</Link>
                       <p className="text-xs text-muted">{a.projectListing.venue.venueName} · applied {formatDate(a.createdAt)}{a.proposedFee != null ? ` · your fee ${formatMoney(a.proposedFee, a.projectListing.currency)}` : ""}</p>
                     </div>
                     <Badge variant={STATUS_VARIANT[a.status] ?? "secondary"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
@@ -99,7 +99,7 @@ export default async function MusicianApplicationsPage() {
                       <p className="font-medium text-ink">{a.call.title}</p>
                       <p className="text-xs text-muted">{a.call.poster.stageName} · applied {formatDate(a.createdAt)}</p>
                     </div>
-                    {a.conversationId && <Link href={`/musician/p2p/messages?c=${a.conversationId}`} className="text-sm font-medium text-brand hover:underline">Open conversation</Link>}
+                    {a.conversationId && <Link href={`/creative/p2p/messages?c=${a.conversationId}`} className="text-sm font-medium text-brand hover:underline">Open conversation</Link>}
                   </li>
                 ))}
               </ul>

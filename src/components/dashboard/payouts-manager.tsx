@@ -151,7 +151,7 @@ export function PayoutsManager({ stripeOnboardingComplete, stripePayoutsEnabled,
               {upcoming.map((u) => (
                 <li key={u.bookingId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
                   <div className="min-w-0">
-                    <Link href={`/musician/bookings#${u.bookingId}`} className="text-sm font-medium text-ink hover:text-brand hover:underline">{u.title}</Link>
+                    <Link href={`/creative/bookings#${u.bookingId}`} className="text-sm font-medium text-ink hover:text-brand hover:underline">{u.title}</Link>
                     <p className="text-xs text-muted">{u.client} · {whenText(u)}{u.charged && (u.holdDays ?? 1) > 1 ? ` (held ${u.holdDays} days while your account is new)` : ""}</p>
                   </div>
                   <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(u.amount, u.currency)}</span>
@@ -179,7 +179,7 @@ export function PayoutsManager({ stripeOnboardingComplete, stripePayoutsEnabled,
                   <div>
                     <p className="text-sm font-medium tabular-nums text-ink">
                       {formatMoney(payout.amount - payout.reversedAmount, payout.currency)}
-                      {payout.booking && <> · <Link href={`/musician/bookings#${payout.booking.id}`} className="font-normal text-muted hover:text-brand hover:underline">{payout.booking.title}, {payout.booking.client}</Link></>}
+                      {payout.booking && <> · <Link href={`/creative/bookings#${payout.booking.id}`} className="font-normal text-muted hover:text-brand hover:underline">{payout.booking.title}, {payout.booking.client}</Link></>}
                     </p>
                     <p className="text-xs text-muted">
                       {payout.paidAt

@@ -49,7 +49,7 @@ export default async function P2PDiscoverPage() {
               <p className="mt-1 text-muted">Find other creatives to work with directly. Paid collaborations carry a lower platform fee than bookings, and 50/50 splits are free.</p>
             </div>
             <Button variant="outline" size="sm" asChild>
-              <Link href="/musician/p2p/questionnaire">Collaboration questionnaire</Link>
+              <Link href="/creative/p2p/questionnaire">Collaboration questionnaire</Link>
             </Button>
           </div>
 

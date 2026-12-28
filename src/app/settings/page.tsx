@@ -39,7 +39,7 @@ export default async function SettingsPage() {
             email={user?.email ?? ""}
             location={location}
         hasPassword={Boolean(user?.passwordHash)}
-        profileHref={session.user.role === "venue" ? "/venue/profile#venue-details" : session.user.role === "musician" ? "/musician/profile#profile-details" : undefined}
+        profileHref={session.user.role === "venue" ? "/venue/profile#venue-details" : session.user.role === "musician" ? "/creative/profile#profile-details" : undefined}
       />
     </>
   );

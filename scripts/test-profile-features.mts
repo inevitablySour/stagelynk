@@ -151,9 +151,9 @@ try {
   check("a link can't be flooded: 20 waiting endorsements is the limit", (await api("POST", `/api/endorsements/invite/${capped.token}`, null, { name: "One More", email: "more@example.test", message: msg })).status === 429);
 
   // ===== dashboard pages load =====
-  const dash = await fetch(`${BASE}/musician/endorsements`, { headers: { Cookie: `${cookieName}=${await encode({ token: { sub: aUser.id, role: "musician", sessionVersion: 0, name: aUser.name, email: aUser.email }, secret, salt: cookieName })}` } });
+  const dash = await fetch(`${BASE}/creative/endorsements`, { headers: { Cookie: `${cookieName}=${await encode({ token: { sub: aUser.id, role: "musician", sessionVersion: 0, name: aUser.name, email: aUser.email }, secret, salt: cookieName })}` } });
   check("the artist's endorsements dashboard loads", dash.status === 200 && (await dash.text()).includes("Ask for an endorsement"));
-  const port = await fetch(`${BASE}/musician/discography`, { headers: { Cookie: `${cookieName}=${await encode({ token: { sub: aUser.id, role: "musician", sessionVersion: 0, name: aUser.name, email: aUser.email }, secret, salt: cookieName })}` } });
+  const port = await fetch(`${BASE}/creative/discography`, { headers: { Cookie: `${cookieName}=${await encode({ token: { sub: aUser.id, role: "musician", sessionVersion: 0, name: aUser.name, email: aUser.email }, secret, salt: cookieName })}` } });
   check("the portfolio manager loads with the saved works", port.status === 200 && (await port.text()).includes("Portfolio works"));
 } catch (error) {
   console.log("HARNESS ERROR:", error);

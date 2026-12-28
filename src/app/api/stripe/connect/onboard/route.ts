@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   });
 
   if (!musician) {
-    return NextResponse.redirect(new URL("/musician", request.url));
+    return NextResponse.redirect(new URL("/creative", request.url));
   }
 
   try {
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
         type: "account_onboarding",
         account_onboarding: {
           refresh_url: `${origin}/api/stripe/connect/onboard`,
-          return_url: `${origin}/musician/payouts?onboarding=complete`,
+          return_url: `${origin}/creative/payouts?onboarding=complete`,
         },
       },
     });
@@ -76,6 +76,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(accountLink.url);
   } catch (error) {
     log.error({ err: error }, "Failed to start Stripe Connect onboarding");
-    return NextResponse.redirect(new URL("/musician/payouts?error=onboarding_failed", request.url));
+    return NextResponse.redirect(new URL("/creative/payouts?error=onboarding_failed", request.url));
   }
 }

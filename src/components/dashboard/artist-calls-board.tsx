@@ -45,7 +45,7 @@ export function ArtistCallsBoard({ initial, appliedIds }: { initial: ArtistCallR
       const json = await (await fetch(`/api/artist-calls/${id}/apply`, { method: "POST" })).json();
       if (!json.success) { setError(json.message ?? "Couldn't apply."); return; }
       setApplied((prev) => [...prev, id]);
-      router.push(`/musician/p2p/messages?c=${json.data.conversationId}`);
+      router.push(`/creative/p2p/messages?c=${json.data.conversationId}`);
     } catch { setError("Couldn't apply right now."); } finally { setBusyId(null); }
   }
 
@@ -70,7 +70,7 @@ export function ArtistCallsBoard({ initial, appliedIds }: { initial: ArtistCallR
       </div>
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {calls.length === 0 ? (
-        <EmptyState title="No calls from other creatives right now" action={{ href: "/musician/post-call", label: "Post your own call" }}>When another creative is looking for a collaborator, like a vocalist or an editor, their call appears here.</EmptyState>
+        <EmptyState title="No calls from other creatives right now" action={{ href: "/creative/post-call", label: "Post your own call" }}>When another creative is looking for a collaborator, like a vocalist or an editor, their call appears here.</EmptyState>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 wide:grid-cols-3">
           {calls.map((call) => (
@@ -93,7 +93,7 @@ export function ArtistCallsBoard({ initial, appliedIds }: { initial: ArtistCallR
                 <p className="mt-3 flex-1 text-sm leading-6 text-muted">{call.description}</p>
                 <div className="mt-4">
                   {applied.includes(call.id) ? (
-                    <Button variant="outline" size="sm" asChild><Link href="/musician/p2p/messages"><MessageCircle className="mr-1.5 h-4 w-4" />Applied · open chat</Link></Button>
+                    <Button variant="outline" size="sm" asChild><Link href="/creative/p2p/messages"><MessageCircle className="mr-1.5 h-4 w-4" />Applied · open chat</Link></Button>
                   ) : (
                     <Button size="sm" onClick={() => apply(call.id)} disabled={busyId === call.id}>{busyId === call.id ? "Sending…" : "Apply with Profile"}</Button>
                   )}

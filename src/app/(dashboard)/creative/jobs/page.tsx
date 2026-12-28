@@ -15,7 +15,7 @@ export default async function MusicianJobsPage({ searchParams }: { searchParams:
   if (!session?.user) redirect("/login");
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const [jobs, artistCalls, artistCallApplications, applications] = await Promise.all([
     listOpenCalls({}, musician.id),

@@ -106,7 +106,7 @@ function RegisterForm() {
         return;
       }
 
-      router.push(callbackFromLocation() ?? result.redirectTo ?? (role === "venue" ? "/venue" : "/musician"));
+      router.push(callbackFromLocation() ?? result.redirectTo ?? (role === "venue" ? "/venue" : "/creative"));
       router.refresh();
     } catch {
       setError("Unable to create account right now.");

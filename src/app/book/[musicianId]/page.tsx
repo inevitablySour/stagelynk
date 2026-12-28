@@ -13,7 +13,7 @@ export default async function BookArtistPage({ params }: { params: Promise<{ mus
 
   const session = await auth();
   if (!session?.user) redirect("/login");
-  if (session.user.role !== "venue") redirect("/musician");
+  if (session.user.role !== "venue") redirect("/creative");
 
   const musician = await prisma.musicianProfile.findUnique({
     where: { id: musicianId, user: { deletedAt: null } },

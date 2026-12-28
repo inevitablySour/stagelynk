@@ -16,7 +16,7 @@ export default async function MusicianReviewsPage() {
   if (!session?.user) redirect("/login");
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const reviews = await prisma.review.findMany({
     where: { musicianId: musician.id },
@@ -55,7 +55,7 @@ export default async function MusicianReviewsPage() {
           <Card>
             <CardHeader><CardTitle>All reviews</CardTitle></CardHeader>
             <CardContent className="space-y-6">
-              {reviews.length === 0 && <EmptyState title="No reviews yet" action={{ href: "/musician/jobs", label: "Find work" }}>After a booking is completed, the client can rate you. Reviews show on your public profile and help you get booked again.</EmptyState>}
+              {reviews.length === 0 && <EmptyState title="No reviews yet" action={{ href: "/creative/jobs", label: "Find work" }}>After a booking is completed, the client can rate you. Reviews show on your public profile and help you get booked again.</EmptyState>}
               {reviews.map((review) => (
                 <div key={review.id} className="border-b border-line pb-4 last:border-0 last:pb-0">
                   <div className="flex items-center justify-between mb-2">
@@ -67,7 +67,7 @@ export default async function MusicianReviewsPage() {
                     </div>
                     <StarRating rating={review.rating} size="sm" />
                   </div>
-                  <p className="mb-1 text-sm text-muted">For <Link href={`/musician/bookings#${review.booking.id}`} className="font-medium text-ink underline-offset-4 hover:underline">{review.booking.title}</Link></p>
+                  <p className="mb-1 text-sm text-muted">For <Link href={`/creative/bookings#${review.booking.id}`} className="font-medium text-ink underline-offset-4 hover:underline">{review.booking.title}</Link></p>
                   <p className="text-sm text-muted">{review.comment}</p>
                   <span className="mt-1 block text-xs text-muted">{formatDate(review.createdAt)}</span>
                 </div>

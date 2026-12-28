@@ -40,7 +40,7 @@ export async function getMusicianCalendarEvents(musicianId: string, from: Date, 
       title: booking.title,
       subtitle: isProject ? `Due · ${booking.venue.venueName}` : booking.venue.venueName,
       status: booking.status,
-      href: "/musician/bookings",
+      href: "/creative/bookings",
     });
   }
 
@@ -50,7 +50,7 @@ export async function getMusicianCalendarEvents(musicianId: string, from: Date, 
       kind: "availability",
       date: slot.startDate.toISOString().slice(0, 10),
       title: "Available",
-      href: "/musician/profile",
+      href: "/creative/profile",
     });
   }
 

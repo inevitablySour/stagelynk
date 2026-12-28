@@ -49,7 +49,7 @@ export function OnboardingRoleForm({ initialRole = null, next = null }: { initia
       }
 
       await update();
-      router.push(next ?? result.redirectTo ?? (role === "venue" ? "/venue" : "/musician"));
+      router.push(next ?? result.redirectTo ?? (role === "venue" ? "/venue" : "/creative"));
       router.refresh();
     } catch {
       setError("Unable to complete setup right now.");

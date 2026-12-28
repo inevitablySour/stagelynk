@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        redirectTo: user.role === "venue" ? "/venue" : "/musician",
+        redirectTo: user.role === "venue" ? "/venue" : "/creative",
       },
       { status: 201 }
     );

@@ -63,7 +63,7 @@ test("a creative's handle is claimed once and skips taken ones", async () => {
 });
 
 test("after login, only paths on this site are followed", () => {
-  assert.equal(safeCallbackPath("/musician/jobs?apply=abc123"), "/musician/jobs?apply=abc123");
+  assert.equal(safeCallbackPath("/creative/jobs?apply=abc123"), "/creative/jobs?apply=abc123");
   assert.equal(safeCallbackPath("/endorse/Xy_-9"), "/endorse/Xy_-9");
   for (const bad of ["https://evil.example/", "//evil.example/x", "/\\evil.example", "javascript:alert(1)", "/a\nb", "musician", "", null, undefined]) {
     assert.equal(safeCallbackPath(bad), null, String(bad));
@@ -98,7 +98,7 @@ test("sharing the profile is the last checklist step", () => {
   const before = musicianCompletion(base);
   assert.equal(before.steps.at(-1)?.key, "share");
   assert.equal(before.next?.key, "share");
-  assert.equal(before.next?.href, "/musician#share-profile");
+  assert.equal(before.next?.href, "/creative#share-profile");
   assert.equal(musicianCompletion({ ...base, profileShared: true }).next, null);
 });
 

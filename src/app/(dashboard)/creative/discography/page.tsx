@@ -15,7 +15,7 @@ export default async function DiscographyManagerPage() {
   if (!session?.user) redirect("/login");
 
   const musician = await prisma.musicianProfile.findUnique({ where: { userId: session.user.id } });
-  if (!musician) redirect("/musician");
+  if (!musician) redirect("/creative");
 
   const albums = await prisma.album.findMany({
     where: { musicianId: musician.id },

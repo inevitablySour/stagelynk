@@ -28,7 +28,7 @@ export function CollaborateButton({ musicianId, stageName, initialStatus = "none
   }
 
   if (status === "mutual") {
-    return <Button className="w-full" asChild><Link href={conversation ? `/musician/p2p/messages?c=${conversation}` : "/musician/p2p/messages"}><MessageCircle className="mr-2 h-4 w-4" />You&apos;re matched · message {stageName}</Link></Button>;
+    return <Button className="w-full" asChild><Link href={conversation ? `/creative/p2p/messages?c=${conversation}` : "/creative/p2p/messages"}><MessageCircle className="mr-2 h-4 w-4" />You&apos;re matched · message {stageName}</Link></Button>;
   }
   return (
     <div className="space-y-2">

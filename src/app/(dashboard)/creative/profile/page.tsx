@@ -43,7 +43,7 @@ export default async function MusicianProfilePage() {
     },
   });
 
-  if (!profile) redirect("/musician");
+  if (!profile) redirect("/creative");
   const completion = await getMusicianCompletion(profile.id);
 
   return (

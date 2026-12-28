@@ -16,7 +16,7 @@ export default async function OnboardingRolePage({ searchParams }: { searchParam
 
   const { role, next } = await searchParams;
   const destination = safeCallbackPath(next);
-  if (musicianProfile) redirect(destination ?? "/musician");
+  if (musicianProfile) redirect(destination ?? "/creative");
   if (venueProfile) redirect(destination ?? "/venue");
 
   return <OnboardingRoleForm initialRole={role === "musician" || role === "venue" ? role : null} next={destination} />;
